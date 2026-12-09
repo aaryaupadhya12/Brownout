@@ -35,5 +35,22 @@ class LedgerChainTest(unittest.TestCase):
         self.assertEqual(versions.drift(base, now)["unbumped"], ["v.py:V"])
 
 
+    def test_runs_are_summarized_by_group_and_hashed(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for i, (reward, ok) in enumerate([(1.0, True), (0.0, True), (0.0, False)]):
+                path = os.path.join(tmp, f"t{i}.json")
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump({"task_id": f"t{i}", "model_id": "m", "grader": {"reward": reward, "ok": ok},
+                               "tracking": {"group_id": f"g{i}", "code": {"commit": "c", "dirty": False},
+                                            "verifier": {"name": "v", "version": "1"}}}, f)
+                paths.append(path)
+            groups = versions.summarize_runs(paths)
+            self.assertEqual(len(groups), 1)
+            g = next(iter(groups.values()))
+            self.assertEqual((len(g["files"]), g["n_error"], g["rewards"]), (3, 1, [1.0, 0.0]))
+
+
 if __name__ == "__main__":
     unittest.main()

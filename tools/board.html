@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brownout board</title>
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--col:#ecebe6;--ink:#1d1d1b;--mute:#6b6b66;--line:#dddcd5;
+--pub:#1f5fbf;--res:#8a4fb8;--env:#1b7f6a;--run:#9a6400;--ok:#2e7d32;--bad:#c62828;--warn:#b26a00;--drop:#d6e4ff;
+font-family:ui-sans-serif,system-ui,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1f1d;--col:#191918;--ink:#ecebe6;--mute:#9a9992;
+--line:#34332f;--pub:#6fa3ff;--res:#c595ec;--env:#58c4a8;--run:#e0a84a;--ok:#73c178;--bad:#ef7a7a;--warn:#e0a84a;--drop:#243552}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+padding:12px 22px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+header h1{font-size:18px;margin:0}
+.meta{color:var(--mute);font-size:12.5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.sha{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.pill{font-size:11.5px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:currentColor}.pill.bad{color:var(--bad);border-color:currentColor}
+.pill.warn{color:var(--warn);border-color:currentColor}
+.actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:13px;padding:5px 12px;border-radius:7px;border:1px solid var(--line);
+background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{padding:8px 22px 80px;max-width:1500px;margin:0 auto}
+section{margin:22px 0}
+section>h2{font-size:14px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+section>p{margin:0 0 10px;color:var(--mute);font-size:12.5px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.board{display:grid;gap:12px;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);overflow-x:auto;padding-bottom:4px}
+.col{background:var(--col);border-radius:10px;padding:8px;min-height:120px;border:2px dashed transparent;transition:border-color .1s}
+.col.over{border-color:var(--pub);background:var(--drop)}
+.col.no{opacity:.55}
+.col h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:2px 4px 8px;
+display:flex;justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;
+padding:8px 10px;margin:0 0 8px;cursor:grab}
+.card[draggable=false]{cursor:default}
+.card.dragging{opacity:.4}
+.card .t{font-weight:600;display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.card .s{margin:3px 0;white-space:pre-wrap;word-break:break-word}
+.card .m{color:var(--mute);font-size:12px}
+.card details{margin-top:4px}.card summary{cursor:pointer;color:var(--mute);font-size:12px}
+.runs{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+.runs td{padding:3px 4px;border-top:1px solid var(--line);vertical-align:top}
+.empty{color:var(--mute);font-size:12px;padding:6px 4px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+#jobs{position:fixed;right:16px;bottom:16px;width:min(460px,calc(100vw - 32px));z-index:9;
+display:flex;flex-direction:column;gap:8px}
+.job{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0002;padding:10px 12px}
+.job .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.job pre{max-height:200px;overflow:auto;background:var(--col);padding:6px 8px;border-radius:6px;
+font-size:11.5px;margin:6px 0 0;white-space:pre-wrap}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);
+width:min(480px,calc(100vw - 32px));padding:18px}
+dialog::backdrop{background:#0006}
+dialog h3{margin:0 0 4px}dialog p{color:var(--mute);margin:0 0 12px;font-size:13px}
+dialog label{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
+dialog input,dialog textarea,dialog select{width:100%;font:inherit;padding:7px 9px;border-radius:7px;
+border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+dialog textarea{min-height:80px;resize:vertical}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+dialog .check{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px}
+dialog .check input{width:auto;margin-top:3px}
+#err{color:var(--bad);margin:10px 22px 0;display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Brownout board</h1>
+  <div class="meta" id="head">loading</div>
+  <div class="actions">
+    <button id="add-research">+ Research</button>
+    <button id="add-release">+ Plan release</button>
+    <button id="scan">Scan runs</button>
+    <button id="refresh" title="re-read the ledger and the env registry">Refresh</button>
+  </div>
+</header>
+<div id="err"></div>
+<main>
+  <section>
+    <h2><span class="dot" style="background:var(--pub)"></span>Public releases</h2>
+    <p>Plan a release, then drag it onto Released. That runs preflight on everything since the last tag, records the release with its SHA, and tags it. Released cards are records and can't be moved back.</p>
+    <div class="board" id="releases"></div>
+  </section>
+  <section>
+    <h2><span class="dot" style="background:var(--res)"></span>Research (side track)</h2>
+    <p>Drag a statement between columns to record its status. Every move is an update in the ledger, pinned to the current commit and to the public release it was built on.</p>
+    <div class="board" id="research"></div>
+  </section>
+  <section>
+    <h2><span class="dot" style="background:var(--env)"></span>Environments and their runs</h2>
+    <p>Drag an env onto Checked to run its checks. It's recorded only if they pass, with the folder's tree SHA. Once the folder changes, the env moves to "Changed since check" by itself. Runs are logged from <span class="sha">brownout run</span> or "Scan runs".</p>
+    <div class="board" id="envs"></div>
+  </section>
+</main>
+<div id="jobs"></div>
+<dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
+
+<script>
+const TOKEN = "__TOKEN__";
+let S = null, dragged = null, watching = new Set(JSON.parse(sessionStorage.getItem("jobs") || "[]"));
+
+const $ = (s, el = document) => el.querySelector(s);
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid));
+  return el;
+}
+const short = s => (s || "").slice(0, 10);
+const day = t => (t || "").slice(0, 16).replace("T", " ");
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json", "X-Board-Token": TOKEN}, body: JSON.stringify(body)});
+  const data = await r.json().catch(() => ({error: `HTTP ${r.status}`}));
+  if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+  return data;
+}
+function showError(msg) { const e = $("#err"); e.textContent = msg || ""; e.style.display = msg ? "block" : "none"; }
+
+async function load() {
+  try { S = await api("/api/state"); showError(S.index_error); render(); }
+  catch (e) { showError("Could not read state: " + e.message); }
+}
+
+// ------------------------------------------------------------ ordering
+function ordered(column, cards, key) {
+  const order = (S.order || {})[column] || [];
+  const pos = id => { const i = order.indexOf(id); return i < 0 ? 1e9 : i; };
+  return [...cards].sort((a, b) => pos(key(a)) - pos(key(b)));
+}
+function saveOrder(colEl) {
+  const ids = [...colEl.querySelectorAll(".card")].map(c => c.dataset.id);
+  api("/api/order", {column: colEl.dataset.col, ids}).catch(e => showError(e.message));
+  S.order[colEl.dataset.col] = ids;
+}
+
+// ------------------------------------------------------------ columns and drag
+function column(id, title, accepts, cards) {
+  const col = h("div", {class: "col", "data-col": id}, h("h3", {}, h("span", {}, title), h("span", {}, cards.length)));
+  if (!cards.length) col.append(h("div", {class: "empty"}, "nothing here"));
+  col.append(...cards);
+  col.addEventListener("dragover", ev => {
+    if (!dragged) return;
+    const same = dragged.closest(".col") === col;
+    if (!same && !accepts(dragged)) { col.classList.add("no"); return; }
+    ev.preventDefault();
+    col.classList.add("over");
+    if (same) {
+      const after = [...col.querySelectorAll(".card:not(.dragging)")].find(c => {
+        const r = c.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+      after ? col.insertBefore(dragged, after) : col.append(dragged);
+    }
+  });
+  col.addEventListener("dragleave", () => col.classList.remove("over", "no"));
+  col.addEventListener("drop", ev => {
+    ev.preventDefault();
+    col.classList.remove("over", "no");
+    const from = dragged.closest(".col");
+    if (from === col) return saveOrder(col);
+    onDrop(dragged.dataset, col.dataset.col);
+  });
+  return col;
+}
+function card(attrs, color, ...kids) {
+  const el = h("div", {class: "card", draggable: attrs.draggable === false ? "false" : "true",
+                       style: `--c:${color}`, ...attrs.data}, ...kids);
+  el.addEventListener("dragstart", ev => { dragged = el; el.classList.add("dragging"); ev.dataTransfer.effectAllowed = "move"; });
+  el.addEventListener("dragend", () => { el.classList.remove("dragging"); dragged = null;
+    document.querySelectorAll(".col").forEach(c => c.classList.remove("over", "no")); });
+  return el;
+}
+
+// ------------------------------------------------------------ render
+function render() {
+  const hd = S.head;
+  $("#head").replaceChildren(
+    h("span", {}, hd.branch || "(detached)", " @ ", h("span", {class: "sha"}, short(hd.sha))),
+    hd.dirty.length ? h("span", {class: "pill warn", title: hd.dirty.join("\n")}, `${hd.dirty.length} uncommitted`)
+                    : h("span", {class: "pill ok"}, "clean"),
+    S.chain.ok ? h("span", {class: "pill ok", title: "every entry links to the one before it"}, `ledger OK · ${S.chain.entries}`)
+               : h("span", {class: "pill bad", title: S.chain.problems.join("\n")}, "ledger BROKEN"));
+
+  // releases
+  const planned = ordered("planned", S.planned, p => p.version).map(p => card(
+    {data: {"data-kind": "planned", "data-id": p.version}}, "var(--pub)",
+    h("div", {class: "t"}, h("span", {}, "v" + p.version), h("span", {class: "pill"}, "planned")),
+    p.notes && h("div", {class: "s"}, p.notes),
+    h("div", {class: "m"}, h("a", {href: "#", onclick: ev => { ev.preventDefault(); unplan(p.version); }}, "remove"))));
+  const released = S.released.map(r => card(
+    {draggable: false, data: {"data-kind": "released", "data-id": r.id}}, "var(--pub)",
+    h("div", {class: "t"}, h("span", {}, "v" + r.id), h("span", {class: "pill"}, r.tag)),
+    h("div", {class: "m"}, h("span", {class: "sha"}, short(r.sha)), ` · ${day(r.time)} · seq ${r.seq}`),
+    r.notes && h("div", {class: "s"}, r.notes),
+    r.changed.length ? h("details", {}, h("summary", {}, `${r.changed.length} component(s) changed`),
+      h("div", {class: "m"}, r.changed.map(c => c.split(":").pop()).join(", "))) : null));
+  $("#releases").replaceChildren(
+    column("planned", "Planned", d => false, planned),
+    column("released", "Released", d => d.kind === "planned", released));
+
+  // research
+  const cols = [["open", "Open"], ["done", "Done"], ["dropped", "Dropped"], ["promoted", "Promoted"]];
+  $("#research").replaceChildren(...cols.map(([st, title]) => {
+    const cards = ordered("research-" + st, S.research.filter(r => r.status === st), r => r.slug).map(r => card(
+      {data: {"data-kind": "research", "data-id": r.slug, "data-status": r.status}}, "var(--res)",
+      h("div", {class: "t"}, h("span", {}, r.slug), h("span", {class: "pill"}, `#${r.updates}`)),
+      r.statement && h("div", {class: "s"}, r.statement),
+      r.note && h("div", {class: "s m"}, "latest: " + r.note),
+      h("div", {class: "m"}, h("span", {class: "sha"}, short(r.sha)), r.dirty ? h("span", {class: "warn"}, " +dirty") : "",
+        ` · on ${r.based_on ? "v" + r.based_on : "no release"}`, r.into ? ` · into v${r.into}` : ""),
+      r.history.length > 1 ? h("details", {}, h("summary", {}, "history"),
+        h("table", {class: "runs"}, r.history.slice().reverse().map(u => h("tr", {},
+          h("td", {}, u.status), h("td", {class: "sha"}, short(u.sha)), h("td", {}, day(u.time)), h("td", {}, u.notes))))) : null));
+    return column("research-" + st, title, d => d.kind === "research" && d.status !== st, cards);
+  }));
+
+  // envs
+  const envCols = [["unchecked", "Not checked"], ["checked", "Checked"], ["changed", "Changed since check"]];
+  $("#envs").replaceChildren(...envCols.map(([st, title]) => {
+    const cards = ordered("env-" + st, S.envs.filter(e => e.column === st), e => e.name).map(e => card(
+      {data: {"data-kind": "env", "data-id": e.name, "data-column": e.column}}, "var(--env)",
+      h("div", {class: "t"}, h("span", {}, e.name), h("span", {class: "pill"}, `${e.verifier || "?"} ${e.version || ""}`)),
+      h("div", {class: "m"}, e.folder),
+      h("div", {class: "m"}, "tree ", h("span", {class: "sha"}, short(e.tree)),
+        e.dirty.length ? h("span", {class: "warn", title: e.dirty.join("\n")}, ` · ${e.dirty.length} uncommitted`) : ""),
+      e.last ? h("div", {class: "m"}, `checked ${day(e.last.time)} at `, h("span", {class: "sha"}, short(e.last.sha)),
+        e.last.known ? h("span", {class: "warn"}, ` · ${e.last.known} known failure(s)`) : "",
+        e.column === "changed" ? h("span", {class: "warn"}, ` · was tree ${short(e.last.tree)}`) : "") : null,
+      h("details", {}, h("summary", {}, `${e.runs.length} run(s)`),
+        e.runs.length ? h("table", {class: "runs"}, e.runs.map(r => h("tr", {},
+          h("td", {class: "sha", title: r.folder}, r.id),
+          h("td", {}, `${r.n} ep · ${r.tasks} tasks`),
+          h("td", {}, r.mean == null ? "-" : r.mean.toFixed(3)),
+          h("td", {title: r.model}, (r.model || "").split("/").pop()),
+          h("td", {class: "sha"}, short(r.commit), r.dirty ? h("span", {class: "warn"}, "+") : ""),
+          h("td", {}, r.errors ? h("span", {class: "bad"}, `${r.errors} err`) : "")))) :
+          h("div", {class: "empty"}, "No runs logged. Use brownout run or Scan runs."))));
+    return column("env-" + st, title, d => d.kind === "env" && st === "checked", cards);
+  }));
+  renderJobs();
+}
+
+// ------------------------------------------------------------ actions
+function dialog(title, help, fields, submit, okText = "Save") {
+  const form = $("#dlg-form");
+  const inputs = {};
+  form.replaceChildren(h("h3", {}, title), help ? h("p", {}, help) : null,
+    ...fields.map(f => {
+      let el;
+      if (f.type === "textarea") el = h("textarea", {name: f.name, placeholder: f.placeholder || ""});
+      else if (f.type === "select") el = h("select", {name: f.name}, f.options.map(o => h("option", {value: o}, o)));
+      else if (f.type === "checkbox") { el = h("input", {type: "checkbox", name: f.name});
+        inputs[f.name] = el; return h("label", {class: "check"}, el, h("span", {}, f.label)); }
+      else el = h("input", {name: f.name, placeholder: f.placeholder || "", value: f.value || ""});
+      inputs[f.name] = el;
+      return [h("label", {}, f.label), el];
+    }),
+    h("div", {class: "row"}, h("button", {value: "cancel", formnovalidate: true}, "Cancel"),
+      h("button", {class: "primary", value: "ok"}, okText)));
+  const dlg = $("#dlg");
+  dlg.onclose = () => {
+    if (dlg.returnValue !== "ok") return;
+    const vals = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.type === "checkbox" ? el.checked : el.value]));
+    submit(vals);
+  };
+  dlg.showModal();
+  const first = form.querySelector("input,textarea,select"); first && first.focus();
+}
+
+function onDrop(d, col) {
+  if (d.kind === "research") {
+    const status = col.replace("research-", "");
+    const options = [...S.released.map(r => r.id), ...S.planned.map(p => p.version)];
+    const fields = [{name: "note", label: "What happened (recorded with this update)", type: "textarea"}];
+    if (status === "promoted") {
+      if (!options.length) return showError("Plan a release first: a promoted result names the release it went into.");
+      fields.unshift({name: "into", label: "Went into release", type: "select", options});
+    }
+    return dialog(`${d.id} → ${status}`, "Appends a research update to the ledger, pinned to the current commit.", fields,
+      v => run("/api/research/move", {slug: d.id, status, note: v.note, into: v.into}), "Record");
+  }
+  if (d.kind === "planned" && col === "released") {
+    const p = S.planned.find(x => x.version === d.id);
+    return dialog(`Release v${d.id}`, "Needs a clean tree. Runs preflight on everything since the last tag (this can take a few minutes), records the release, and makes the local tag v" + d.id + ". Nothing is pushed.",
+      [{name: "notes", label: "Release notes", type: "textarea", placeholder: p && p.notes},
+       {name: "ack", label: "Accept what preflight flags (PREFLIGHT_ACK=1). Only tick this if you've read the flags.", type: "checkbox"}],
+      v => run("/api/release/ship", {version: d.id, notes: v.notes || (p && p.notes) || "", ack: v.ack}), "Release");
+  }
+  if (d.kind === "env" && col === "env-checked") {
+    return dialog(`Check ${d.id}`, "Runs the env's checks: its newenv stages, or the preflight-area tests for older envs. A snapshot is recorded only if they pass. The env folder must be committed.",
+      [], () => run("/api/env/snap", {env: d.id}), "Run checks");
+  }
+}
+
+async function run(path, body) {
+  try {
+    const r = await api(path, body);
+    if (r.job) { watching.add(r.job); persist(); pollJobs(); } else load();
+  } catch (e) { showError(e.message); }
+}
+async function unplan(version) { await api("/api/release/unplan", {version}).catch(e => showError(e.message)); load(); }
+
+$("#add-research").onclick = () => dialog("New research statement", "Starts a research thread in the ledger, pinned to the current commit and the latest public release.",
+  [{name: "slug", label: "Short name (lowercase, hyphens)", placeholder: "strict-verifier-ablation"},
+   {name: "statement", label: "Statement or question", type: "textarea", placeholder: "Does the strict verifier change model ranking on cloudops-boutique?"}],
+  v => run("/api/research/new", {slug: v.slug.trim(), statement: v.statement}), "Start");
+$("#add-release").onclick = () => {
+  const last = S.released[0] ? S.released[0].id.split(".").map(Number) : [0, 0, 0];
+  dialog("Plan a public release", "Planned releases live only on this board (versions/board.json) until you drag one onto Released.",
+    [{name: "version", label: "Version", value: `${last[0]}.${last[1] + 1}.0`}, {name: "notes", label: "What it will contain", type: "textarea"}],
+    v => api("/api/release/plan", {version: v.version.trim(), notes: v.notes}).then(load).catch(e => showError(e.message)), "Plan");
+};
+$("#scan").onclick = () => run("/api/runs/scan", {});
+$("#refresh").onclick = load;
+
+// ------------------------------------------------------------ jobs
+const jobState = {};
+function persist() { sessionStorage.setItem("jobs", JSON.stringify([...watching])); }
+async function pollJobs() {
+  for (const id of [...watching]) {
+    try { jobState[id] = await api(`/api/job/${id}`); }
+    catch { watching.delete(id); delete jobState[id]; }
+  }
+  persist(); renderJobs();
+  const running = Object.values(jobState).some(j => j.status === "running");
+  if (running) setTimeout(pollJobs, 1200); else load();
+}
+function renderJobs() {
+  $("#jobs").replaceChildren(...[...watching].filter(id => jobState[id]).map(id => {
+    const j = jobState[id];
+    const cls = j.status === "ok" ? "ok" : j.status === "failed" ? "bad" : "warn";
+    const pre = h("pre", {}, j.log || "starting");
+    setTimeout(() => pre.scrollTop = pre.scrollHeight);
+    return h("div", {class: "job"}, h("div", {class: "t"}, h("span", {}, j.title),
+      h("span", {}, h("span", {class: cls}, j.status), " ",
+        j.status !== "running" ? h("a", {href: "#", onclick: ev => { ev.preventDefault(); watching.delete(id); persist(); renderJobs(); }}, "close") : "")),
+      pre);
+  }));
+}
+
+load().then(() => watching.size && pollJobs());
+setInterval(() => { if (!Object.values(jobState).some(j => j.status === "running") && !$("#dlg").open && !dragged) load(); }, 20000);
+</script>
+</body>
+</html>

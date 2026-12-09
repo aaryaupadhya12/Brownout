@@ -4,6 +4,7 @@
     brownout create-environment <name> <dataset> [--family SystemEnv]
     brownout status <name>                     # any slash command works as arguments too
     brownout track                             # public releases vs research, by SHA
+    brownout board                             # the same, drag and drop, in the browser
 
 It wraps tools/newenv.py and tools/preflight.py. The parts that need code written (tasks, env,
 reward, integrations) go to Claude Code (`claude`) if it is installed, or to you. Standard library only;
@@ -199,6 +200,28 @@ def cmd_dashboard(args):
     return versions("dashboard", "--open")
 
 
+def cmd_board(args):
+    """[--port N] | drag-and-drop board in the browser: releases, research, envs and runs (Ctrl+C stops it)"""
+    return run(PY, "-m", "tools.board", *args)
+
+
+def cmd_snap(args):
+    """<env> | run an env's checks; record a snapshot with its SHA only if they pass"""
+    return versions("snap", *args)
+
+
+def cmd_scan(args):
+    """[folder] | log saved trajectories (default runs/) not logged yet; never edits them"""
+    return versions("scan", *args)
+
+
+def cmd_run(args):
+    """<env> --provider P --model M [src.run options] | run episodes, then log the run with its SHA"""
+    if not yes("this calls a model API and costs money. Run it?"):
+        return 1
+    return versions("run", *args)
+
+
 def cmd_claude(args):
     """[prompt] | open Claude Code in this repo"""
     claude = claude_path()
@@ -220,7 +243,8 @@ def cmd_help(args):
 COMMANDS = {"create-environment": cmd_create_environment, "status": cmd_status, "check": cmd_check,
             "enable": cmd_enable, "envs": cmd_envs, "preflight": cmd_preflight, "test": cmd_test,
             "log": cmd_log, "track": cmd_track, "release": cmd_release,
-            "research": cmd_research, "dashboard": cmd_dashboard, "claude": cmd_claude, "help": cmd_help}
+            "research": cmd_research, "dashboard": cmd_dashboard, "board": cmd_board,
+            "snap": cmd_snap, "scan": cmd_scan, "run": cmd_run, "claude": cmd_claude, "help": cmd_help}
 
 
 def dispatch(words):

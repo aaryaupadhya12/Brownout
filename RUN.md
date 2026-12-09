@@ -92,6 +92,26 @@ which public release it was built on. Each line holds the sha256 of the line bef
 removed entry fails `python -m tools.versions verify` and `tests/versions_test.py`. `track` warns when
 a component's code changed but its version string did not.
 
+### The board (drag and drop)
+
+`.\brownout board` opens a local page (127.0.0.1 only, stopped with Ctrl+C) with three boards:
+
+- **Public releases:** plan a release, then drag it onto Released. This runs the same checks as `brownout release`
+  (clean tree, preflight since the last tag), records the release and tags it.
+- **Research:** add a statement, then drag it between Open, Done, Dropped and Promoted. Each move is a
+  ledger update pinned to the commit; Promoted asks which release it went into.
+- **Environments:** drag an env onto Checked to run its checks (its `newenv` stages, or the
+  preflight-area tests for older envs, allowing the known failures). It's recorded only if they pass.
+  An env whose folder changed since its last snapshot moves to "Changed since check" by itself. An env
+  built with `/create-environment` is snapped automatically when `newenv check` passes every stage.
+  Each env card lists its runs.
+
+Runs: `.\brownout run <env> --provider P --model M` runs `src.run` (costs money: it asks first) and logs
+the run: episodes, mean reward, model, code commit and the sha256 of every trajectory. `.\brownout scan`
+logs runs made outside the terminal. Saved runs are only read, never changed.
+
+Planned releases and card order live in `versions/board.json`; everything else is in the ledger.
+
 ## New environments: /create-environment
 
 In Claude Code: `/create-environment <name> <dataset-git-url-or-folder>`. Claude builds the env stage by

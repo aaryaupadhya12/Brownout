@@ -5,6 +5,10 @@
     python -m tools.versions research <slug> -m "notes" [--status open|done|dropped|promoted] [--attach FILE ...]
     python -m tools.versions dashboard [--open]          # writes logs/dashboard.html
     python -m tools.versions verify                      # the ledger's hash chain is intact
+    python -m tools.versions snap <env>                  # run the env's checks; record a snap only if they pass
+    python -m tools.versions run <env> --provider P --model M ...   # src.run, then log the run (costs money)
+    python -m tools.versions scan [runs]                 # log saved trajectories not logged yet (read-only)
+    python -m tools.board                                # drag-and-drop board in the browser
 
 Ledger: versions/ledger.jsonl, committed, append-only. Every entry pins the commit SHA, its tree SHA,
 each env folder's tree SHA, every versioned component (class `version = "x"`, PROMPT_VERSION) with its
@@ -39,7 +43,7 @@ STATUSES = ["open", "done", "dropped", "promoted"]
 
 def git(*args, cwd=ROOT):
     out = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
-    return out.stdout.strip() if out.returncode == 0 else ""
+    return out.stdout.rstrip() if out.returncode == 0 else ""   # rstrip: keep porcelain's leading space
 
 
 def sha256_file(path):
@@ -428,6 +432,203 @@ def cmd_dashboard(args):
     return 0
 
 
+# ---------------------------------------------------------------- envs and runs
+
+ENV_INDEX = r"""
+import json, os, sys
+sys.path.insert(0, os.getcwd())
+from src import registry
+out = {}
+for name in registry.names():
+    spec = registry.get(name)
+    mod = spec.env.__module__.split(".")
+    row = {"folder": "/".join(mod[:mod.index("envs") + 3]) if "envs" in mod else "", "verifier": None, "version": None}
+    try:
+        v = spec.verifier()
+        row["verifier"], row["version"] = getattr(v, "name", None), getattr(v, "version", None)
+    except Exception as e:
+        row["error"] = f"{type(e).__name__}: {e}"[:200]
+    out[name] = row
+print(json.dumps(out))
+"""
+
+
+def env_index():
+    """{env name: {folder, verifier, version}} from the registry, read in a child process."""
+    sys.path.insert(0, ROOT)
+    from tools.preflight import child_env
+    out = subprocess.run([sys.executable, "-c", ENV_INDEX], cwd=ROOT, capture_output=True, text=True,
+                         env=child_env(), timeout=300)
+    if out.returncode:
+        raise SystemExit("could not read the env registry:\n" + out.stderr[-1500:])
+    return json.loads(out.stdout.strip().splitlines()[-1])
+
+
+def folder_state(folder):
+    """Committed tree SHA of a folder at HEAD, and its uncommitted files."""
+    dirty = [line[3:] for line in git("status", "--porcelain", "--", folder).splitlines()]
+    return git("rev-parse", f"HEAD:{folder}"), dirty
+
+
+def area_tests(folder):
+    """Test modules preflight runs when this folder changes, and the known failures it allows."""
+    from tools import preflight as pf
+    cfg = pf.load_json(pf.AREAS_FILE, {"areas": {}})
+    areas, unmatched = pf.classify([("M", folder + "/__init__.py", folder + "/__init__.py")], cfg)
+    modules, why = pf.select_tests(ROOT, areas, unmatched, cfg, [])
+    known = set(pf.load_json(pf.BASELINE_FILE, {}).get("known_failures", {}))
+    return modules, sorted(areas), known
+
+
+def run_tests(modules):
+    from tools import preflight as pf
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        out_file = os.path.join(tmp, "result.json")
+        proc = subprocess.run([sys.executable, "-c", pf.TEST_RUNNER, json.dumps(modules), out_file, pf.TEST_PATTERN],
+                              cwd=ROOT, capture_output=True, text=True, env=pf.child_env(), timeout=1800)
+        if not os.path.exists(out_file):
+            raise SystemExit("tests did not run:\n" + proc.stderr[-1500:])
+        return json.load(open(out_file, encoding="utf-8"))
+
+
+def env_checks(name, info):
+    """Run the env's checks. Returns (passed, summary dict)."""
+    folder = info["folder"]
+    build = os.path.join(ROOT, folder, "BUILD.json")
+    if os.path.exists(build):                     # built with /create-environment: its stage checks
+        code = subprocess.call([sys.executable, "-m", "tools.newenv", "check", name, "--keep-going"], cwd=ROOT)
+        return code == 0, {"kind": "newenv stages", "recorded": True}     # newenv records the snap itself
+    modules, areas, known = area_tests(folder)
+    if not modules:
+        return False, {"kind": "area tests", "why": f"no tests cover {folder}: add an area to tools/preflight_areas.json"}
+    print(f"  running {'the whole suite' if modules == 'all' else str(len(modules)) + ' test modules'} "
+          f"for areas {', '.join(areas) or '(none: whole suite)'} ...", flush=True)
+    res = run_tests(modules)
+    new = sorted(t for t in res["failed"] if t not in known)
+    allowed = sorted(t for t in res["failed"] if t in known)
+    return not new and res["run"] > 0, {"kind": "area tests", "areas": areas, "run": res["run"],
+                                        "skipped": res["skipped"], "new_failures": new, "known_failures": allowed}
+
+
+def record_env(name, info, summary):
+    tree, dirty = folder_state(info["folder"])
+    comps = {k: v for k, v in components().items() if k.startswith(info["folder"] + "/")}
+    entry = append({"kind": "env", "id": name, "time": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                    "folder": info["folder"], "tree": tree, "dirty_files": dirty[:30],
+                    "verifier": {"name": info.get("verifier"), "version": info.get("version")},
+                    "components": comps, "checks": summary, "snapshot": snapshot()})
+    return entry
+
+
+def cmd_snap(args):
+    index = env_index()
+    if args.env not in index:
+        raise SystemExit(f"unknown env {args.env!r}; envs: {', '.join(index)}")
+    info = index[args.env]
+    tree, dirty = folder_state(info["folder"])
+    if dirty and not args.allow_dirty:
+        raise SystemExit(f"{info['folder']} has uncommitted changes; commit first so the snap is reproducible "
+                         f"(or --allow-dirty): " + ", ".join(dirty[:6]))
+    passed, summary = env_checks(args.env, info)
+    if not passed:
+        print(f"  NOT recorded: {args.env} did not pass its checks")
+        print("  " + json.dumps(summary)[:800])
+        return 1
+    if summary.get("recorded"):
+        return 0
+    entry = record_env(args.env, info, summary)
+    known = summary.get("known_failures") or []
+    print(f"  env {args.env} checked and recorded (seq {entry['seq']}): tree {tree[:12]} at "
+          f"{entry['snapshot']['git']['sha'][:12]}" + (f", {len(known)} known failure(s) allowed" if known else ""))
+    return 0
+
+
+def logged_run_files(items):
+    seen = set()
+    for e in items:
+        if e["kind"] == "run":
+            seen.update(e.get("files", {}).values())
+    return seen
+
+
+def summarize_runs(paths):
+    """One summary per (folder, verifier, model, commit) group of trajectory files."""
+    groups = {}
+    for path in paths:
+        try:
+            t = json.load(open(path, encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        tr = t.get("tracking") or {}
+        code = tr.get("code") or {}
+        ver = tr.get("verifier") or {}
+        key = (os.path.dirname(rel(path)), ver.get("name"), t.get("model_id"), code.get("commit"), code.get("dirty"))
+        g = groups.setdefault(key, {"files": {}, "rewards": [], "n_error": 0, "tasks": set(), "groups": set(),
+                                    "verifier": ver})
+        g["files"][rel(path)] = sha256_file(path)[:16]
+        g["tasks"].add(t.get("task_id"))
+        g["groups"].add(tr.get("group_id"))
+        if (t.get("grader") or {}).get("ok", True):
+            g["rewards"].append((t.get("grader") or {}).get("reward") or 0.0)
+        else:
+            g["n_error"] += 1
+    return groups
+
+
+def record_runs(groups, index, source, command=None, env=None):
+    by_verifier = {}
+    for name, info in index.items():
+        by_verifier.setdefault(info.get("verifier"), []).append(name)
+    recorded = []
+    for (folder, vname, model, commit, dirty), g in sorted(groups.items(), key=lambda kv: str(kv[0])):
+        envs = by_verifier.get(vname, [])
+        rewards = g["rewards"]
+        recorded.append(append({
+            "kind": "run", "id": hashlib.sha256(json.dumps(sorted(g["files"].values())).encode()).hexdigest()[:12],
+            "time": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "source": source, "command": command or "",
+            "env": env or " | ".join(envs) or "?",
+            "folder": folder, "model": model, "code": {"commit": commit, "dirty": dirty},
+            "verifier": g["verifier"], "n": len(g["files"]), "n_error": g["n_error"], "tasks": len(g["tasks"]),
+            "mean_reward": round(sum(rewards) / len(rewards), 4) if rewards else None,
+            "group_ids": sorted(x for x in g["groups"] if x)[:50], "files": g["files"]}))
+    return recorded
+
+
+def cmd_scan(args):
+    """Log every trajectory under the folder that no run entry holds yet. Reads runs; never edits them."""
+    folder = os.path.join(ROOT, args.folder)
+    paths = sorted(glob.glob(os.path.join(folder, "**", "*.json"), recursive=True))
+    seen = logged_run_files(entries())
+    new = [p for p in paths if sha256_file(p)[:16] not in seen]
+    if not new:
+        print(f"  {len(paths)} trajectories in {args.folder}/, all already logged")
+        return 0
+    recorded = record_runs(summarize_runs(new), env_index(), "scan")
+    for e in recorded:
+        print(f"  run {e['id']} {e['env']}  {e['n']} episodes  mean {e['mean_reward']}  model {e['model']}  "
+              f"code {str(e['code']['commit'])[:10]}{' +dirty' if e['code']['dirty'] else ''}")
+    return 0
+
+
+def cmd_run(args):
+    """Run src.run, then log the trajectories it wrote. Costs money: it calls the model API."""
+    rest = [a for a in args.rest if a != "--"]
+    out = rest[rest.index("--out") + 1] if "--out" in rest else "runs"
+    started = time.time()
+    code = subprocess.call([sys.executable, "-m", "src.run", args.env, *rest], cwd=ROOT)
+    paths = [p for p in glob.glob(os.path.join(ROOT, out, "**", "*.json"), recursive=True)
+             if os.path.getmtime(p) >= started - 1]
+    if not paths:
+        print("  no trajectories written: nothing logged")
+        return code or 1
+    command = "python -m src.run " + " ".join([args.env, *rest])
+    for e in record_runs(summarize_runs(paths), env_index(), "brownout run", command, env=args.env):
+        print(f"  run {e['id']} logged (seq {e['seq']}): {e['n']} episodes, mean {e['mean_reward']}, "
+              f"code {str(e['code']['commit'])[:10]}")
+    return code
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -446,9 +647,17 @@ def main(argv=None):
     p.add_argument("--status", choices=STATUSES)
     p.add_argument("--into", help="public version a promoted result went into")
     p.add_argument("--attach", nargs="*", default=[], help="files to pin by sha256 (runs, findings, notes)")
+    p = sub.add_parser("snap", help="run an env's checks; record it only if they pass")
+    p.add_argument("env")
+    p.add_argument("--allow-dirty", action="store_true")
+    p = sub.add_parser("scan", help="log trajectories not logged yet")
+    p.add_argument("folder", nargs="?", default="runs")
+    p = sub.add_parser("run", help="python -m src.run <env> ..., then log what it wrote (calls a model: costs money)")
+    p.add_argument("env")
+    p.add_argument("rest", nargs=argparse.REMAINDER)
     args = ap.parse_args(argv)
-    return {"track": cmd_track, "verify": cmd_verify, "dashboard": cmd_dashboard,
-            "release": cmd_release, "research": cmd_research}[args.cmd](args)
+    return {"track": cmd_track, "verify": cmd_verify, "dashboard": cmd_dashboard, "release": cmd_release,
+            "research": cmd_research, "snap": cmd_snap, "scan": cmd_scan, "run": cmd_run}[args.cmd](args)
 
 
 if __name__ == "__main__":

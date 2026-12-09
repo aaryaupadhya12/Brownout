@@ -98,7 +98,9 @@
     "versions": {
       "paths": [
         "versions/**",
-        "tools/versions.py"
+        "tools/versions.py",
+        "tools/board.py",
+        "tools/board.html"
       ],
       "tests": [
         "tests/versions_test.py"

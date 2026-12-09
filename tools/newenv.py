@@ -685,7 +685,29 @@ def cmd_check(args):
             break
     board(args.name)
     print(f"  log: logs/newenv/{args.name}.log")
+    if not failed and not args.stages:
+        snap_when_complete(args.name, env_dir)
     return 1 if failed else 0
+
+
+def snap_when_complete(name, env_dir):
+    """Every active stage passed: record the env in the version ledger (tools/versions.py)."""
+    build = load_build(env_dir)
+    active = [s for s in STAGES if s not in OPTIONAL or build[s].get("enabled")]
+    if any(build["stages"].get(s, {}).get("status") != "done" for s in active):
+        return
+    from tools import versions
+    tree, dirty = versions.folder_state(rel(env_dir))
+    if dirty:
+        print(f"  all stages OK; commit {rel(env_dir)} and check again to record a snapshot in the ledger")
+        return
+    info = versions.env_index().get(name)
+    if not info:
+        print(f"  all stages OK, but {name} is not in the registry: no snapshot recorded")
+        return
+    summary = {"kind": "newenv stages", "stages": {s: build["stages"][s]["status"] for s in active}}
+    entry = versions.record_env(name, info, summary)
+    print(f"  snapshot recorded in versions/ledger.jsonl (seq {entry['seq']}): tree {tree[:12]}")
 
 
 def cmd_enable(args):
