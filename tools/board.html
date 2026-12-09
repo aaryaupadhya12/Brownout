@@ -262,7 +262,7 @@ function dialog(title, help, fields, submit, okText = "Save") {
       else el = h("input", {name: f.name, placeholder: f.placeholder || "", value: f.value || ""});
       inputs[f.name] = el;
       return [h("label", {}, f.label), el];
-    }),
+    }).flat(),
     h("div", {class: "row"}, h("button", {value: "cancel", formnovalidate: true}, "Cancel"),
       h("button", {class: "primary", value: "ok"}, okText)));
   const dlg = $("#dlg");
