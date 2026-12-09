@@ -211,7 +211,7 @@ def cmd_claude(args):
 def cmd_help(args):
     """ | this list"""
     for name, fn in COMMANDS.items():
-        usage, _, what = (fn.__doc__ or "").rpartition(" | ")
+        usage, _, what = (fn.__doc__ or "").rpartition("| ")
         print(f"  {BOLD}/{name}{RESET} {usage.strip()}\n      {DIM}{what.strip()}{RESET}")
     print(f"  {BOLD}/exit{RESET}")
     return 0
