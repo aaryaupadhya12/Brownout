@@ -1,0 +1,13 @@
+#!/bin/sh
+# Brownout preflight: runs tools/preflight.py before every push. Logs go to logs/preflight/.
+# Intended removals:  PREFLIGHT_ACK=1 git push      Emergency skip (not logged):  git push --no-verify
+# Python: $PREFLIGHT_PYTHON, else the repo's .venv, else python3/python on PATH.
+root="$(git rev-parse --show-toplevel)"
+for py in "$PREFLIGHT_PYTHON" "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python" python3 python; do
+  [ -n "$py" ] || continue
+  if "$py" -c "import sys; sys.exit(sys.version_info < (3, 10))" >/dev/null 2>&1; then
+    exec "$py" "$root/tools/preflight.py" --hook pre-push "$@"
+  fi
+done
+echo "preflight: no Python 3.10+ found; create .venv (see RUN.md) or set PREFLIGHT_PYTHON" >&2
+exit 1

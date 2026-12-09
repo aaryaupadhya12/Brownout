@@ -441,3 +441,6 @@ data/
 
 # toy RL stack notes (M1-M7), local only
 /bin/
+
+# preflight logs (local record of every pre-push check, by SHA)
+logs/

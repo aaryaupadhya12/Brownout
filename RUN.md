@@ -46,3 +46,37 @@ the harness before relying on this command.
 The harness and test fixtures are under `src/` and `tests/`. The model client
 accepts an OpenAI-compatible base URL and model ID; see `Clients/openai_compact.py`
 and `raw_call.py` when wiring up a provider.
+
+## Preflight before every push
+
+Once per clone: `python tools/preflight.py --install` (points git at `.githooks/`).
+After that, every `git push` first checks the pushed commits in a clean checkout:
+
+- **Areas**: which parts changed (`tools/preflight_areas.json`: cloudops, audit-swarm, modal-training,
+  daytona, docs, tests, core). Each area runs only its own tests; `core` or unknown files run everything.
+  Add a new area (a sandbox, a Modal app, a new env) by editing that JSON.
+- **Removals**: deleted files, removed functions/classes/tests, edits under protected paths
+  (`vendor/`, `splits/`, `findings/`).
+- **Tasks**: every env's task IDs and specs, base vs head. New tasks are fine; removed or changed ones are flagged.
+- **Secrets** and **compile errors** always block.
+- **Tests**: only failures not in `tools/preflight_baseline.json` block.
+  After fixing known failures: `python tools/preflight.py --update-baseline`.
+
+If a flagged change is intended: `PREFLIGHT_ACK=1 git push` (PowerShell: `$env:PREFLIGHT_ACK=1; git push; Remove-Item Env:PREFLIGHT_ACK`).
+Every run is logged by SHA: `logs/preflight/history.log`, with full details in `logs/preflight/<time>_<sha>.json`.
+Check without pushing: `python tools/preflight.py` (HEAD vs origin/main).
+
+## New environments: /create-environment
+
+In Claude Code: `/create-environment <name> <dataset-git-url-or-folder>`. Claude builds the env stage by
+stage (dataset, tasks, env, reward, then optional Harbor, swarm, sandbox, Modal) and checks each one
+by running it through the real harness with scripted runs. It asks before writing the reward, adding a
+dependency, touching shared code or spending money. The same steps by hand:
+
+```powershell
+python -m tools.newenv new <name> --dataset <url-or-folder>   # scaffold + pin dataset + preflight area
+python -m tools.newenv check <name> [stage ...]               # run checks, update the board
+python -m tools.newenv status <name>                          # the board: OK / FAIL / STALE per stage
+```
+
+State is in `<env folder>/BUILD.json`; every check is logged in `logs/newenv/<name>.log` with the git SHA.
