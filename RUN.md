@@ -66,6 +66,15 @@ If a flagged change is intended: `PREFLIGHT_ACK=1 git push` (PowerShell: `$env:P
 Every run is logged by SHA: `logs/preflight/history.log`, with full details in `logs/preflight/<time>_<sha>.json`.
 Check without pushing: `python tools/preflight.py` (HEAD vs origin/main).
 
+## The Brownout terminal
+
+Run `.\brownout` (Windows) or `./brownout` (Mac/Linux) from the repo root for a shell with slash
+commands, like Claude Code's: `/create-environment <name> <dataset>`, `/status`, `/check`, `/enable`,
+`/envs`, `/preflight`, `/test`, `/log`, `/claude`, `/help`. Each also works as a one-off,
+e.g. `.\brownout status demo-qa`. `/create-environment` runs preflight, the scaffold, asks which
+integrations to add, hands the code writing to Claude Code (or you), then checks every stage.
+Add the repo folder to PATH to type just `brownout`.
+
 ## New environments: /create-environment
 
 In Claude Code: `/create-environment <name> <dataset-git-url-or-folder>`. Claude builds the env stage by
