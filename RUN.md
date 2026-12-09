@@ -75,6 +75,23 @@ e.g. `.\brownout status demo-qa`. `/create-environment` runs preflight, the scaf
 integrations to add, hands the code writing to Claude Code (or you), then checks every stage.
 Add the repo folder to PATH to type just `brownout`.
 
+## Versions: public releases and research
+
+Two tracks in one append-only ledger, `versions/ledger.jsonl` (commit it):
+
+```powershell
+.\brownout track                                   # both tracks, and what changed since the last public release
+.\brownout research strict-ablation -m "question"  # a research thread; repeat with --status done/dropped/promoted
+.\brownout release 0.2.0 -m "what changed"         # public: clean tree, preflight since the last tag, tag v0.2.0
+.\brownout dashboard                               # logs/dashboard.html
+```
+
+Every entry pins the commit and tree SHA, each env folder's tree SHA, every `version = "..."` and
+`PROMPT_VERSION` with its file's blob SHA, dataset commits, and sha256 of `--attach` files. Research records
+which public release it was built on. Each line holds the sha256 of the line before, so an edited or
+removed entry fails `python -m tools.versions verify` and `tests/versions_test.py`. `track` warns when
+a component's code changed but its version string did not.
+
 ## New environments: /create-environment
 
 In Claude Code: `/create-environment <name> <dataset-git-url-or-folder>`. Claude builds the env stage by

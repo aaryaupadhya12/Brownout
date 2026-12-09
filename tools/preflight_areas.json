@@ -94,6 +94,15 @@
         ".githooks/**"
       ],
       "tests": "all"
+    },
+    "versions": {
+      "paths": [
+        "versions/**",
+        "tools/versions.py"
+      ],
+      "tests": [
+        "tests/versions_test.py"
+      ]
     }
   },
   "protected": {

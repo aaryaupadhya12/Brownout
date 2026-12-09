@@ -3,6 +3,7 @@
     brownout                                   # interactive: type /help
     brownout create-environment <name> <dataset> [--family SystemEnv]
     brownout status <name>                     # any slash command works as arguments too
+    brownout track                             # public releases vs research, by SHA
 
 It wraps tools/newenv.py and tools/preflight.py. The parts that need code written (tasks, env,
 reward, integrations) go to Claude Code (`claude`) if it is installed, or to you. Standard library only;
@@ -174,6 +175,30 @@ def cmd_log(args):
     return 0
 
 
+def versions(*args):
+    return run(PY, "-m", "tools.versions", *args)
+
+
+def cmd_track(args):
+    """ | public releases and research side by side, pinned by SHA, plus what drifted"""
+    return versions("track")
+
+
+def cmd_release(args):
+    """<x.y.z> -m "notes" [--attach FILE ...] | record a public release and tag it v<x.y.z>"""
+    return versions("release", *args)
+
+
+def cmd_research(args):
+    """<slug> -m "notes" [--status open|done|dropped|promoted] [--into x.y.z] [--attach FILE ...] | record research"""
+    return versions("research", *args)
+
+
+def cmd_dashboard(args):
+    """ | write and open the versions dashboard (logs/dashboard.html)"""
+    return versions("dashboard", "--open")
+
+
 def cmd_claude(args):
     """[prompt] | open Claude Code in this repo"""
     claude = claude_path()
@@ -186,7 +211,7 @@ def cmd_claude(args):
 def cmd_help(args):
     """ | this list"""
     for name, fn in COMMANDS.items():
-        usage, _, what = (fn.__doc__ or "").partition("|")
+        usage, _, what = (fn.__doc__ or "").rpartition(" | ")
         print(f"  {BOLD}/{name}{RESET} {usage.strip()}\n      {DIM}{what.strip()}{RESET}")
     print(f"  {BOLD}/exit{RESET}")
     return 0
@@ -194,7 +219,8 @@ def cmd_help(args):
 
 COMMANDS = {"create-environment": cmd_create_environment, "status": cmd_status, "check": cmd_check,
             "enable": cmd_enable, "envs": cmd_envs, "preflight": cmd_preflight, "test": cmd_test,
-            "log": cmd_log, "claude": cmd_claude, "help": cmd_help}
+            "log": cmd_log, "track": cmd_track, "release": cmd_release,
+            "research": cmd_research, "dashboard": cmd_dashboard, "claude": cmd_claude, "help": cmd_help}
 
 
 def dispatch(words):
