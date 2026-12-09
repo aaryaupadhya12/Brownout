@@ -100,10 +100,13 @@
         "versions/**",
         "tools/versions.py",
         "tools/board.py",
-        "tools/board.html"
+        "tools/board.html",
+        "tests/board_selftest.js"
       ],
       "tests": [
-        "tests/versions_test.py"
+        "tests/versions_test.py",
+        "tests/board_test.py",
+        "tests/board_ui_test.py"
       ]
     }
   },

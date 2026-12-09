@@ -5,349 +5,489 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Brownout board</title>
 <style>
-:root{--bg:#f6f6f3;--card:#fff;--col:#ecebe6;--ink:#1d1d1b;--mute:#6b6b66;--line:#dddcd5;
---pub:#1f5fbf;--res:#8a4fb8;--env:#1b7f6a;--run:#9a6400;--ok:#2e7d32;--bad:#c62828;--warn:#b26a00;--drop:#d6e4ff;
-font-family:ui-sans-serif,system-ui,"Segoe UI",sans-serif}
-@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1f1d;--col:#191918;--ink:#ecebe6;--mute:#9a9992;
---line:#34332f;--pub:#6fa3ff;--res:#c595ec;--env:#58c4a8;--run:#e0a84a;--ok:#73c178;--bad:#ef7a7a;--warn:#e0a84a;--drop:#243552}}
+:root{--bg:#fff;--side:#fafbfc;--col:#f4f5f7;--card:#fff;--ink:#172b4d;--sub:#5e6c84;--faint:#97a0af;--line:#dfe1e6;
+--blue:#0052cc;--blue-h:#0065ff;--blue-bg:#deebff;--hover:#ebecf0;
+--green:#006644;--green-bg:#e3fcef;--purple:#403294;--purple-bg:#eae6ff;--red:#bf2600;--red-bg:#ffebe6;
+--yellow:#974f0c;--yellow-bg:#fff0b3;--grey-bg:#dfe1e6;--teal:#00875a;
+--shadow:0 1px 1px rgba(9,30,66,.25),0 0 1px rgba(9,30,66,.31);
+font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#1d2125;--side:#161a1d;--col:#161a1d;--card:#22272b;--ink:#c7d1db;
+--sub:#9fadbc;--faint:#738496;--line:#2c333a;--blue:#579dff;--blue-h:#85b8ff;--blue-bg:#1c2b41;--hover:#2c333a;
+--green:#7ee2b8;--green-bg:#1c3329;--purple:#b8acf6;--purple-bg:#2b273f;--red:#fd9891;--red-bg:#42221f;
+--yellow:#f8e6a0;--yellow-bg:#533f04;--grey-bg:#38414a;--shadow:0 1px 1px #03040480,0 0 1px #03040480}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
-padding:12px 22px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
-header h1{font-size:18px;margin:0}
-.meta{color:var(--mute);font-size:12.5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-.sha{font-family:ui-monospace,Consolas,monospace;font-size:12px}
-.pill{font-size:11.5px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
-.pill.ok{color:var(--ok);border-color:currentColor}.pill.bad{color:var(--bad);border-color:currentColor}
-.pill.warn{color:var(--warn);border-color:currentColor}
-.actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
-button{font:inherit;font-size:13px;padding:5px 12px;border-radius:7px;border:1px solid var(--line);
-background:var(--card);color:var(--ink);cursor:pointer}
-button:hover{border-color:var(--mute)}button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-main{padding:8px 22px 80px;max-width:1500px;margin:0 auto}
-section{margin:22px 0}
-section>h2{font-size:14px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
-section>p{margin:0 0 10px;color:var(--mute);font-size:12.5px}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-.board{display:grid;gap:12px;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);overflow-x:auto;padding-bottom:4px}
-.col{background:var(--col);border-radius:10px;padding:8px;min-height:120px;border:2px dashed transparent;transition:border-color .1s}
-.col.over{border-color:var(--pub);background:var(--drop)}
-.col.no{opacity:.55}
-.col h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:2px 4px 8px;
-display:flex;justify-content:space-between}
-.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;
-padding:8px 10px;margin:0 0 8px;cursor:grab}
-.card[draggable=false]{cursor:default}
-.card.dragging{opacity:.4}
-.card .t{font-weight:600;display:flex;justify-content:space-between;gap:6px;align-items:baseline}
-.card .s{margin:3px 0;white-space:pre-wrap;word-break:break-word}
-.card .m{color:var(--mute);font-size:12px}
-.card details{margin-top:4px}.card summary{cursor:pointer;color:var(--mute);font-size:12px}
-.runs{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
-.runs td{padding:3px 4px;border-top:1px solid var(--line);vertical-align:top}
-.empty{color:var(--mute);font-size:12px;padding:6px 4px}
-.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
-#jobs{position:fixed;right:16px;bottom:16px;width:min(460px,calc(100vw - 32px));z-index:9;
-display:flex;flex-direction:column;gap:8px}
-.job{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px #0002;padding:10px 12px}
-.job .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
-.job pre{max-height:200px;overflow:auto;background:var(--col);padding:6px 8px;border-radius:6px;
-font-size:11.5px;margin:6px 0 0;white-space:pre-wrap}
-dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);
-width:min(480px,calc(100vw - 32px));padding:18px}
-dialog::backdrop{background:#0006}
-dialog h3{margin:0 0 4px}dialog p{color:var(--mute);margin:0 0 12px;font-size:13px}
-dialog label{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
-dialog input,dialog textarea,dialog select{width:100%;font:inherit;padding:7px 9px;border-radius:7px;
-border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-dialog textarea{min-height:80px;resize:vertical}
-dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-dialog .check{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:14px;line-height:20px}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{display:none}}
+/* sidebar */
+.side{background:var(--side);border-right:1px solid var(--line);padding:16px 8px;position:sticky;top:0;height:100vh}
+.proj{display:flex;gap:10px;align-items:center;padding:4px 8px 16px}
+.proj .av{width:32px;height:32px;border-radius:4px;background:#ff5630;color:#fff;font-weight:700;display:grid;place-items:center}
+.proj b{display:block;font-size:14px}.proj span{color:var(--sub);font-size:12px}
+.side h4{font-size:11px;text-transform:uppercase;color:var(--sub);margin:14px 8px 4px;letter-spacing:.02em}
+.nav{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:3px;color:var(--ink);cursor:pointer}
+.nav:hover{background:var(--hover);text-decoration:none}.nav.on{background:var(--blue-bg);color:var(--blue)}
+.nav .n{margin-left:auto;color:var(--sub);font-size:12px}
+.side .foot{position:absolute;bottom:14px;left:16px;right:16px;color:var(--sub);font-size:12px}
+/* main */
+.main{padding:20px 28px 120px;min-width:0}
+.crumbs{color:var(--sub);font-size:13px}
+.title{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+.title h1{font-size:24px;line-height:28px;font-weight:500;margin:0}
+.title .right{margin-left:auto;display:flex;gap:8px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.search{position:relative}.search input{width:180px;padding:6px 10px 6px 30px;border:2px solid var(--line);border-radius:3px;
+background:var(--bg);color:var(--ink);font:inherit}.search input:focus{outline:none;border-color:var(--blue);width:240px}
+.search:before{content:"⌕";position:absolute;left:10px;top:5px;color:var(--sub);font-size:16px}
+.btn{font:inherit;font-weight:500;padding:6px 12px;border:none;border-radius:3px;background:var(--hover);color:var(--ink);cursor:pointer}
+.btn:hover{filter:brightness(.96)}.btn.primary{background:var(--blue);color:#fff}.btn.primary:hover{background:var(--blue-h)}
+.btn.sub{background:transparent}.btn.sub:hover{background:var(--hover)}.btn.on{background:var(--blue-bg);color:var(--blue)}
+.meta{display:flex;gap:8px;align-items:center;color:var(--sub);font-size:12px;flex-wrap:wrap}
+.mono{font-family:SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:12px}
+.loz{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;padding:0 4px;border-radius:3px;
+line-height:16px;white-space:nowrap;background:var(--grey-bg);color:var(--ink)}
+.loz.green{background:var(--green-bg);color:var(--green)}.loz.blue{background:var(--blue-bg);color:var(--blue)}
+.loz.purple{background:var(--purple-bg);color:var(--purple)}.loz.red{background:var(--red-bg);color:var(--red)}
+.loz.yellow{background:var(--yellow-bg);color:var(--yellow)}
+/* swimlanes and columns */
+.lane{margin-bottom:22px}
+.lane-h{display:flex;align-items:center;gap:8px;padding:6px 4px;cursor:pointer;user-select:none;font-weight:600}
+.lane-h .chev{transition:transform .1s;color:var(--sub)}.lane.closed .chev{transform:rotate(-90deg)}
+.lane.closed .cols{display:none}.lane-h .c{color:var(--sub);font-weight:400;font-size:13px}
+.lane-h .hint{color:var(--sub);font-weight:400;font-size:12px;margin-left:8px}
+.cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:8px;overflow-x:auto}
+.col{background:var(--col);border-radius:6px;padding:0 6px 6px;min-height:140px;display:flex;flex-direction:column;
+border:2px solid transparent}
+.col-h{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--sub);padding:10px 6px 8px;letter-spacing:.02em}
+.col-h .c{font-weight:400;margin-left:4px}
+.col.over{border:2px dashed var(--blue);background:var(--blue-bg)}
+.col.deny{opacity:.5}
+.col .drop-hint{flex:1;border-radius:3px;min-height:30px}
+.card{background:var(--card);border-radius:3px;box-shadow:var(--shadow);padding:10px 12px 8px;margin-bottom:6px;
+cursor:grab;user-select:none}
+.card:hover{background:var(--hover)}.card[draggable=false]{cursor:pointer}
+.card.dragging{opacity:.35}.card.sel{box-shadow:0 0 0 2px var(--blue)}
+.card .sum{word-break:break-word;margin-bottom:8px}
+.card .sub{color:var(--sub);font-size:12px;margin:-4px 0 8px;word-break:break-word}
+.card .foot{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
+.card .foot .key{font-weight:600;color:var(--sub)}.card .foot .sp{flex:1}
+.ic{width:16px;height:16px;border-radius:3px;display:inline-grid;place-items:center;color:#fff;font-size:10px;font-weight:700;flex:none}
+.ic.rel{background:#36b37e}.ic.res{background:#6554c0}.ic.env{background:#0065ff}.ic.run{background:#ff991f}
+.avatar{width:24px;height:24px;border-radius:50%;background:#8777d9;color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
+.empty{color:var(--faint);font-size:12px;padding:4px 6px}
+/* issue panel */
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:var(--bg);box-shadow:-4px 0 16px rgba(9,30,66,.2);
+z-index:20;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .15s}
+.panel.open{transform:none}
+.panel .ph{display:flex;align-items:center;gap:8px;padding:14px 20px;border-bottom:1px solid var(--line);color:var(--sub)}
+.panel .ph .x{margin-left:auto}
+.panel .pb{padding:18px 20px;overflow:auto}
+.panel h2{font-size:20px;font-weight:500;line-height:24px;margin:0 0 14px;word-break:break-word}
+.panel .row{display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.panel select{font:inherit;font-weight:600;padding:5px 8px;border-radius:3px;border:none;background:var(--blue);color:#fff;cursor:pointer}
+.fields{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;margin:10px 0 18px;font-size:13px}
+.fields dt{color:var(--sub)}.fields dd{margin:0;word-break:break-word}
+.panel h3{font-size:13px;color:var(--sub);margin:18px 0 8px;font-weight:600}
+.desc{white-space:pre-wrap;word-break:break-word}
+.act{border-left:2px solid var(--line);padding:2px 0 10px 12px;margin-left:4px}
+.act .w{color:var(--sub);font-size:12px}
+table.t{width:100%;border-collapse:collapse;font-size:12px}
+table.t th{color:var(--sub);text-align:left;font-weight:600;border-bottom:2px solid var(--line);padding:4px 6px}
+table.t td{border-bottom:1px solid var(--line);padding:5px 6px;vertical-align:top}
+/* jobs, dialogs, flags */
+#flags{position:fixed;left:16px;bottom:16px;width:min(440px,calc(100vw - 32px));z-index:30;display:flex;flex-direction:column;gap:8px}
+.flag{background:var(--card);box-shadow:0 8px 16px -4px rgba(9,30,66,.25),0 0 1px rgba(9,30,66,.31);border-radius:3px;padding:12px 14px}
+.flag .fh{display:flex;gap:8px;align-items:center;font-weight:600}.flag .fh .x{margin-left:auto}
+.flag pre{max-height:180px;overflow:auto;background:var(--col);padding:6px 8px;border-radius:3px;font-size:11.5px;margin:8px 0 0;white-space:pre-wrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.run{background:#ff991f;animation:p 1s infinite}.dot.ok{background:#36b37e}.dot.fail{background:#de350b}
+@keyframes p{50%{opacity:.3}}
+dialog{border:none;border-radius:3px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 32px));padding:24px;
+box-shadow:0 20px 32px -8px rgba(9,30,66,.25),0 0 1px rgba(9,30,66,.31)}
+dialog::backdrop{background:rgba(9,30,66,.54)}
+dialog h3{margin:0 0 6px;font-size:20px;font-weight:500}dialog p{color:var(--sub);margin:0 0 8px}
+dialog label{display:block;font-size:12px;font-weight:600;color:var(--sub);margin:14px 0 4px}
+dialog input,dialog textarea,dialog select{width:100%;font:inherit;padding:7px 8px;border-radius:3px;border:2px solid var(--line);
+background:var(--col);color:var(--ink)}
+dialog input:focus,dialog textarea:focus,dialog select:focus{outline:none;border-color:var(--blue);background:var(--bg)}
+dialog textarea{min-height:90px;resize:vertical}
+dialog .dr{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
+dialog .check{display:flex;gap:8px;align-items:flex-start;font-weight:400;color:var(--ink);font-size:13px}
 dialog .check input{width:auto;margin-top:3px}
-#err{color:var(--bad);margin:10px 22px 0;display:none}
+.banner{background:var(--red-bg);color:var(--red);padding:8px 12px;border-radius:3px;margin-bottom:12px;display:none}
+.menu{position:absolute;background:var(--bg);box-shadow:0 4px 8px -2px rgba(9,30,66,.25),0 0 1px rgba(9,30,66,.31);
+border-radius:3px;padding:4px 0;z-index:25;min-width:200px;display:none}
+.menu button{display:block;width:100%;text-align:left;border:none;background:none;padding:8px 16px;font:inherit;color:var(--ink);cursor:pointer}
+.menu button:hover{background:var(--hover)}
 </style>
 </head>
 <body>
-<header>
-  <h1>Brownout board</h1>
-  <div class="meta" id="head">loading</div>
-  <div class="actions">
-    <button id="add-research">+ Research</button>
-    <button id="add-release">+ Plan release</button>
-    <button id="scan">Scan runs</button>
-    <button id="refresh" title="re-read the ledger and the env registry">Refresh</button>
+<div class="app">
+  <aside class="side">
+    <div class="proj"><div class="av">BR</div><div><b>Brownout</b><span>RL environment harness</span></div></div>
+    <h4>Planning</h4>
+    <a class="nav on" data-go="all">Board</a>
+    <a class="nav" data-go="releases">Releases <span class="n" id="n-releases"></span></a>
+    <a class="nav" data-go="research">Research <span class="n" id="n-research"></span></a>
+    <a class="nav" data-go="envs">Environments <span class="n" id="n-envs"></span></a>
+    <h4>Ledger</h4>
+    <div class="nav" style="cursor:default" id="ledger-nav">loading</div>
+    <div class="foot" id="head-foot"></div>
+  </aside>
+  <div class="main">
+    <div class="crumbs">Projects / Brownout</div>
+    <div class="title"><h1>BRN board</h1>
+      <div class="right">
+        <button class="btn primary" id="create">Create</button>
+        <button class="btn" id="scan">Scan runs</button>
+        <button class="btn sub" id="refresh" title="re-read the ledger and the env registry">↻</button>
+      </div>
+    </div>
+    <div class="banner" id="err"></div>
+    <div class="bar">
+      <div class="search"><input id="q" placeholder="Search board" aria-label="Search board"></div>
+      <button class="btn sub" data-filter="open">Only open work</button>
+      <button class="btn sub" data-filter="mine-changed">Changed since check</button>
+      <div class="meta" id="head"></div>
+    </div>
+    <div id="lanes"></div>
   </div>
-</header>
-<div id="err"></div>
-<main>
-  <section>
-    <h2><span class="dot" style="background:var(--pub)"></span>Public releases</h2>
-    <p>Plan a release, then drag it onto Released. That runs preflight on everything since the last tag, records the release with its SHA, and tags it. Released cards are records and can't be moved back.</p>
-    <div class="board" id="releases"></div>
-  </section>
-  <section>
-    <h2><span class="dot" style="background:var(--res)"></span>Research (side track)</h2>
-    <p>Drag a statement between columns to record its status. Every move is an update in the ledger, pinned to the current commit and to the public release it was built on.</p>
-    <div class="board" id="research"></div>
-  </section>
-  <section>
-    <h2><span class="dot" style="background:var(--env)"></span>Environments and their runs</h2>
-    <p>Drag an env onto Checked to run its checks. It's recorded only if they pass, with the folder's tree SHA. Once the folder changes, the env moves to "Changed since check" by itself. Runs are logged from <span class="sha">brownout run</span> or "Scan runs".</p>
-    <div class="board" id="envs"></div>
-  </section>
-</main>
-<div id="jobs"></div>
+</div>
+<div class="menu" id="create-menu">
+  <button data-create="research">Research statement</button>
+  <button data-create="release">Planned release</button>
+</div>
+<aside class="panel" id="panel" aria-label="Issue details"></aside>
+<div id="flags"></div>
 <dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
 
 <script>
 const TOKEN = "__TOKEN__";
-let S = null, dragged = null, watching = new Set(JSON.parse(sessionStorage.getItem("jobs") || "[]"));
+let S = null, dragged = null, current = null, filter = null;
+let watching = new Set(JSON.parse(sessionStorage.getItem("jobs") || "[]"));
+const jobState = {};
+const closedLanes = new Set(JSON.parse(localStorage.getItem("closedLanes") || "[]"));
 
 const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
+  for (const [k, v] of Object.entries(attrs || {})) {
     if (k === "class") el.className = v;
     else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
     else if (v !== false && v != null) el.setAttribute(k, v);
   }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid));
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid));
   return el;
 }
 const short = s => (s || "").slice(0, 10);
 const day = t => (t || "").slice(0, 16).replace("T", " ");
+const initials = s => (s || "?").split(/[\s/_-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
 
 async function api(path, body) {
-  const r = await fetch(path, body === undefined ? {} : {
-    method: "POST", headers: {"Content-Type": "application/json", "X-Board-Token": TOKEN}, body: JSON.stringify(body)});
+  const r = await fetch(path, body === undefined ? {} : {method: "POST",
+    headers: {"Content-Type": "application/json", "X-Board-Token": TOKEN}, body: JSON.stringify(body)});
   const data = await r.json().catch(() => ({error: `HTTP ${r.status}`}));
   if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
   return data;
 }
 function showError(msg) { const e = $("#err"); e.textContent = msg || ""; e.style.display = msg ? "block" : "none"; }
 
+let loadSeq = 0;
 async function load() {
-  try { S = await api("/api/state"); showError(S.index_error); render(); }
-  catch (e) { showError("Could not read state: " + e.message); }
+  const mine = ++loadSeq;                      // refreshes can overlap: only the newest one may draw
+  try {
+    const st = await api("/api/state");
+    if (mine !== loadSeq) return;
+    S = st; showError(S.index_error); build(); render();
+  } catch (e) { if (mine === loadSeq) showError("Could not read the board: " + e.message); }
 }
 
-// ------------------------------------------------------------ ordering
-function ordered(column, cards, key) {
-  const order = (S.order || {})[column] || [];
-  const pos = id => { const i = order.indexOf(id); return i < 0 ? 1e9 : i; };
-  return [...cards].sort((a, b) => pos(key(a)) - pos(key(b)));
+// ------------------------------------------------------------ the model: every card is an "issue"
+const LANES = {
+  releases: {title: "Releases", icon: "rel", hint: "Plan a release, then drag it to Released. That runs preflight since the last tag, freezes the passing tests, records the release and tags it.",
+    cols: [["planned", "Planned"], ["released", "Released"]]},
+  research: {title: "Research", icon: "res", hint: "Each move is recorded in the ledger, pinned to the commit and to the release it was built on.",
+    cols: [["open", "Open"], ["done", "Done"], ["dropped", "Dropped"], ["promoted", "Promoted"]]},
+  envs: {title: "Environments", icon: "env", hint: "Drag to Checked to run the env's checks. It's recorded only if they pass.",
+    cols: [["unchecked", "Not checked"], ["checked", "Checked"], ["changed", "Changed since check"]]},
+};
+let ISSUES = [];
+function build() {
+  ISSUES = [];
+  [...S.released].reverse().forEach((r, i) => ISSUES.push({key: "REL-" + r.id, lane: "releases", col: "released", id: r.id,
+    summary: `v${r.id}`, sub: r.notes, sha: r.sha, who: "release", loz: ["released", "green"], data: r}));
+  S.planned.forEach(p => ISSUES.push({key: "REL-" + p.version, lane: "releases", col: "planned", id: p.version,
+    summary: `v${p.version}`, sub: p.notes, sha: "", who: "plan", loz: ["planned", ""], data: p}));
+  const firstSeq = r => r.history.length ? r.history[0].time : "";
+  [...S.research].sort((a, b) => firstSeq(a) < firstSeq(b) ? -1 : 1).forEach((r, i) => ISSUES.push({
+    key: "RES-" + (i + 1), lane: "research", col: r.status, id: r.slug, summary: r.statement || r.slug, sub: r.slug,
+    sha: r.sha, who: r.slug, loz: [r.status, {open: "blue", done: "green", dropped: "", promoted: "purple"}[r.status]], data: r}));
+  S.envs.forEach((e, i) => ISSUES.push({key: "ENV-" + (i + 1), lane: "envs", col: e.column, id: e.name, summary: e.name,
+    sub: `${e.folder} · ${e.verifier || "?"} ${e.version || ""}`, sha: e.tree, who: e.name,
+    loz: [{unchecked: "not checked", checked: "checked", changed: "changed"}[e.column],
+          {unchecked: "", checked: "green", changed: "yellow"}[e.column]], data: e}));
 }
-function saveOrder(colEl) {
-  const ids = [...colEl.querySelectorAll(".card")].map(c => c.dataset.id);
-  api("/api/order", {column: colEl.dataset.col, ids}).catch(e => showError(e.message));
-  S.order[colEl.dataset.col] = ids;
-}
+const issue = key => ISSUES.find(i => i.key === key);
 
-// ------------------------------------------------------------ columns and drag
-function column(id, title, accepts, cards) {
-  const col = h("div", {class: "col", "data-col": id}, h("h3", {}, h("span", {}, title), h("span", {}, cards.length)));
-  if (!cards.length) col.append(h("div", {class: "empty"}, "nothing here"));
-  col.append(...cards);
-  col.addEventListener("dragover", ev => {
-    if (!dragged) return;
-    const same = dragged.closest(".col") === col;
-    if (!same && !accepts(dragged)) { col.classList.add("no"); return; }
-    ev.preventDefault();
-    col.classList.add("over");
-    if (same) {
-      const after = [...col.querySelectorAll(".card:not(.dragging)")].find(c => {
-        const r = c.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
-      after ? col.insertBefore(dragged, after) : col.append(dragged);
-    }
-  });
-  col.addEventListener("dragleave", () => col.classList.remove("over", "no"));
-  col.addEventListener("drop", ev => {
-    ev.preventDefault();
-    col.classList.remove("over", "no");
-    const from = dragged.closest(".col");
-    if (from === col) return saveOrder(col);
-    onDrop(dragged.dataset, col.dataset.col);
-  });
-  return col;
+// what a card may move to, and what that move does (the same commands as the terminal)
+function allowed(it, col) {
+  if (it.col === col) return false;
+  if (it.lane === "releases") return it.col === "planned" && col === "released";
+  if (it.lane === "research") return LANES.research.cols.some(c => c[0] === col);
+  if (it.lane === "envs") return col === "checked";
+  return false;
 }
-function card(attrs, color, ...kids) {
-  const el = h("div", {class: "card", draggable: attrs.draggable === false ? "false" : "true",
-                       style: `--c:${color}`, ...attrs.data}, ...kids);
-  el.addEventListener("dragstart", ev => { dragged = el; el.classList.add("dragging"); ev.dataTransfer.effectAllowed = "move"; });
-  el.addEventListener("dragend", () => { el.classList.remove("dragging"); dragged = null;
-    document.querySelectorAll(".col").forEach(c => c.classList.remove("over", "no")); });
-  return el;
-}
+function moveTargets(it) { return LANES[it.lane].cols.filter(([c]) => allowed(it, c)); }
 
 // ------------------------------------------------------------ render
 function render() {
   const hd = S.head;
-  $("#head").replaceChildren(
-    h("span", {}, hd.branch || "(detached)", " @ ", h("span", {class: "sha"}, short(hd.sha))),
-    hd.dirty.length ? h("span", {class: "pill warn", title: hd.dirty.join("\n")}, `${hd.dirty.length} uncommitted`)
-                    : h("span", {class: "pill ok"}, "clean"),
-    S.chain.ok ? h("span", {class: "pill ok", title: "every entry links to the one before it"}, `ledger OK · ${S.chain.entries}`)
-               : h("span", {class: "pill bad", title: S.chain.problems.join("\n")}, "ledger BROKEN"));
+  $("#head").replaceChildren(h("span", {}, hd.branch || "(detached)"), h("span", {class: "mono"}, short(hd.sha)),
+    hd.dirty.length ? h("span", {class: "loz yellow", title: hd.dirty.join("\n")}, `${hd.dirty.length} uncommitted`)
+                    : h("span", {class: "loz green"}, "clean"));
+  $("#ledger-nav").replaceChildren(S.chain.ok ? h("span", {class: "loz green"}, "chain ok") : h("span", {class: "loz red", title: S.chain.problems.join("\n")}, "broken"),
+    h("span", {class: "n"}, `${S.chain.entries} entries`));
+  $("#head-foot").textContent = `Local board · ${hd.branch || ""} @ ${short(hd.sha)}`;
+  for (const lane of Object.keys(LANES)) $("#n-" + lane).textContent = ISSUES.filter(i => i.lane === lane).length;
 
-  // releases
-  const planned = ordered("planned", S.planned, p => p.version).map(p => card(
-    {data: {"data-kind": "planned", "data-id": p.version}}, "var(--pub)",
-    h("div", {class: "t"}, h("span", {}, "v" + p.version), h("span", {class: "pill"}, "planned")),
-    p.notes && h("div", {class: "s"}, p.notes),
-    h("div", {class: "m"}, h("a", {href: "#", onclick: ev => { ev.preventDefault(); unplan(p.version); }}, "remove"))));
-  const released = S.released.map(r => card(
-    {draggable: false, data: {"data-kind": "released", "data-id": r.id}}, "var(--pub)",
-    h("div", {class: "t"}, h("span", {}, "v" + r.id), h("span", {class: "pill"}, r.tag)),
-    h("div", {class: "m"}, h("span", {class: "sha"}, short(r.sha)), ` · ${day(r.time)} · seq ${r.seq}`),
-    r.notes && h("div", {class: "s"}, r.notes),
-    r.changed.length ? h("details", {}, h("summary", {}, `${r.changed.length} component(s) changed`),
-      h("div", {class: "m"}, r.changed.map(c => c.split(":").pop()).join(", "))) : null));
-  $("#releases").replaceChildren(
-    column("planned", "Planned", d => false, planned),
-    column("released", "Released", d => d.kind === "planned", released));
+  const q = $("#q").value.trim().toLowerCase();
+  const visible = it => (!q || [it.key, it.summary, it.sub, it.id, it.sha].join(" ").toLowerCase().includes(q))
+    && (filter !== "open" || ["planned", "open", "unchecked", "changed"].includes(it.col))
+    && (filter !== "mine-changed" || it.col === "changed");
 
-  // research
-  const cols = [["open", "Open"], ["done", "Done"], ["dropped", "Dropped"], ["promoted", "Promoted"]];
-  $("#research").replaceChildren(...cols.map(([st, title]) => {
-    const cards = ordered("research-" + st, S.research.filter(r => r.status === st), r => r.slug).map(r => card(
-      {data: {"data-kind": "research", "data-id": r.slug, "data-status": r.status}}, "var(--res)",
-      h("div", {class: "t"}, h("span", {}, r.slug), h("span", {class: "pill"}, `#${r.updates}`)),
-      r.statement && h("div", {class: "s"}, r.statement),
-      r.note && h("div", {class: "s m"}, "latest: " + r.note),
-      h("div", {class: "m"}, h("span", {class: "sha"}, short(r.sha)), r.dirty ? h("span", {class: "warn"}, " +dirty") : "",
-        ` · on ${r.based_on ? "v" + r.based_on : "no release"}`, r.into ? ` · into v${r.into}` : ""),
-      r.history.length > 1 ? h("details", {}, h("summary", {}, "history"),
-        h("table", {class: "runs"}, r.history.slice().reverse().map(u => h("tr", {},
-          h("td", {}, u.status), h("td", {class: "sha"}, short(u.sha)), h("td", {}, day(u.time)), h("td", {}, u.notes))))) : null));
-    return column("research-" + st, title, d => d.kind === "research" && d.status !== st, cards);
+  $("#lanes").replaceChildren(...Object.entries(LANES).map(([lane, L]) => {
+    const items = ISSUES.filter(i => i.lane === lane);
+    return h("section", {class: "lane" + (closedLanes.has(lane) ? " closed" : ""), id: "lane-" + lane},
+      h("div", {class: "lane-h", onclick: () => { closedLanes.has(lane) ? closedLanes.delete(lane) : closedLanes.add(lane);
+          localStorage.setItem("closedLanes", JSON.stringify([...closedLanes])); render(); }},
+        h("span", {class: "chev"}, "▾"), h("span", {class: "ic " + L.icon}, L.icon[0].toUpperCase()), L.title,
+        h("span", {class: "c"}, `${items.length} issue${items.length === 1 ? "" : "s"}`), h("span", {class: "hint"}, L.hint)),
+      h("div", {class: "cols"}, L.cols.map(([col, title]) => {
+        const cards = ordered(`${lane}-${col}`, items.filter(i => i.col === col)).filter(visible);
+        return column(lane, col, title, cards.map(cardEl));
+      })));
   }));
-
-  // envs
-  const envCols = [["unchecked", "Not checked"], ["checked", "Checked"], ["changed", "Changed since check"]];
-  $("#envs").replaceChildren(...envCols.map(([st, title]) => {
-    const cards = ordered("env-" + st, S.envs.filter(e => e.column === st), e => e.name).map(e => card(
-      {data: {"data-kind": "env", "data-id": e.name, "data-column": e.column}}, "var(--env)",
-      h("div", {class: "t"}, h("span", {}, e.name), h("span", {class: "pill"}, `${e.verifier || "?"} ${e.version || ""}`)),
-      h("div", {class: "m"}, e.folder),
-      h("div", {class: "m"}, "tree ", h("span", {class: "sha"}, short(e.tree)),
-        e.dirty.length ? h("span", {class: "warn", title: e.dirty.join("\n")}, ` · ${e.dirty.length} uncommitted`) : ""),
-      e.last ? h("div", {class: "m"}, `checked ${day(e.last.time)} at `, h("span", {class: "sha"}, short(e.last.sha)),
-        e.last.known ? h("span", {class: "warn"}, ` · ${e.last.known} known failure(s)`) : "",
-        e.column === "changed" ? h("span", {class: "warn"}, ` · was tree ${short(e.last.tree)}`) : "") : null,
-      h("details", {}, h("summary", {}, `${e.runs.length} run(s)`),
-        e.runs.length ? h("table", {class: "runs"}, e.runs.map(r => h("tr", {},
-          h("td", {class: "sha", title: r.folder}, r.id),
-          h("td", {}, `${r.n} ep · ${r.tasks} tasks`),
-          h("td", {}, r.mean == null ? "-" : r.mean.toFixed(3)),
-          h("td", {title: r.model}, (r.model || "").split("/").pop()),
-          h("td", {class: "sha"}, short(r.commit), r.dirty ? h("span", {class: "warn"}, "+") : ""),
-          h("td", {}, r.errors ? h("span", {class: "bad"}, `${r.errors} err`) : "")))) :
-          h("div", {class: "empty"}, "No runs logged. Use brownout run or Scan runs."))));
-    return column("env-" + st, title, d => d.kind === "env" && st === "checked", cards);
-  }));
-  renderJobs();
+  if (current) openPanel(current, true);
+  renderFlags();
+}
+function ordered(column, items) {
+  const order = (S.order || {})[column] || [];
+  const pos = it => { const i = order.indexOf(it.id); return i < 0 ? 1e9 : i; };
+  return [...items].sort((a, b) => pos(a) - pos(b));
+}
+function cardEl(it) {
+  const draggable = moveTargets(it).length > 0;
+  const el = h("div", {class: "card" + (current === it.key ? " sel" : ""), draggable: draggable ? "true" : "false",
+      "data-key": it.key, tabindex: 0, role: "button", "aria-label": `${it.key} ${it.summary}`},
+    h("div", {class: "sum"}, it.summary),
+    it.sub && it.lane !== "releases" ? h("div", {class: "sub"}, it.sub) : null,
+    it.lane === "releases" && it.sub ? h("div", {class: "sub"}, it.sub) : null,
+    it.lane === "envs" && it.data.runs.length ? h("div", {class: "sub"}, `${it.data.runs.length} run(s) · last mean ${
+      it.data.runs[0].mean == null ? "-" : it.data.runs[0].mean.toFixed(3)}`) : null,
+    h("div", {class: "foot"}, h("span", {class: "ic " + LANES[it.lane].icon}, LANES[it.lane].icon[0].toUpperCase()),
+      h("span", {class: "key"}, it.key), it.loz[0] ? h("span", {class: "loz " + it.loz[1]}, it.loz[0]) : null,
+      h("span", {class: "sp"}), it.sha ? h("span", {class: "mono", title: it.sha}, it.sha.slice(0, 7)) : null,
+      h("span", {class: "avatar", title: it.who}, initials(it.who))));
+  el.addEventListener("click", () => openPanel(it.key));
+  el.addEventListener("keydown", ev => { if (ev.key === "Enter") openPanel(it.key); });
+  el.addEventListener("dragstart", ev => {
+    dragged = it; el.classList.add("dragging");
+    ev.dataTransfer.effectAllowed = "move";
+    ev.dataTransfer.setData("text/plain", it.key);          // Firefox needs data to start a drag
+  });
+  el.addEventListener("dragend", () => { el.classList.remove("dragging"); dragged = null;
+    $$(".col").forEach(c => c.classList.remove("over", "deny")); });
+  return el;
+}
+function column(lane, col, title, cards) {
+  const el = h("div", {class: "col", "data-lane": lane, "data-col": col},
+    h("div", {class: "col-h"}, title, h("span", {class: "c"}, cards.length)),
+    cards.length ? cards : h("div", {class: "empty"}, "No issues"), h("div", {class: "drop-hint"}));
+  el.addEventListener("dragover", ev => {
+    if (!dragged) return;
+    const same = dragged.lane === lane && dragged.col === col;
+    if (!same && !(dragged.lane === lane && allowed(dragged, col))) { el.classList.add("deny"); return; }
+    ev.preventDefault();                                     // this is what allows the drop
+    ev.dataTransfer.dropEffect = "move";
+    el.classList.add("over");
+    if (same) {
+      const me = $(`.card[data-key="${CSS.escape(dragged.key)}"]`);
+      const after = $$(".card:not(.dragging)", el).find(c => { const r = c.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+      if (me) after ? el.insertBefore(me, after) : el.insertBefore(me, $(".drop-hint", el));
+    }
+  });
+  el.addEventListener("dragleave", ev => { if (!el.contains(ev.relatedTarget)) el.classList.remove("over", "deny"); });
+  el.addEventListener("drop", ev => {
+    ev.preventDefault();
+    el.classList.remove("over", "deny");
+    const it = dragged; dragged = null;
+    if (!it) return;
+    if (it.lane === lane && it.col === col) return saveOrder(el);
+    if (it.lane === lane && allowed(it, col)) transition(it, col);
+  });
+  return el;
+}
+function saveOrder(colEl) {
+  const ids = $$(".card", colEl).map(c => issue(c.dataset.key).id);
+  const key = `${colEl.dataset.lane}-${colEl.dataset.col}`;
+  S.order[key] = ids;
+  api("/api/order", {column: key, ids}).catch(e => showError(e.message));
 }
 
-// ------------------------------------------------------------ actions
+// ------------------------------------------------------------ transitions (one place for drag and the Move menu)
+function transition(it, col) {
+  if (it.lane === "research") {
+    const options = [...S.released.map(r => r.id), ...S.planned.map(p => p.version)];
+    const fields = [{name: "note", label: "Comment (recorded with this update)", type: "textarea"}];
+    if (col === "promoted") {
+      if (!options.length) return showError("Plan a release first: a promoted result names the release it went into.");
+      fields.unshift({name: "into", label: "Fix version (the release it went into)", type: "select", options});
+    }
+    return dialog(`${it.key}: ${it.data.status} → ${col}`, "Adds a research update to the ledger, pinned to the current commit.",
+      fields, v => run("/api/research/move", {slug: it.id, status: col, note: v.note, into: v.into}), "Record");
+  }
+  if (it.lane === "releases" && col === "released") {
+    return dialog(`Release v${it.id}`, `Needs a clean tree. Runs preflight since the last tag, then freezes every passing test (from then on they must keep passing). Records the release and makes the local tag v${it.id}. Nothing is pushed. This takes a few minutes.`,
+      [{name: "notes", label: "Release notes", type: "textarea", value: it.data.notes || ""},
+       {name: "ack", label: "Accept what preflight flags (PREFLIGHT_ACK=1). Only tick this after reading the flags. Frozen-test failures can't be accepted.", type: "checkbox"}],
+      v => run("/api/release/ship", {version: it.id, notes: v.notes, ack: v.ack}), "Release");
+  }
+  if (it.lane === "envs" && col === "checked") {
+    return dialog(`Check ${it.id}`, "Runs the env's checks: its newenv stages, or the preflight-area tests for older envs (known failures allowed). A snapshot with the folder's tree SHA is recorded only if they pass. The folder must be committed.",
+      [], () => run("/api/env/snap", {env: it.id}), "Run checks");
+  }
+}
+
+// ------------------------------------------------------------ issue panel
+function openPanel(key, refresh) {
+  const it = issue(key);
+  if (!it) return closePanel();
+  current = key;
+  if (!refresh) $$(".card").forEach(c => c.classList.toggle("sel", c.dataset.key === key));
+  const targets = moveTargets(it);
+  const move = targets.length ? h("select", {"aria-label": "Move to", onchange: ev => { const c = ev.target.value; ev.target.value = ""; if (c) transition(it, c); }},
+      h("option", {value: ""}, `${(LANES[it.lane].cols.find(c => c[0] === it.col) || [0, it.col])[1]} ▾`),
+      targets.map(([c, t]) => h("option", {value: c}, "Move to " + t))) : h("span", {class: "loz " + it.loz[1]}, it.loz[0]);
+  const d = it.data, F = [];
+  let body = [];
+  if (it.lane === "releases") {
+    F.push(["Version", "v" + it.id], ["Status", it.col]);
+    if (it.col === "released") F.push(["Tag", d.tag], ["Commit", h("span", {class: "mono"}, d.sha)], ["Recorded", day(d.time) + " · seq " + d.seq]);
+    body = [h("h3", {}, "Description"), h("div", {class: "desc"}, d.notes || "No notes."),
+      d.changed && d.changed.length ? [h("h3", {}, "Components changed since the previous release"), h("div", {}, d.changed.map(c => c.split(":").pop()).join(", "))] : null,
+      it.col === "planned" ? h("p", {}, h("a", {href: "#", onclick: ev => { ev.preventDefault(); unplan(it.id); }}, "Remove this planned release")) : null];
+  } else if (it.lane === "research") {
+    F.push(["Slug", h("span", {class: "mono"}, d.slug)], ["Status", d.status], ["Built on", d.based_on ? "v" + d.based_on : "no release yet"],
+      ["Fix version", d.into ? "v" + d.into : "-"], ["Last commit", h("span", {class: "mono"}, d.sha + (d.dirty ? " +dirty" : ""))], ["Updated", day(d.time)]);
+    body = [h("h3", {}, "Statement"), h("div", {class: "desc"}, d.statement || "-"),
+      h("h3", {}, "Activity"), [...d.history].reverse().map(u => h("div", {class: "act"},
+        h("div", {}, h("span", {class: "loz"}, u.status), " ", u.notes || h("span", {class: "w"}, "no comment")),
+        h("div", {class: "w"}, day(u.time), " · ", h("span", {class: "mono"}, short(u.sha)))))];
+  } else {
+    F.push(["Folder", h("span", {class: "mono"}, d.folder)], ["Verifier", `${d.verifier || "?"} ${d.version || ""}`],
+      ["Tree SHA", h("span", {class: "mono"}, d.tree)], ["Uncommitted", d.dirty.length ? d.dirty.join(", ") : "none"],
+      ["Last check", d.last ? `${day(d.last.time)} at ${short(d.last.sha)} (${d.last.kind}${d.last.known ? `, ${d.last.known} known failures` : ""})` : "never"],
+      ["Snapshots", String(d.snaps)]);
+    body = [h("h3", {}, `Runs (${d.runs.length})`), d.runs.length ? h("table", {class: "t"},
+      h("tr", {}, ["Run", "Episodes", "Mean", "Model", "Code", "When"].map(x => h("th", {}, x))),
+      d.runs.map(r => h("tr", {}, h("td", {class: "mono", title: r.folder}, r.id), h("td", {}, `${r.n} · ${r.tasks} tasks`, r.errors ? h("span", {class: "loz red"}, `${r.errors} err`) : null),
+        h("td", {}, r.mean == null ? "-" : r.mean.toFixed(3)), h("td", {title: r.model}, (r.model || "").split("/").pop()),
+        h("td", {class: "mono"}, short(r.commit), r.dirty ? "+" : ""), h("td", {}, day(r.time))))) :
+      h("p", {class: "w"}, "No runs logged. Use brownout run <env> ... or Scan runs.")];
+  }
+  $("#panel").replaceChildren(
+    h("div", {class: "ph"}, h("span", {class: "ic " + LANES[it.lane].icon}, LANES[it.lane].icon[0].toUpperCase()), it.key,
+      h("button", {class: "btn sub x", "aria-label": "Close", onclick: closePanel}, "✕")),
+    h("div", {class: "pb"}, h("h2", {}, it.summary), h("div", {class: "row"}, move),
+      h("dl", {class: "fields"}, F.map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])), body));
+  $("#panel").classList.add("open");
+}
+function closePanel() { current = null; $("#panel").classList.remove("open"); $$(".card.sel").forEach(c => c.classList.remove("sel")); }
+
+// ------------------------------------------------------------ dialogs, create, jobs
 function dialog(title, help, fields, submit, okText = "Save") {
-  const form = $("#dlg-form");
   const inputs = {};
-  form.replaceChildren(h("h3", {}, title), help ? h("p", {}, help) : null,
-    ...fields.map(f => {
-      let el;
-      if (f.type === "textarea") el = h("textarea", {name: f.name, placeholder: f.placeholder || ""});
-      else if (f.type === "select") el = h("select", {name: f.name}, f.options.map(o => h("option", {value: o}, o)));
-      else if (f.type === "checkbox") { el = h("input", {type: "checkbox", name: f.name});
-        inputs[f.name] = el; return h("label", {class: "check"}, el, h("span", {}, f.label)); }
-      else el = h("input", {name: f.name, placeholder: f.placeholder || "", value: f.value || ""});
-      inputs[f.name] = el;
-      return [h("label", {}, f.label), el];
-    }).flat(),
-    h("div", {class: "row"}, h("button", {value: "cancel", formnovalidate: true}, "Cancel"),
-      h("button", {class: "primary", value: "ok"}, okText)));
+  const rows = fields.map(f => {
+    let el;
+    if (f.type === "textarea") { el = h("textarea", {name: f.name, placeholder: f.placeholder || ""}); el.value = f.value || ""; }
+    else if (f.type === "select") el = h("select", {name: f.name}, f.options.map(o => h("option", {value: o}, o)));
+    else if (f.type === "checkbox") { el = h("input", {type: "checkbox", name: f.name}); inputs[f.name] = el;
+      return h("label", {class: "check"}, el, h("span", {}, f.label)); }
+    else el = h("input", {name: f.name, placeholder: f.placeholder || "", value: f.value || ""});
+    inputs[f.name] = el;
+    return [h("label", {}, f.label), el];
+  });
+  $("#dlg-form").replaceChildren(...[h("h3", {}, title), help ? h("p", {}, help) : null, rows].flat(Infinity).filter(Boolean),
+    h("div", {class: "dr"}, h("button", {class: "btn sub", value: "cancel", formnovalidate: true}, "Cancel"),
+      h("button", {class: "btn primary", value: "ok"}, okText)));
   const dlg = $("#dlg");
+  dlg.returnValue = "";
   dlg.onclose = () => {
     if (dlg.returnValue !== "ok") return;
-    const vals = Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.type === "checkbox" ? el.checked : el.value]));
-    submit(vals);
+    submit(Object.fromEntries(Object.entries(inputs).map(([k, el]) => [k, el.type === "checkbox" ? el.checked : el.value])));
   };
   dlg.showModal();
-  const first = form.querySelector("input,textarea,select"); first && first.focus();
+  const first = $("input,textarea,select", $("#dlg-form")); if (first) first.focus();
 }
-
-function onDrop(d, col) {
-  if (d.kind === "research") {
-    const status = col.replace("research-", "");
-    const options = [...S.released.map(r => r.id), ...S.planned.map(p => p.version)];
-    const fields = [{name: "note", label: "What happened (recorded with this update)", type: "textarea"}];
-    if (status === "promoted") {
-      if (!options.length) return showError("Plan a release first: a promoted result names the release it went into.");
-      fields.unshift({name: "into", label: "Went into release", type: "select", options});
-    }
-    return dialog(`${d.id} → ${status}`, "Appends a research update to the ledger, pinned to the current commit.", fields,
-      v => run("/api/research/move", {slug: d.id, status, note: v.note, into: v.into}), "Record");
-  }
-  if (d.kind === "planned" && col === "released") {
-    const p = S.planned.find(x => x.version === d.id);
-    return dialog(`Release v${d.id}`, "Needs a clean tree. Runs preflight on everything since the last tag (this can take a few minutes), records the release, and makes the local tag v" + d.id + ". Nothing is pushed.",
-      [{name: "notes", label: "Release notes", type: "textarea", placeholder: p && p.notes},
-       {name: "ack", label: "Accept what preflight flags (PREFLIGHT_ACK=1). Only tick this if you've read the flags.", type: "checkbox"}],
-      v => run("/api/release/ship", {version: d.id, notes: v.notes || (p && p.notes) || "", ack: v.ack}), "Release");
-  }
-  if (d.kind === "env" && col === "env-checked") {
-    return dialog(`Check ${d.id}`, "Runs the env's checks: its newenv stages, or the preflight-area tests for older envs. A snapshot is recorded only if they pass. The env folder must be committed.",
-      [], () => run("/api/env/snap", {env: d.id}), "Run checks");
-  }
-}
-
 async function run(path, body) {
   try {
     const r = await api(path, body);
     if (r.job) { watching.add(r.job); persist(); pollJobs(); } else load();
   } catch (e) { showError(e.message); }
 }
-async function unplan(version) { await api("/api/release/unplan", {version}).catch(e => showError(e.message)); load(); }
-
-$("#add-research").onclick = () => dialog("New research statement", "Starts a research thread in the ledger, pinned to the current commit and the latest public release.",
-  [{name: "slug", label: "Short name (lowercase, hyphens)", placeholder: "strict-verifier-ablation"},
-   {name: "statement", label: "Statement or question", type: "textarea", placeholder: "Does the strict verifier change model ranking on cloudops-boutique?"}],
-  v => run("/api/research/new", {slug: v.slug.trim(), statement: v.statement}), "Start");
-$("#add-release").onclick = () => {
+async function unplan(version) { await api("/api/release/unplan", {version}).catch(e => showError(e.message)); closePanel(); load(); }
+function createResearch() {
+  dialog("Create research", "Starts a research thread in the ledger, pinned to the current commit and the latest public release.",
+    [{name: "slug", label: "Short name (lowercase, hyphens)", placeholder: "strict-verifier-ablation"},
+     {name: "statement", label: "Statement or question", type: "textarea", placeholder: "Does the strict verifier change model ranking on cloudops-boutique?"}],
+    v => run("/api/research/new", {slug: v.slug.trim(), statement: v.statement}), "Create");
+}
+function createRelease() {
   const last = S.released[0] ? S.released[0].id.split(".").map(Number) : [0, 0, 0];
-  dialog("Plan a public release", "Planned releases live only on this board (versions/board.json) until you drag one onto Released.",
-    [{name: "version", label: "Version", value: `${last[0]}.${last[1] + 1}.0`}, {name: "notes", label: "What it will contain", type: "textarea"}],
-    v => api("/api/release/plan", {version: v.version.trim(), notes: v.notes}).then(load).catch(e => showError(e.message)), "Plan");
-};
+  dialog("Plan a release", "A planned release lives only on this board (versions/board.json) until you move it to Released.",
+    [{name: "version", label: "Version", value: `${last[0]}.${last[1] + 1}.0`}, {name: "notes", label: "Description", type: "textarea"}],
+    v => api("/api/release/plan", {version: v.version.trim(), notes: v.notes}).then(load).catch(e => showError(e.message)), "Create");
+}
+const menu = $("#create-menu");
+$("#create").onclick = ev => { const r = ev.target.getBoundingClientRect(); menu.style.left = r.left + "px"; menu.style.top = (r.bottom + 4 + scrollY) + "px";
+  menu.style.display = menu.style.display === "block" ? "none" : "block"; ev.stopPropagation(); };
+document.addEventListener("click", () => menu.style.display = "none");
+$$("[data-create]").forEach(b => b.onclick = () => b.dataset.create === "research" ? createResearch() : createRelease());
 $("#scan").onclick = () => run("/api/runs/scan", {});
 $("#refresh").onclick = load;
+$("#q").addEventListener("input", render);
+$$("[data-filter]").forEach(b => b.onclick = () => { filter = filter === b.dataset.filter ? null : b.dataset.filter;
+  $$("[data-filter]").forEach(x => x.classList.toggle("on", x.dataset.filter === filter)); render(); });
+$$("[data-go]").forEach(a => a.onclick = () => { $$(".nav").forEach(n => n.classList.toggle("on", n === a));
+  const g = a.dataset.go; if (g === "all") scrollTo({top: 0, behavior: "smooth"}); else $("#lane-" + g).scrollIntoView({behavior: "smooth"}); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !$("#dlg").open) closePanel(); });
 
-// ------------------------------------------------------------ jobs
-const jobState = {};
 function persist() { sessionStorage.setItem("jobs", JSON.stringify([...watching])); }
 async function pollJobs() {
   for (const id of [...watching]) {
-    try { jobState[id] = await api(`/api/job/${id}`); }
-    catch { watching.delete(id); delete jobState[id]; }
+    try { jobState[id] = await api(`/api/job/${id}`); } catch { watching.delete(id); delete jobState[id]; }
   }
-  persist(); renderJobs();
-  const running = Object.values(jobState).some(j => j.status === "running");
-  if (running) setTimeout(pollJobs, 1200); else load();
+  persist(); renderFlags();
+  if (Object.values(jobState).some(j => j.status === "running")) setTimeout(pollJobs, 1200); else load();
 }
-function renderJobs() {
-  $("#jobs").replaceChildren(...[...watching].filter(id => jobState[id]).map(id => {
+function renderFlags() {
+  $("#flags").replaceChildren(...[...watching].filter(id => jobState[id]).map(id => {
     const j = jobState[id];
-    const cls = j.status === "ok" ? "ok" : j.status === "failed" ? "bad" : "warn";
     const pre = h("pre", {}, j.log || "starting");
     setTimeout(() => pre.scrollTop = pre.scrollHeight);
-    return h("div", {class: "job"}, h("div", {class: "t"}, h("span", {}, j.title),
-      h("span", {}, h("span", {class: cls}, j.status), " ",
-        j.status !== "running" ? h("a", {href: "#", onclick: ev => { ev.preventDefault(); watching.delete(id); persist(); renderJobs(); }}, "close") : "")),
-      pre);
+    return h("div", {class: "flag"}, h("div", {class: "fh"},
+      h("span", {class: "dot " + (j.status === "ok" ? "ok" : j.status === "failed" ? "fail" : "run")}), j.title,
+      h("span", {class: "loz " + (j.status === "ok" ? "green" : j.status === "failed" ? "red" : "yellow")}, j.status),
+      j.status !== "running" ? h("button", {class: "btn sub x", "aria-label": "Dismiss", onclick: () => { watching.delete(id); persist(); renderFlags(); }}, "✕") : null), pre);
   }));
 }
 
-load().then(() => watching.size && pollJobs());
+window.BOARD = {get state() { return S; }, issue, transition, openPanel, load, jobState, watching};
+const ready = load().then(() => watching.size && pollJobs());
 setInterval(() => { if (!Object.values(jobState).some(j => j.status === "running") && !$("#dlg").open && !dragged) load(); }, 20000);
 </script>
+<!--SELFTEST-->
 </body>
 </html>

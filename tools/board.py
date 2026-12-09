@@ -33,11 +33,13 @@ sys.path.insert(0, ROOT)
 from tools import versions  # noqa: E402
 
 PAGE = os.path.join(ROOT, "tools", "board.html")
-BOARD = os.path.join(ROOT, "versions", "board.json")
+SELFTEST = os.path.join(ROOT, "tests", "board_selftest.js")      # served only with --selftest (tests/board_ui_test.py)
+BOARD = os.environ.get("BROWNOUT_BOARD") or os.path.join(ROOT, "versions", "board.json")   # tests override it
 TOKEN = secrets.token_urlsafe(24)
 WRITE_LOCK = threading.Lock()          # one ledger writer at a time
 JOBS, JOBS_LOCK = {}, threading.Lock()
 INDEX_CACHE = {"at": 0, "value": None}
+OPTIONS = {"selftest": False}
 
 
 def load_board():
@@ -244,14 +246,21 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403, {"error": "host"})
         if self.path == "/":
             page = open(PAGE, encoding="utf-8").read().replace("__TOKEN__", TOKEN)
+            if OPTIONS["selftest"]:
+                page = page.replace("<!--SELFTEST-->", '<script src="/selftest.js"></script>')
             return self.reply(200, page.encode("utf-8"), "text/html")
+        if self.path == "/selftest.js" and OPTIONS["selftest"]:
+            return self.reply(200, open(SELFTEST, encoding="utf-8").read().encode("utf-8"), "text/javascript")
         if self.path == "/api/state":
             try:
                 return self.reply(200, state())
             except Exception as e:                          # show it on the page, keep serving
                 return self.reply(500, {"error": f"{type(e).__name__}: {e}"})
-        m = re.fullmatch(r"/api/job/([0-9a-f]{8})", self.path)
+        m = re.fullmatch(r"/api/job/([0-9a-f]{8})(\?wait=1)?", self.path)
         if m:
+            deadline = time.time() + (120 if m.group(2) else 0)      # ?wait=1: answer when the job ends
+            while time.time() < deadline and JOBS.get(m.group(1), {}).get("status") == "running":
+                time.sleep(0.2)
             with JOBS_LOCK:
                 job = JOBS.get(m.group(1))
                 return self.reply(200, dict(job)) if job else self.reply(404, {"error": "no such job"})
@@ -277,7 +286,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-open", action="store_true")
+    ap.add_argument("--selftest", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
+    OPTIONS["selftest"] = args.selftest
     try:
         server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     except OSError:

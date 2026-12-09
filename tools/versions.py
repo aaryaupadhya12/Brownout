@@ -35,7 +35,7 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LEDGER = os.path.join(ROOT, "versions", "ledger.jsonl")
+LEDGER = os.environ.get("BROWNOUT_LEDGER") or os.path.join(ROOT, "versions", "ledger.jsonl")   # tests override it
 DASHBOARD = os.path.join(ROOT, "logs", "dashboard.html")
 GENESIS = "0" * 64
 STATUSES = ["open", "done", "dropped", "promoted"]
@@ -237,6 +237,9 @@ def cmd_release(args):
     tag = f"v{args.version}"
     if git("rev-parse", "-q", "--verify", f"refs/tags/{tag}"):
         raise SystemExit(f"tag {tag} already exists")
+    if not args.skip_preflight:                 # what passes now becomes static: later pushes must keep it passing
+        if subprocess.call([sys.executable, os.path.join(ROOT, "tools", "preflight.py"), "--freeze"], cwd=ROOT):
+            raise SystemExit("freezing the passing tests failed: no release recorded")
     d = drift(prev and prev["snapshot"], snap)
     entry = append({"kind": "public", "id": args.version, "time": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
                     "notes": args.message or "", "tag": tag, "snapshot": snap,
@@ -247,7 +250,8 @@ def cmd_release(args):
     print(f"  public {args.version} recorded (seq {entry['seq']}) at {snap['git']['sha'][:12]}, tag {tag} (local)")
     if d["unbumped"]:
         print("  ! changed without a version bump: " + ", ".join(d["unbumped"]))
-    print("  commit versions/ledger.jsonl, then push the branch and the tag: git push origin " + tag)
+    print("  commit versions/ledger.jsonl and tools/frozen_tests.json, then push the branch and the tag: "
+          "git push origin " + tag)
     return 0
 
 

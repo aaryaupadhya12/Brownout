@@ -157,6 +157,11 @@ def cmd_preflight(args):
     return run(PY, "tools/preflight.py", *args)
 
 
+def cmd_freeze(args):
+    """ | freeze every passing test: from now on it must keep passing, unchanged, or pushes are blocked"""
+    return run(PY, "tools/preflight.py", "--freeze")
+
+
 def cmd_test(args):
     """[module] | offline tests (all, or e.g. tests.newenv_test)"""
     if args:
@@ -241,7 +246,7 @@ def cmd_help(args):
 
 
 COMMANDS = {"create-environment": cmd_create_environment, "status": cmd_status, "check": cmd_check,
-            "enable": cmd_enable, "envs": cmd_envs, "preflight": cmd_preflight, "test": cmd_test,
+            "enable": cmd_enable, "envs": cmd_envs, "preflight": cmd_preflight, "freeze": cmd_freeze, "test": cmd_test,
             "log": cmd_log, "track": cmd_track, "release": cmd_release,
             "research": cmd_research, "dashboard": cmd_dashboard, "board": cmd_board,
             "snap": cmd_snap, "scan": cmd_scan, "run": cmd_run, "claude": cmd_claude, "help": cmd_help}

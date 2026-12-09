@@ -92,25 +92,43 @@ which public release it was built on. Each line holds the sha256 of the line bef
 removed entry fails `python -m tools.versions verify` and `tests/versions_test.py`. `track` warns when
 a component's code changed but its version string did not.
 
-### The board (drag and drop)
+### The board
 
-`.\brownout board` opens a local page (127.0.0.1 only, stopped with Ctrl+C) with three boards:
+`.\brownout board` opens a Jira-style board on your machine only (127.0.0.1; Ctrl+C stops it). It has
+three swimlanes, Releases, Research and Environments, with keys REL-x.y.z, RES-n and ENV-n. Drag a card
+to another column, or click it and use the **Move to** menu in the issue panel. Every move asks to
+confirm, then runs the same command as the terminal, so it lands in the ledger with its SHA:
 
-- **Public releases:** plan a release, then drag it onto Released. This runs the same checks as `brownout release`
-  (clean tree, preflight since the last tag), records the release and tags it.
-- **Research:** add a statement, then drag it between Open, Done, Dropped and Promoted. Each move is a
-  ledger update pinned to the commit; Promoted asks which release it went into.
-- **Environments:** drag an env onto Checked to run its checks (its `newenv` stages, or the
-  preflight-area tests for older envs, allowing the known failures). It's recorded only if they pass.
-  An env whose folder changed since its last snapshot moves to "Changed since check" by itself. An env
-  built with `/create-environment` is snapped automatically when `newenv check` passes every stage.
-  Each env card lists its runs.
+- **Releases:** Create → Planned release, then move it to Released. This needs a clean tree, runs preflight
+  since the last tag, freezes the passing tests, records the release and tags it locally.
+- **Research:** Create → Research statement, then move it between Open, Done, Dropped and Promoted.
+  Promoted asks which release it went into.
+- **Environments:** move to Checked to run the env's checks. It's recorded only if they pass. A changed
+  folder moves the card to "Changed since check" by itself. The issue panel lists the env's runs.
+
+Search and the quick filters narrow the board. Planned releases and card order live in
+`versions/board.json`; everything else is in the ledger.
 
 Runs: `.\brownout run <env> --provider P --model M` runs `src.run` (costs money: it asks first) and logs
 the run: episodes, mean reward, model, code commit and the sha256 of every trajectory. `.\brownout scan`
 logs runs made outside the terminal. Saved runs are only read, never changed.
 
 Planned releases and card order live in `versions/board.json`; everything else is in the ledger.
+
+## Frozen tests
+
+`.\brownout freeze` (or `python tools/preflight.py --freeze`) runs the whole suite and freezes every passing
+test in `tools/frozen_tests.json`, with each test file's blob SHA. Every release freezes again, so what
+worked in the last release stays frozen. Commit the file. From then on preflight blocks a push, with no
+`PREFLIGHT_ACK` override, when:
+
+- a frozen test fails;
+- a frozen test is missing (deleted, renamed, or its module no longer imports);
+- a frozen test's file changed without a re-freeze.
+
+Put tests for new work in new files. Re-freezing after changing an old test, or taking a test out of the
+frozen set, shows in preflight and needs `PREFLIGHT_ACK=1`. Frozen tests run whenever their area's tests
+run, and shared code runs them all.
 
 ## New environments: /create-environment
 

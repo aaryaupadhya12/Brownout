@@ -37,6 +37,8 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AREAS_FILE = os.path.join(ROOT, "tools", "preflight_areas.json")
 BASELINE_FILE = os.path.join(ROOT, "tools", "preflight_baseline.json")
+FROZEN_REL = "tools/frozen_tests.json"
+FROZEN_FILE = os.path.join(ROOT, *FROZEN_REL.split("/"))
 LOG_DIR = os.path.join(ROOT, "logs", "preflight")
 ZERO = "0" * 40
 TEST_PATTERN = "*_test*.py"
@@ -59,9 +61,14 @@ names = json.loads(sys.argv[1])
 loader = unittest.TestLoader()
 suite = (loader.discover("tests", pattern=sys.argv[3], top_level_dir="tests") if names == "all"
          else loader.loadTestsFromNames(names))
+def ids(s):
+    for t in s:
+        yield from ids(t) if isinstance(t, unittest.TestSuite) else [t.id()]
+collected = list(ids(suite))
 res = unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(suite)
 bad = {t.id(): tb[-1500:] for t, tb in res.failures + res.errors}
-json.dump({"run": res.testsRun, "skipped": len(res.skipped), "failed": bad}, open(sys.argv[2], "w"))
+json.dump({"run": res.testsRun, "skipped": len(res.skipped), "failed": bad, "ids": collected,
+           "skipped_ids": [t.id() for t, _ in res.skipped]}, open(sys.argv[2], "w"))
 """
 
 # Runs inside a checkout: {env: {"ok", "tasks": {task_id: spec hash}}}.
@@ -356,7 +363,8 @@ def check_range(base, head, label):
         report.update(verdict="PASS", blockers=[], warnings=[], seconds=0)
         return report
 
-    T = 6
+    T = 7
+    head_frozen = frozen_at(head)
     areas, unmatched = classify(files, cfg)
     report["areas"] = {k: len(v) for k, v in areas.items()}
     if unmatched:
@@ -428,8 +436,18 @@ def check_range(base, head, label):
                                "new_failures": new, "baseline_now_passing": fixed}
             print(f"        {res['run']} run, {res['skipped']} skipped, {len(res['failed'])} failed "
                   f"({len(new)} new, {len(res['failed']) - len(new)} already known)")
-            ackable += [f"new test failure: {t}" for t in new]
+            ackable += [f"new test failure: {t}" for t in new if t not in head_frozen["tests"]]
             warnings += [f"known failure now passes (update the baseline): {t}" for t in fixed]
+            hard, ack, due = frozen_run_problems(head_frozen, selected, res)
+            blockers += hard
+            ackable += ack
+            report["tests"]["frozen_due"] = due
+
+    hard, ack = frozen_file_problems(frozen_at(base), head_frozen, head)
+    blockers += hard
+    ackable += ack
+    step(7, T, f"frozen tests: {len(head_frozen['tests'])} frozen, "
+               f"{report.get('tests', {}).get('frozen_due', 0)} run here, {len(hard)} file problem(s)")
 
     acked = os.environ.get("PREFLIGHT_ACK") == "1"
     if blockers or (ackable and not acked):
@@ -502,6 +520,75 @@ def ranges_from_pre_push(stdin, remote_name):
     return out
 
 
+
+# ---------------------------------------------------------------- frozen tests
+
+def frozen_at(sha):
+    """The frozen-test manifest as committed at `sha` (empty if none)."""
+    text = show(sha, FROZEN_REL)
+    return json.loads(text) if text else {"tests": {}, "files": {}}
+
+
+def frozen_file_problems(base_m, head_m, head):
+    """(hard, ackable). A frozen test file must be byte-identical to its pinned blob."""
+    hard, ack = [], []
+    for path, blob in sorted(head_m["files"].items()):
+        now = git("rev-parse", "-q", "--verify", f"{head}:{path}", check=False)
+        if not now:
+            hard.append(f"frozen test file deleted: {path}")
+        elif now != blob:
+            hard.append(f"frozen test file edited: {path}. Frozen tests are static: put new tests in a new "
+                        f"file, or re-freeze on purpose (python tools/preflight.py --freeze) and commit it")
+    gone = sorted(set(base_m["tests"]) - set(head_m["tests"]))
+    if gone:
+        ack.append(f"{len(gone)} test(s) taken out of the frozen set: {', '.join(gone[:8])}")
+    refrozen = sorted(p for p, b in head_m["files"].items() if base_m["files"].get(p) not in (None, b))
+    if refrozen:
+        ack.append(f"frozen test file(s) changed and re-frozen: {', '.join(refrozen)}")
+    return hard, ack
+
+
+def frozen_run_problems(head_m, selected, res):
+    """(hard, ackable, how many frozen tests were due) for one test run."""
+    frozen = head_m["tests"]
+    due = set(frozen) if selected == "all" else {t for t in frozen if t.split(".")[0] in selected}
+    failed, ran, skipped = set(res["failed"]), set(res.get("ids", [])), set(res.get("skipped_ids", []))
+    hard = [f"frozen test failed: {t}" for t in sorted(due & failed)]
+    hard += [f"frozen test missing (not collected: deleted, renamed or its module broke): {t}"
+             for t in sorted(due - ran)]
+    ack = [f"frozen test skipped: {t}" for t in sorted(due & skipped - failed)]
+    return hard, ack, len(due)
+
+
+def freeze():
+    """Freeze every test that passes at HEAD. Refuses if a test frozen before no longer passes."""
+    head = git("rev-parse", "HEAD")
+    if git("status", "--porcelain", "--", "tests", FROZEN_REL, check=False):
+        raise SystemExit("tests/ or the frozen manifest has uncommitted changes: commit first, "
+                         "freezing pins committed files")
+    old = load_json(FROZEN_FILE, {"tests": {}, "files": {}})
+    print(f"running the whole suite at {head[:7]} to freeze what passes ...", flush=True)
+    with Checkout(head) as checkout:
+        res = run_in(checkout, TEST_RUNNER, json.dumps("all"), TEST_PATTERN)
+    hard, _, _ = frozen_run_problems(old, "all", res)
+    if hard:
+        raise SystemExit("cannot freeze: tests frozen before no longer pass:\n  " + "\n  ".join(hard[:20]))
+    failed, skipped = set(res["failed"]), set(res["skipped_ids"])
+    tests = {t: f"tests/{t.split('.')[0]}.py" for t in sorted(set(res["ids"]) - failed - skipped)}
+    files = {p: git("rev-parse", f"{head}:{p}") for p in sorted(set(tests.values()))}
+    data = {"_doc": "Frozen tests: they passed when frozen and must keep passing, unchanged. Preflight blocks a "
+                    "push (no ACK) if one fails, goes missing, or its file changes without a re-freeze. "
+                    "Freeze again with: python tools/preflight.py --freeze (releases do it for you).",
+            "frozen_at": head[:12], "time": time.strftime("%Y-%m-%dT%H:%M:%S"), "files": files, "tests": tests}
+    with open(FROZEN_FILE, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, indent=2)
+        f.write("\n")
+    added = sorted(set(tests) - set(old["tests"]))
+    print(f"{len(tests)} tests frozen in {len(files)} files ({len(added)} newly frozen; "
+          f"{len(failed)} failing and {len(skipped)} skipped left out). Commit {FROZEN_REL}.")
+    return 0
+
+
 def update_baseline():
     head = git("rev-parse", "HEAD")
     print(f"running the whole suite at {head[:7]} to record known failures ...")
@@ -525,6 +612,7 @@ def main():
     ap.add_argument("--head", default="HEAD")
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--update-baseline", action="store_true")
+    ap.add_argument("--freeze", action="store_true", help="freeze every test passing at HEAD")
     ap.add_argument("remote", nargs="*", help=argparse.SUPPRESS)
     args = ap.parse_args()
 
@@ -535,6 +623,8 @@ def main():
     if args.update_baseline:
         update_baseline()
         return 0
+    if args.freeze:
+        return freeze()
 
     if args.hook == "pre-push":
         ranges = ranges_from_pre_push(sys.stdin.read(), args.remote[0] if args.remote else "origin")
