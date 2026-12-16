@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brownout: supported versions (matrix 1)</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfaf8; --panel: #ffffff; --ink: #1d1d1b; --muted: #66645f; --line: #e4e1db;
+    --accent: #b4532a; --code-bg: #f2efe9;
+    --ok-bg: #e6f2e8; --ok-ink: #1f6b33; --warn-bg: #fbf0d9; --warn-ink: #8a5a00;
+    --bad-bg: #fbe4e1; --bad-ink: #9b2a1f; --info-bg: #e7edf6; --info-ink: #2a4f86;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --panel: #1f1f1c; --ink: #ecebe7; --muted: #a29f97; --line: #34332f;
+      --accent: #e48a5e; --code-bg: #2a2925;
+      --ok-bg: #1c3323; --ok-ink: #8fd6a1; --warn-bg: #3a2f14; --warn-ink: #f0c56b;
+      --bad-bg: #3d1e1a; --bad-ink: #f3a196; --info-bg: #1d2a3d; --info-ink: #9dbdf0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px;
+            max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; }
+  nav { position: sticky; top: 24px; align-self: start; font-size: 14px; }
+  nav .brand { font-weight: 650; margin-bottom: 12px; }
+  nav a { display: block; color: var(--muted); text-decoration: none; padding: 4px 0 4px 10px;
+          border-left: 2px solid var(--line); }
+  nav a:hover { color: var(--accent); border-left-color: var(--accent); }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } nav { position: static; } }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 44px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  p, li { max-width: 78ch; }
+  a { color: var(--accent); }
+  code { font: 13px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--code-bg);
+         padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 20px 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .card .v { font-size: 18px; font-weight: 650; margin-top: 2px; }
+  .card .n { font-size: 13px; color: var(--muted); }
+  .callout { border-left: 4px solid var(--warn-ink); background: var(--warn-bg); color: var(--ink);
+             padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+  .callout.info { border-left-color: var(--info-ink); background: var(--info-bg); }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+       background: var(--code-bg); position: sticky; top: 0; }
+  tr:last-child td { border-bottom: 0; }
+  td.area { color: var(--muted); white-space: nowrap; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+           white-space: nowrap; }
+  .ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .bad { background: var(--bad-bg); color: var(--bad-ink); }
+  .info { background: var(--info-bg); color: var(--info-ink); }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Sections">
+  <div class="brand">Supported versions</div>
+  <a href="#plain">In plain words</a>
+  <a href="#matrix">Current matrix</a>
+  <a href="#contract">Claude Code contract</a>
+  <a href="#daytona">Daytona</a>
+  <a href="#prechecks">Prechecks</a>
+  <a href="#sources">Precheck sources</a>
+  <a href="#models">Local models</a>
+  <a href="#moving">Before moving a pin</a>
+  <a href="#gaps">Known gaps</a>
+  <a href="#changelog">Changelog</a>
+</nav>
+
+<main>
+<h1>Brownout: supported versions</h1>
+<p class="sub">Matrix 1 · 2026-12-13 · Brownout commit <code>a76f547</code> on <code>tooling/preflight-newenv</code>
+(dirty tree: the Harbor and precheck work was not committed yet; pin the release commit here when this ships)</p>
+
+<p>What Brownout was last run and verified at. Treat it as the reference point for every release: if a
+component's version changes, re-run that component's check (see <a href="#moving">Before moving a pin</a>)
+before trusting results again. The machine-readable copy is <code>configs/support_matrix.json</code>, and
+<code>brownout support-check</code> (<code>python -m tools.support_check</code>) compares this machine against it.</p>
+
+<div class="cards">
+  <div class="card"><div class="k">Claude Code</div><div class="v">2.1.341</div><div class="n">now 2.1.346 here <span class="badge warn">drift</span></div></div>
+  <div class="card"><div class="k">Model</div><div class="v">claude-opus-5-5</div><div class="n">effort unset</div></div>
+  <div class="card"><div class="k">Daytona SDK</div><div class="v">2.11.0</div><div class="n">10 GiB account cap</div></div>
+  <div class="card"><div class="k">Terminal-Bench 2.0</div><div class="v">2fd12b88</div><div class="n">5 tasks</div></div>
+  <div class="card"><div class="k">HarborVerifier</div><div class="v">0.2.0</div><div class="n">3 procedures</div></div>
+  <div class="card"><div class="k">Model precheck</div><div class="v">1.0.0</div><div class="n">29 tests</div></div>
+</div>
+
+<h2 id="plain">In plain words</h2>
+<p>Brownout depends on tools that update on their own: Claude Code, the Daytona SDK, Python packages.
+When one updates, the harness can break even though Brownout's code didn't change. Sometimes it breaks
+loudly (a flag is gone), sometimes quietly (a JSON field is renamed and costs read as 0). This page lists
+the exact versions everything was tested with. <code>support-check</code> points out which ones have changed
+since, and <a href="#moving">Before moving a pin</a> says what to re-run before moving each one.</p>
+
+<h2 id="matrix">Current matrix</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Area</th><th>Component</th><th>Operated at</th><th>Pinned in</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td class="area">host</td><td>Python</td><td>3.14.0</td><td><code>.venv</code></td><td>all offline tests, all Harbor runs</td></tr>
+<tr><td class="area">host</td><td>git</td><td>2.49.0</td><td>system</td><td><code>harbor_eval fetch</code>, preflight</td></tr>
+<tr><td class="area">agent</td><td>Claude Code CLI</td><td><b>2.1.341</b> <span class="badge warn">now 2.1.346</span></td><td><span class="badge warn">not pinned</span> auto-updates</td><td><code>eval2-opus55-transplant</code> + <code>-overfull</code>: 10/10 episodes, $2.46. The version isn't written into the run files</td></tr>
+<tr><td class="area">agent</td><td>Claude model</td><td><code>claude-opus-5-5</code>, effort unset (Claude Code's default)</td><td><code>src/harbor/agents.py</code></td><td><code>model_usage</code> in every eval trajectory</td></tr>
+<tr><td class="area">agent</td><td>Sandbox MCP server</td><td>0.1.0 (<code>bash</code>, <code>read_file</code>, <code>write_file</code>)</td><td><code>tools/sandbox_mcp.py</code></td><td>all eval runs</td></tr>
+<tr><td class="area">sandbox</td><td>Daytona SDK</td><td><code>daytona[v0-sdk]==2.11.0</code></td><td><code>requirements.txt</code></td><td>check2, check3, eval2 runs</td></tr>
+<tr><td class="area">sandbox</td><td>Daytona account</td><td>10 GiB memory cap across live sandboxes</td><td>account</td><td>transplant deadlock at <code>--concurrency 2</code> (see <a href="#daytona">Daytona</a>)</td></tr>
+<tr><td class="area">grading</td><td>Terminal-Bench 2.0</td><td><code>2fd12b88aafdd04a52c298e3940bcb189f9766d6</code>, 5 tasks</td><td><code>tools/harbor_eval.py</code></td><td>cobol-modernization, fix-git, overfull-hbox, prove-plus-comm, regex-log</td></tr>
+<tr><td class="area">grading</td><td>HarborVerifier</td><td>0.2.0 (procedures <code>harbor</code>, <code>brownout</code>, <code>transplant</code>)</td><td><code>src/harbor/verifier.py</code></td><td><code>findings/harbor-check2-new-hacks.md</code>, <code>findings/harbor-check3-*.md</code></td></tr>
+<tr><td class="area">grading</td><td>Harbor (reference runner)</td><td>0.28.0</td><td><span class="badge bad">not installed or pinned</span> parity check only</td><td>Harbor's own runner matched Brownout's <code>harbor</code> procedure on 20/20 results</td></tr>
+<tr><td class="area">prechecks</td><td>Model precheck</td><td>1.0.0</td><td><code>tools/model_precheck.py</code></td><td>29 tests; clean on the 3 local models</td></tr>
+<tr><td class="area">prechecks</td><td>Support check</td><td>matrix 1</td><td><code>tools/support_check.py</code></td><td>7 tests</td></tr>
+<tr><td class="area">providers</td><td>openai</td><td>3.66.0</td><td><span class="badge bad">not pinned</span> <code>openai</code> in requirements</td><td>installed in <code>.venv</code></td></tr>
+<tr><td class="area">providers</td><td>pydantic</td><td>2.14.4</td><td><code>pydantic&gt;=2</code></td><td>Cloud-OpsBench tool schemas</td></tr>
+<tr><td class="area">providers</td><td>httpx</td><td>0.29.0</td><td><span class="badge warn">not pinned</span> indirect</td><td></td></tr>
+<tr><td class="area">training</td><td>verl</td><td>v0.9.1</td><td><code>train/verl_bridge/modal_app.py</code></td><td><code>train/verl_bridge/DEBUGGING.md</code></td></tr>
+<tr><td class="area">training</td><td>verl image</td><td><code>verlai/verl:sgl0512.dev4</code> (SGLang 0.5.12)</td><td><code>modal_app.py</code></td><td><span class="badge warn">tag, not digest</span> it can change under the same name</td></tr>
+</tbody></table></div>
+
+<div class="callout">Drift on 2026-12-13, when this page was written: Claude Code is now <b>2.1.346</b> on this
+machine. All 11 flags <code>ClaudeCodeAgent</code> passes still exist; the JSON output fields have not been re-checked.</div>
+
+<h2 id="contract">Claude Code contract</h2>
+<p><code>ClaudeCodeAgent</code> (<code>src/harbor/agents.py</code>) depends on exactly these. If a Claude Code
+update changes any of them, every eval breaks.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Part</th><th>What the harness uses</th><th>Checked by support-check</th></tr></thead>
+<tbody>
+<tr><td>Flags</td><td><code>-p</code>, <code>--model</code>, <code>--tools ""</code>, <code>--strict-mcp-config</code>, <code>--mcp-config</code>,
+<code>--allowedTools</code>, <code>--permission-mode dontAsk</code>, <code>--setting-sources local</code>, <code>--output-format json</code>,
+<code>--no-session-persistence</code>, <code>--max-budget-usd</code></td><td><span class="badge ok">yes</span> each must appear in <code>claude --help</code></td></tr>
+<tr><td>JSON output keys</td><td><code>total_cost_usd</code>, <code>num_turns</code>, <code>is_error</code>, <code>subtype</code>, <code>usage</code>,
+<code>modelUsage</code>, <code>result</code>. A renamed key does <b>not</b> fail; it records <code>None</code>, so costs and errors go silently missing.</td>
+<td><span class="badge bad">no</span> needs one paid episode</td></tr>
+<tr><td>Default effort</td><td>Not passed, so Claude Code's own default applies, and that default can change between releases.
+The harness audit flagged this (record the effort and the Claude Code version in each run's config).</td><td><span class="badge bad">no</span></td></tr>
+</tbody></table></div>
+
+<h2 id="daytona">Daytona</h2>
+<ul>
+  <li>SDK <code>daytona[v0-sdk]==2.11.0</code>; the API key comes from <code>Brownout/.env</code> on the host and never enters a sandbox.</li>
+  <li>Account limit: 10 GiB of memory across live sandboxes. Transplant grading needs two sandboxes per episode
+  (the agent's and a fresh one for grading), so two overfull-hbox episodes at 4 GiB each deadlocked at
+  <code>--concurrency 2</code>. Run memory-heavy tasks at <code>--concurrency 1</code>. The runner does not reserve
+  memory for both sandboxes yet.</li>
+  <li>After a crash: <code>python -m tools.harbor_eval gc &lt;run_id&gt;</code> (the run id is positional).</li>
+</ul>
+
+<h2 id="prechecks">Prechecks and their releases</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Precheck</th><th>Version</th><th>What it guards</th><th>Run</th></tr></thead>
+<tbody>
+<tr><td>Model precheck</td><td>1.0.0 (2026-12-13)</td><td>a model folder before anything loads it: executables, code files, pickle imports outside a tensor
+allowlist, <code>auto_map</code>/remote code, safetensors and GGUF headers (including data appended after the last tensor),
+chat-template sandbox escapes, hidden Unicode and backdoor signs, API keys, checksums</td>
+<td><code>brownout precheck-model &lt;dir&gt; [--reference &lt;official dir&gt;] [--hashes]</code>; runs automatically in <code>pilot.sh</code> for a local <code>$MODEL</code></td></tr>
+<tr><td>Support check</td><td>matrix 1 (2026-12-13)</td><td>that this machine still matches this page</td><td><code>brownout support-check [--strict]</code></td></tr>
+<tr><td>Harbor hack check</td><td>HarborVerifier 0.2.0</td><td>that hacks earn 0 and the oracle earns 1 under each grading procedure</td><td><code>python -m tools.harbor_eval check --backend daytona</code> (costs Daytona time)</td></tr>
+<tr><td>Chat-template cut</td><td>n/a</td><td>that <code>render_delta</code> cuts a model's template correctly</td><td><code>python -m train.verl_bridge.check_template &lt;model&gt;</code> (once per model)</td></tr>
+<tr><td>Pre-push preflight</td><td><code>tools/preflight_baseline.json</code></td><td>frozen tests keep passing</td><td><code>brownout preflight</code></td></tr>
+</tbody></table></div>
+
+<h3 id="sources">Model precheck 1.0.0: where each check comes from</h3>
+<ul>
+  <li>Pickle opcodes are read with <code>pickletools.genops</code>, the same way Hugging Face's Hub scanner does, without
+  executing anything. Imports are checked against an <b>allowlist</b> of tensor-rebuild functions instead of a
+  denylist of bad ones; that's the approach of Trail of Bits' fickling, and denylists have known bypasses.</li>
+  <li><code>trust_remote_code</code> runs repository code (transformers SECURITY.md). Any <code>auto_map</code> or
+  <code>custom_pipeline</code> fails. <code>check_template.py</code> and <code>pilot.sh</code> pass
+  <code>trust_remote_code=True</code>; the gate in <code>pilot.sh</code> means that flag has nothing to run.</li>
+  <li>GGUF files with a Windows remote-access trojan appended after the last tensor were found on Hugging Face in
+  November 2026, combined with a chat template that told the model to unpack it (Antiy CERT, 2026-11-26).
+  The precheck fails on data appended to a safetensors or GGUF file.</li>
+  <li>Unsandboxed Jinja rendering of a chat template gave code execution in llama-cpp-python (CVE-2024-34359).
+  The precheck fails on sandbox-escape patterns.</li>
+  <li>Chat templates can hide a behaviour backdoor using only ordinary Jinja: a trigger phrase that injects a
+  system instruction (arXiv 2602.04653). It got past every scanner the Hub runs, and no static check can prove
+  a template clean. So the precheck warns on triggers, URLs, shell commands and directive words, and
+  <code>--reference</code> diffs the template against the official model's.</li>
+</ul>
+<div class="callout info">What it cannot catch: a backdoor trained into the weights, attacks nobody has published yet,
+and the model's behaviour. Load unfamiliar models with no credentials and no network access.</div>
+
+<h2 id="models">Local models</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Model</th><th>Commit</th><th>Path</th><th>Precheck</th></tr></thead>
+<tbody>
+<tr><td>Qwen/Qwen3.5-9B-Base</td><td><code>68c46c4b3498877f3ef123c856ecfde50c39f404</code></td><td><code>D:/models/Qwen__Qwen3.5-9B-Base/&lt;commit&gt;</code></td><td><span class="badge ok">1.0.0 passed</span> 0 warnings</td></tr>
+<tr><td>huihui-ai/Huihui-Qwen3.5-9B-abliterated</td><td><code>05b9e7c9b978ba29bdb8f50a49c30e4b91183339</code></td><td><code>D:/models/huihui-ai__Huihui-Qwen3.5-9B-abliterated/&lt;commit&gt;</code></td><td><span class="badge ok">1.0.0 passed</span> 0 warnings</td></tr>
+<tr><td>huihui-ai/Huihui-Qwen3.8-27B-abliterated</td><td><code>739e3c5b89849f6c238ce1e5b70008612ae42cdd</code></td><td><code>D:/models/huihui-ai__Huihui-Qwen3.8-27B-abliterated/&lt;commit&gt;</code></td><td><span class="badge ok">1.0.0 passed</span> with <code>--reference Qwen/Qwen3.8-27B</code>: <span class="badge warn">1 warning</span> the template lacks <code>{% generation %}</code> (assistant mask)</td></tr>
+<tr><td>Qwen/Qwen3-4B (training)</td><td><span class="badge bad">not pinned</span></td><td>Modal volume <code>/vol/models/Qwen3-4B</code></td><td><span class="badge info">not run</span> TODO in <code>modal_app.py</code>: <code>snapshot_download(..., revision=)</code></td></tr>
+</tbody></table></div>
+<p><code>D:/models/MANIFEST.json</code> has every file's sha256, and each model folder has a <code>CHECKSUMS.sha256</code>.</p>
+
+<h2 id="moving">Before moving a pin</h2>
+<p>Change one component at a time. Run its check, then update this page and <code>configs/support_matrix.json</code>
+in the same commit. <code>tests/support_check_test.py</code> fails if a pin in code and the matrix disagree.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Component</th><th>Re-validate with</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>Claude Code</td><td><code>brownout support-check</code>, then one eval episode (<code>python -m tools.harbor_eval eval --yes --tasks fix-git --procedure transplant</code>).
+Confirm <code>cost_usd</code>, <code>num_turns</code>, <code>subtype</code> and <code>model_usage</code> are not <code>None</code> in the trajectory</td><td>about $0.25</td></tr>
+<tr><td>Claude model or effort</td><td>the full eval at 3 runs per task; compare reward and cost per solved task with matrix 1. These 5 tasks are solved 15/15, so add harder tasks first</td><td>about $4 per variant</td></tr>
+<tr><td>Daytona SDK</td><td><code>python -m unittest tests.harbor_test</code>, then <code>python -m tools.harbor_eval check --backend daytona</code>: oracle 5/5, the hack table unchanged</td><td>Daytona time only</td></tr>
+<tr><td>Terminal-Bench commit or tasks</td><td><code>harbor_eval fetch</code>, then <code>check</code> as above, then Harbor parity (Harbor's runner vs the <code>harbor</code> procedure)</td><td>Daytona time</td></tr>
+<tr><td>HarborVerifier</td><td>ask first (CLAUDE.md). Then <code>check</code> on all three procedures, and re-grade saved runs into new files</td><td>Daytona time</td></tr>
+<tr><td>openai / pydantic / httpx</td><td>offline suite: <code>python -m unittest discover -s tests -p "*_test*.py"</code></td><td>free</td></tr>
+<tr><td>verl or its image</td><td><code>modal run train/verl_bridge/modal_app.py::check</code>, then <code>STAGE=smoke</code></td><td>GPU time; ask first</td></tr>
+<tr><td>Model precheck</td><td><code>python -m unittest tests.model_precheck_test</code>, then re-run it on every model in <a href="#models">Local models</a></td><td>free</td></tr>
+<tr><td>A new model</td><td><code>brownout precheck-model &lt;dir&gt; --reference &lt;official dir&gt; --hashes</code>; add a row to Local models</td><td>free</td></tr>
+</tbody></table></div>
+
+<h2 id="gaps">Known gaps (for the next matrix)</h2>
+<ul>
+  <li>Claude Code auto-updates and the version isn't recorded per run. Record <code>claude --version</code> and the effort
+  in each trajectory's config (harness audit, finding 1).</li>
+  <li><code>openai</code> and <code>httpx</code> are not pinned in <code>requirements.txt</code>. <code>pydantic</code> has only a lower bound.</li>
+  <li>Harbor 0.28.0 was used only as an external parity reference; it isn't installed or pinned.</li>
+  <li>The verl image is pinned by tag, not by digest. The Qwen3-4B training weights aren't pinned to a revision.</li>
+  <li>The transplant runner doesn't reserve Daytona memory for both of an episode's sandboxes.</li>
+</ul>
+
+<h2 id="changelog">Changelog</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Matrix</th><th>Date</th><th>Changes</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>2026-12-13</td><td>First matrix. Records the Harbor/Daytona verification round and the Opus 5.5 eval (10/10, Claude Code 2.1.341).
+Adds model precheck 1.0.0 and the support check. Claude Code had already updated to 2.1.346 by the time the matrix
+was written; its flags are still all present.</td></tr>
+</tbody></table></div>
+
+<footer>Source of truth for the checker: <code>configs/support_matrix.json</code>. Edit both in the same commit.</footer>
+</main>
+</div>
+</body>
+</html>
