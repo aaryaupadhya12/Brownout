@@ -157,6 +157,26 @@ def cmd_preflight(args):
     return run(PY, "tools/preflight.py", *args)
 
 
+def cmd_precheck_model(args):
+    """<model dir> [--reference DIR] [--hashes] [--strict] | read a model folder's files before anything loads them"""
+    return run(PY, "-m", "tools.model_precheck", *args)
+
+
+def cmd_support_check(args):
+    """[--strict] | compare this machine with Docs/SUPPORTED_VERSIONS.html (Claude Code, Daytona, packages, pins)"""
+    return run(PY, "-m", "tools.support_check", *args)
+
+
+def cmd_gpu(args):
+    """use|check|push|setup|run|jobs|logs|kill|pull|shell | run Brownout on a rented GPU (Colab A100) over ssh"""
+    return run(PY, "-m", "tools.gpu", *args)
+
+
+def cmd_bible(args):
+    """[check|status|dashboard --open] | production cases: are they all still there? (PROD_BIBLE.md)"""
+    return run(PY, "tools/prod_bible.py", *(args or ["status"]))
+
+
 def cmd_freeze(args):
     """ | freeze every passing test: from now on it must keep passing, unchanged, or pushes are blocked"""
     return run(PY, "tools/preflight.py", "--freeze")
@@ -246,7 +266,8 @@ def cmd_help(args):
 
 
 COMMANDS = {"create-environment": cmd_create_environment, "status": cmd_status, "check": cmd_check,
-            "enable": cmd_enable, "envs": cmd_envs, "preflight": cmd_preflight, "freeze": cmd_freeze, "test": cmd_test,
+            "enable": cmd_enable, "envs": cmd_envs, "preflight": cmd_preflight, "precheck-model": cmd_precheck_model,
+            "support-check": cmd_support_check, "gpu": cmd_gpu, "bible": cmd_bible, "freeze": cmd_freeze, "test": cmd_test,
             "log": cmd_log, "track": cmd_track, "release": cmd_release,
             "research": cmd_research, "dashboard": cmd_dashboard, "board": cmd_board,
             "snap": cmd_snap, "scan": cmd_scan, "run": cmd_run, "claude": cmd_claude, "help": cmd_help}

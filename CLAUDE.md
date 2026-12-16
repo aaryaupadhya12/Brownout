@@ -1,5 +1,9 @@
 # Brownout: project context for Claude Code
 
+Before changing production code, read `PROD_BIBLE.md` and run `python tools/prod_bible.py status`. Every
+production case, small ones included, is registered in `configs/prod_cases.json`: extend it, don't rewrite it,
+and never delete one. Research scope is in `RESEARCH_BIBLE.md`.
+
 ## What this repo is
 Brownout is a small RL-environment harness (about 2,000 lines, written from scratch to learn the stack).
 One loop, `run_episode` in `src/harness.py`, runs any environment. Each environment is a folder under

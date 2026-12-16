@@ -1,0 +1,195 @@
+"""tools/prod_bible.py on a throwaway git repo, plus a guard that the real registry matches the real code.
+
+Not shown here: that Claude Code actually runs the PreToolUse hook (that needs a live session).
+"""
+
+import io
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+
+from tools import prod_bible as pb
+
+CASE = {"id": "adder", "title": "adds", "status": "live", "version": "1.0.0",
+        "entry": ["lib.py::add", "lib.py::Box.size", "run.sh~python lib.py"], "tests": ["test_lib.py"],
+        "run": "python -m unittest test_lib", "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "first"}]}
+LIB = "def add(a, b):\n    return a + b\n\n\nclass Box:\n    def size(self):\n        return 1\n"
+
+
+def git(d, *args):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.hooksPath=/dev/null", *args],
+                   cwd=d, check=True, capture_output=True)
+
+
+def write(d, path, text):
+    os.makedirs(os.path.dirname(os.path.join(d, path)) or d, exist_ok=True)
+    with open(os.path.join(d, path), "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+def registry(d, *cases):
+    write(d, pb.REGISTRY, json.dumps({"cases": list(cases)}, indent=1))
+
+
+@unittest.skipUnless(shutil.which("git"), "needs git")
+class ProdBibleTest(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        git(self.d, "init", "-q")
+        write(self.d, "lib.py", LIB)
+        write(self.d, "run.sh", "python lib.py\n")
+        write(self.d, "test_lib.py", "import unittest\n")
+        registry(self.d, CASE)
+        git(self.d, "add", "-A")
+        git(self.d, "commit", "-qm", "first")
+        self.repo = pb.Repo(self.d)
+
+    def tearDown(self):
+        self.repo.close()
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def check(self, **kw):
+        code, lines = pb.run_check(self.repo, **kw)
+        return code, "\n".join(lines)
+
+    def test_clean_tree_passes(self):
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("adder", out)
+
+    def test_removed_function_or_text_fails(self):
+        write(self.d, "lib.py", "class Box:\n    pass\n")
+        write(self.d, "run.sh", "echo nothing\n")
+        code, out = self.check()
+        self.assertEqual(code, 2)
+        self.assertIn("lib.py no longer defines add", out)
+        self.assertIn("lib.py no longer defines Box.size", out)
+        self.assertIn("run.sh no longer contains", out)
+
+    def test_deleting_a_case_from_the_registry_fails(self):
+        registry(self.d)
+        code, out = self.check()
+        self.assertEqual(code, 2)
+        self.assertIn("deleted from the registry", out)
+
+    def test_retiring_needs_a_reason_and_keeps_history(self):
+        registry(self.d, {**CASE, "status": "retired"})
+        self.assertEqual(self.check()[0], 2)
+        registry(self.d, {**CASE, "status": "retired", "retired_reason": "replaced by adder2"})
+        write(self.d, "lib.py", "")                       # a retired case's code may go
+        code, out = self.check()
+        self.assertEqual(code, 0, out)
+
+    def test_dropping_an_entry_needs_a_version_bump(self):
+        registry(self.d, {**CASE, "entry": ["lib.py::add"]})
+        code, out = self.check()
+        self.assertEqual(code, 2)
+        self.assertIn("without a version bump", out)
+        log = CASE["changelog"] + [{"version": "2.0.0", "date": "2026-12-17", "note": "Box moved out"}]
+        registry(self.d, {**CASE, "entry": ["lib.py::add"], "version": "2.0.0", "changelog": log})
+        self.assertEqual(self.check()[0], 0)
+
+    def test_version_must_match_changelog_and_never_go_down(self):
+        registry(self.d, {**CASE, "version": "1.1.0"})
+        self.assertIn("last changelog entry", self.check()[1])
+        registry(self.d, {**CASE, "version": "0.9.0", "changelog": [{"version": "0.9.0"}]})
+        self.assertIn("version went down", self.check()[1])
+
+    def test_changed_code_without_bump_warns_only(self):
+        write(self.d, "lib.py", LIB + "\n# tweak\n")
+        code, out = self.check()
+        self.assertEqual(code, 0)
+        self.assertIn("WARN: adder: lib.py changed", out)
+
+    def test_commit_mode_compares_with_parent(self):
+        registry(self.d)
+        git(self.d, "commit", "-qam", "drop the case")
+        code, out = self.check(head="HEAD", base="HEAD~1")
+        self.assertEqual(code, 2)
+        self.assertIn("deleted from the registry", out)
+
+    def test_claude_hook(self):
+        path = os.path.join(self.d, "lib.py")
+        out = pb.claude_hook({"tool_name": "Edit", "tool_input": {"file_path": path, "old_string": "return a + b",
+                                                                  "new_string": "return b + a"}}, self.repo)
+        hso = out["hookSpecificOutput"]
+        self.assertIn("adder", hso["additionalContext"])
+        self.assertNotIn("permissionDecision", hso)        # a safe edit is not interrupted
+        out = pb.claude_hook({"tool_name": "Write", "tool_input": {"file_path": path, "content": "x = 1\n"}}, self.repo)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "ask")
+        self.assertIn("lib.py::add", out["hookSpecificOutput"]["permissionDecisionReason"])
+        out = pb.claude_hook({"tool_name": "MultiEdit", "tool_input": {"file_path": path, "edits": [
+            {"old_string": "class Box:\n    def size(self):\n        return 1\n", "new_string": ""}]}}, self.repo)
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "ask")
+        self.assertIsNone(pb.claude_hook({"tool_name": "Write", "tool_input": {
+            "file_path": os.path.join(self.d, "other.py"), "content": ""}}, self.repo))
+        self.assertIsNone(pb.claude_hook({"tool_name": "Write", "tool_input": {
+            "file_path": os.path.join(tempfile.gettempdir(), "x.py"), "content": ""}}, self.repo))
+
+    def test_dashboard_shows_history_including_deleted_cases(self):
+        registry(self.d, CASE, {**CASE, "id": "adder2"})
+        git(self.d, "commit", "-qam", "second case")
+        registry(self.d, CASE)
+        git(self.d, "commit", "-qam", "lose it")
+        with redirect_stdout(io.StringIO()):
+            pb.cmd_dashboard(type("A", (), {"n": 10, "open": False})(), self.repo)
+        with open(os.path.join(self.d, "logs", "prod", "dashboard.html"), encoding="utf-8") as f:
+            page = f.read()
+        self.assertIn("adder2", page)                     # gone from the registry, still on the dashboard
+        self.assertIn(">deleted<", page)
+        self.assertIn("lose it", page)
+
+
+class GitGuardTest(unittest.TestCase):
+    """Rule 9: Claude never changes dev or main. The current branch is faked, so no repo is needed."""
+
+    def verdict(self, command, branch="claude/work", tool="Bash"):
+        out = pb.git_guard({"tool_name": tool, "tool_input": {"command": command}, "cwd": "."},
+                           branch_of=lambda cwd: branch)
+        return out["hookSpecificOutput"]["permissionDecision"] if out else "allow"
+
+    def test_denied(self):
+        for cmd in ["git push origin main", "git push origin dev", "git push origin HEAD:main",
+                    "git push origin claude/x:refs/heads/dev", "git push --force origin claude/x",
+                    "git push -f", "git push origin +claude/x", "git push origin --delete claude/x",
+                    "git push origin :claude/x", "git push --all", "git checkout main", "git switch dev",
+                    "git checkout -B main", "git branch -D claude/x", "git branch -f dev HEAD",
+                    "gh pr merge 12 --squash", "git status && git push origin main",
+                    'git -C "C:\\Users\\aarya\\Brownout" push origin main', "git update-ref refs/heads/main HEAD"]:
+            self.assertEqual(self.verdict(cmd), "deny", cmd)
+
+    def test_on_a_protected_branch(self):
+        for cmd in ["git commit -m wip", "git merge claude/x", "git pull", "git reset --hard HEAD~1", "git push",
+                    "git push origin HEAD"]:
+            self.assertEqual(self.verdict(cmd, branch="dev"), "deny", cmd)
+            self.assertEqual(self.verdict(cmd.replace("--hard ", "")) if "push origin HEAD" not in cmd
+                             else self.verdict(cmd), "allow", cmd)
+
+    def test_allowed(self):
+        for cmd in ["git status", "git log --oneline main..HEAD", "git diff dev", "git fetch origin",
+                    "git checkout -b claude/prod-bible origin/dev", "git switch -c claude/x",
+                    "git push -u origin claude/prod-bible", "git commit -m 'merge main later; push dev'",
+                    "git checkout main -- README.md", "gh pr create --base dev --fill", "echo git push origin main",
+                    "python tools/prod_bible.py check"]:
+            self.assertEqual(self.verdict(cmd), "allow", cmd)
+        self.assertEqual(self.verdict("git push origin main", tool="PowerShell"), "deny")
+
+
+class RealRegistryTest(unittest.TestCase):
+    def test_every_registered_case_exists_in_this_repo(self):
+        repo = pb.Repo()
+        try:
+            reg = repo.registry()
+            self.assertEqual(pb.validate(reg), [])
+            problems = {c["id"]: pb.case_problems(c, repo.read) for c in reg["cases"]}
+            self.assertEqual({k: v for k, v in problems.items() if v}, {})
+        finally:
+            repo.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

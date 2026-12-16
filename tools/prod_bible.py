@@ -1,0 +1,631 @@
+"""The production bible's checker and dashboard. Rules: PROD_BIBLE.md. Registry: configs/prod_cases.json.
+
+    python tools/prod_bible.py check                 # working tree vs HEAD: is every case still there?
+    python tools/prod_bible.py check --run-tests     # ...and do the cases' tests pass?
+    python tools/prod_bible.py check --commit HEAD   # a commit vs its parent (--base REF to pick the base)
+    python tools/prod_bible.py check --pushed        # HEAD vs where it forks from origin (the pre-push hook)
+    python tools/prod_bible.py status                # one line per case
+    python tools/prod_bible.py dashboard [--n 40] [--open]   # logs/prod/dashboard.html, built from git history
+    python tools/prod_bible.py claude-hook           # Claude Code PreToolUse hook (reads the hook JSON on stdin)
+    python tools/prod_bible.py git-guard             # Claude Code PreToolUse hook on Bash/PowerShell: rule 9
+
+A case is a production capability: its entry points ("path::Name", "path::Class.method", "path~text that must
+appear", or a bare path), its tests, a version and a changelog. `check` fails when an entry point disappears,
+a case is deleted from the registry, a version goes down, or entry points/tests are dropped without a version
+bump. The dashboard reads the registry and the code at each commit with `git cat-file`, so its history can
+always be rebuilt: nothing is stored outside git. Standard library only.
+"""
+
+import argparse
+import ast
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import webbrowser
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REGISTRY = "configs/prod_cases.json"
+STATUSES = ("live", "experimental", "retired")
+SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+CASE_ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,48}$")
+
+
+# ---------------------------------------------------------------- reading files at a commit
+
+class Repo:
+    def __init__(self, root=None):
+        self.root = root or ROOT
+        self._cat = None
+
+    def git(self, *args, check=False):
+        out = subprocess.run(["git", *args], cwd=self.root, capture_output=True, text=True)
+        if check and out.returncode:
+            raise SystemExit(f"git {' '.join(args)}: {out.stderr.strip()}")
+        return out.stdout.strip() if out.returncode == 0 else ""
+
+    def read(self, path, sha=None):
+        """Text of `path` in the working tree (sha=None) or at a commit; None if it does not exist."""
+        if sha is None:
+            full = os.path.join(self.root, path)
+            if not os.path.isfile(full):
+                return None
+            with open(full, encoding="utf-8", errors="replace") as f:
+                return f.read()
+        if self._cat is None:
+            self._cat = subprocess.Popen(["git", "cat-file", "--batch"], cwd=self.root,
+                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self._cat.stdin.write(f"{sha}:{path}\n".encode())
+        self._cat.stdin.flush()
+        header = self._cat.stdout.readline().decode().split()
+        if len(header) != 3 or header[1] != "blob":
+            return None
+        data = self._cat.stdout.read(int(header[2]))
+        self._cat.stdout.read(1)
+        return data.decode("utf-8", errors="replace")
+
+    def close(self):
+        if self._cat:
+            self._cat.stdin.close()
+            self._cat.stdout.close()
+            self._cat.wait()
+            self._cat = None
+
+    def registry(self, sha=None):
+        text = self.read(REGISTRY, sha)
+        return json.loads(text) if text else None
+
+
+# ---------------------------------------------------------------- one case
+
+def parse_entry(entry):
+    """'a.py::X.y' -> (a.py, 'symbol', 'X.y');  'a.sh~text' -> (a.sh, 'text', 'text');  'a' -> (a, 'file', None)"""
+    if "::" in entry:
+        path, name = entry.split("::", 1)
+        return path, "symbol", name
+    if "~" in entry:
+        path, text = entry.split("~", 1)
+        return path, "text", text
+    return entry, "file", None
+
+
+def has_symbol(source, dotted):
+    """True if `dotted` (Name or Class.method) is defined at that level: def, class or assignment."""
+    body = ast.parse(source).body
+    for part in dotted.split("."):
+        found = None
+        for node in body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == part:
+                found = node
+            elif isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == part for t in node.targets):
+                found = node
+            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == part:
+                found = node
+        if found is None:
+            return False
+        body = getattr(found, "body", [])
+    return True
+
+
+def entry_problem(entry, read):
+    """None if the entry point exists; otherwise what is wrong. `read(path)` returns text or None."""
+    path, kind, what = parse_entry(entry)
+    text = read(path)
+    if text is None:
+        return f"{path} is missing"
+    if kind == "text" and what not in text:
+        return f"{path} no longer contains {what!r}"
+    if kind == "symbol":
+        try:
+            if not has_symbol(text, what):
+                return f"{path} no longer defines {what}"
+        except SyntaxError as e:
+            return f"{path} does not parse (line {e.lineno})"
+    return None
+
+
+def case_problems(case, read):
+    if case.get("status") == "retired":
+        return []
+    out = [p for p in (entry_problem(e, read) for e in case.get("entry", [])) if p]
+    out += [f"test file {t} is missing" for t in case.get("tests", []) if read(t) is None]
+    return out
+
+
+def validate(reg):
+    """Schema problems in a registry (list of strings)."""
+    out, seen = [], set()
+    for i, c in enumerate(reg.get("cases", [])):
+        cid = c.get("id", f"#{i}")
+        if not CASE_ID.match(str(c.get("id", ""))):
+            out.append(f"{cid}: id must be lowercase letters, digits and dashes")
+        if cid in seen:
+            out.append(f"{cid}: duplicate id")
+        seen.add(cid)
+        if c.get("status") not in STATUSES:
+            out.append(f"{cid}: status must be one of {', '.join(STATUSES)}")
+        if not SEMVER.match(str(c.get("version", ""))):
+            out.append(f"{cid}: version must be x.y.z")
+        log = c.get("changelog") or []
+        if not log or log[-1].get("version") != c.get("version"):
+            out.append(f"{cid}: the last changelog entry must be for version {c.get('version')}")
+        if c.get("status") == "retired" and not c.get("retired_reason"):
+            out.append(f"{cid}: a retired case needs retired_reason (and replaced_by if something replaced it)")
+        if c.get("status") != "retired" and not c.get("entry"):
+            out.append(f"{cid}: needs at least one entry point")
+        if c.get("status") == "live" and not c.get("tests"):
+            out.append(f"{cid}: a live case needs at least one test file")
+    return out
+
+
+def version_key(v):
+    m = SEMVER.match(str(v))
+    return tuple(int(x) for x in m.groups()) if m else (0, 0, 0)
+
+
+def compare(base, head, changed=()):
+    """(failures, warnings) going from registry `base` to `head`. `changed`: files changed in between."""
+    fails, warns = [], []
+    if not base:
+        return fails, warns
+    now = {c["id"]: c for c in head.get("cases", [])}
+    for old in base.get("cases", []):
+        cid = old["id"]
+        new = now.get(cid)
+        if new is None:
+            fails.append(f"{cid}: deleted from the registry. Cases are never deleted: set status \"retired\" "
+                         f"with retired_reason (PROD_BIBLE.md rule 3)")
+            continue
+        ov, nv = version_key(old.get("version")), version_key(new.get("version"))
+        if nv < ov:
+            fails.append(f"{cid}: version went down ({old.get('version')} -> {new.get('version')})")
+        dropped = [e for e in old.get("entry", []) if e not in new.get("entry", [])]
+        dropped_tests = [t for t in old.get("tests", []) if t not in new.get("tests", [])]
+        if (dropped or dropped_tests) and nv == ov and new.get("status") != "retired":
+            fails.append(f"{cid}: dropped {', '.join(dropped + dropped_tests)} without a version bump and "
+                         f"changelog line (rule 4)")
+        files = {parse_entry(e)[0] for e in old.get("entry", [])}
+        touched = sorted(files & set(changed))
+        if touched and nv == ov and new.get("status") != "retired":
+            warns.append(f"{cid}: {', '.join(touched)} changed but version stays {new.get('version')} "
+                         f"(fine for a fix; bump it if behaviour changed)")
+    return fails, warns
+
+
+# ---------------------------------------------------------------- commands
+
+def changed_files(repo, base, head):
+    if head is None:                                     # working tree vs base
+        names = repo.git("diff", "--name-only", base or "HEAD").splitlines()
+        names += repo.git("ls-files", "--others", "--exclude-standard").splitlines()
+        return names
+    return repo.git("diff", "--name-only", base, head).splitlines() if base else []
+
+
+def default_base(repo):
+    for ref in ("origin/HEAD", "origin/main", "origin/dev"):
+        sha = repo.git("merge-base", "HEAD", ref)
+        if sha:
+            return sha
+    return repo.git("rev-parse", "HEAD~1") or None
+
+
+def run_check(repo, head=None, base="HEAD", run_tests=False, quiet=False):
+    """Returns (exit code, lines). head=None means the working tree."""
+    lines, fails = [], []
+    reg = repo.registry(head)
+    if reg is None:
+        return 2, [f"FAIL: no {REGISTRY} at {head or 'the working tree'}"]
+    base_sha = repo.git("rev-parse", "--verify", "--quiet", base) if base else ""
+    base_reg = repo.registry(base_sha) if base_sha else None
+    fails += [f"registry: {p}" for p in validate(reg)]
+    read = lambda p: repo.read(p, head)                 # noqa: E731
+    for case in reg.get("cases", []):
+        probs = case_problems(case, read)
+        fails += [f"{case.get('id')}: {p}" for p in probs]
+        if not quiet:
+            mark = "ok" if not probs else "BROKEN"
+            mark = "retired" if case.get("status") == "retired" else mark
+            lines.append(f"  [{mark:^7}] {case.get('id'):<22} v{case.get('version'):<8} {case.get('status')}")
+    f2, warns = compare(base_reg, reg, changed_files(repo, base_sha or None, head))
+    fails += f2
+    if run_tests and not fails:
+        mods = sorted({t[:-3].replace("/", ".") for c in reg["cases"] if c.get("status") != "retired"
+                       for t in c.get("tests", []) if t.endswith(".py")})
+        res = subprocess.run([sys.executable, "-m", "unittest", *mods], cwd=repo.root, capture_output=True, text=True)
+        summary = [l for l in res.stderr.splitlines() if l.startswith(("Ran ", "OK", "FAILED"))]
+        lines.append("  tests: " + " ".join(summary))
+        if res.returncode:
+            fails.append("tests failed: " + " ".join(summary))
+    lines += [f"  WARN: {w}" for w in warns] + [f"  FAIL: {f}" for f in fails]
+    where = head or "working tree"
+    lines.append(f"  prod bible: {len(reg.get('cases', []))} cases at {where}"
+                 + (f" vs {base_sha[:8]}" if base_sha else "") + (": BLOCKED" if fails else ": ok"))
+    return (2 if fails else 0), lines
+
+
+def cmd_check(a, repo):
+    if a.pushed:
+        head, base = "HEAD", default_base(repo)
+    elif a.commit:
+        head = repo.git("rev-parse", a.commit, check=True)
+        base = a.base or repo.git("rev-parse", "--verify", "--quiet", f"{head}~1")
+    else:
+        head, base = None, a.base or "HEAD"
+    code, lines = run_check(repo, head, base, a.run_tests)
+    print("\n".join(lines))
+    return code
+
+
+def cmd_status(a, repo):
+    code, lines = run_check(repo, None, "HEAD")
+    print("\n".join(lines))
+    print(f"  rules: PROD_BIBLE.md   registry: {REGISTRY}   dashboard: python tools/prod_bible.py dashboard --open")
+    return code
+
+
+# ---------------------------------------------------------------- dashboard
+
+def history(repo, n):
+    """[(sha, short, date, subject, changed files)] newest first."""
+    out = repo.git("log", f"-n{n}", "--name-only", "--date=short", "--format=@@%H\t%h\t%ad\t%s")
+    commits = []
+    for block in out.split("@@")[1:]:
+        head, *files = block.strip("\n").split("\n")
+        sha, short, date, subject = (head.split("\t") + ["", "", "", ""])[:4]
+        commits.append((sha, short, date, subject, {f for f in files if f}))
+    return commits
+
+
+def cell(case, read, changed):
+    if case is None:
+        return "absent", "", "not registered yet"
+    if case.get("status") == "retired":
+        return "retired", case.get("version", ""), case.get("retired_reason", "retired")
+    probs = case_problems(case, read)
+    touched = bool({parse_entry(e)[0] for e in case.get("entry", [])} & changed)
+    kind = "broken" if probs else ("exp" if case.get("status") == "experimental" else "ok")
+    return kind, case.get("version", "") + (" •" if touched else ""), "; ".join(probs) or case.get("status", "")
+
+
+def cmd_dashboard(a, repo):
+    commits = history(repo, a.n)
+    now = repo.registry() or {"cases": []}
+    columns = [("now", "working tree", "", "uncommitted", set(changed_files(repo, "HEAD", None)))] + \
+              [(sha, short, date, subj, files) for sha, short, date, subj, files in commits]
+    regs = {sha: (now if sha == "now" else repo.registry(sha)) for sha, *_ in columns}
+    order = [c["id"] for c in now.get("cases", [])]
+    for sha, *_ in columns:
+        for c in (regs[sha] or {}).get("cases", []):
+            if c["id"] not in order:
+                order.append(c["id"])                    # deleted later: still shown, so it is never lost
+
+    ids_at = [{c["id"] for c in (regs[sha] or {}).get("cases", [])} for sha, *_ in columns]
+    rows = []
+    for cid in order:
+        tds = []
+        for i, (sha, short, date, subj, files) in enumerate(columns):
+            reg = regs[sha]
+            case = next((c for c in (reg or {}).get("cases", []) if c["id"] == cid), None)
+            if reg is None:
+                tds.append('<td class="none" title="no registry at this commit">·</td>')
+                continue
+            if case is None and any(cid in ids for ids in ids_at[i + 1:]):   # existed in an older commit
+                tds.append('<td class="broken" title="deleted from the registry">deleted</td>')
+                continue
+            read = (lambda p, s=sha: repo.read(p, None if s == "now" else s))
+            kind, text, tip = cell(case, read, files)
+            tds.append(f'<td class="{kind}" title="{html.escape(tip)}">{html.escape(text)}</td>')
+        cur = next((c for c in now.get("cases", []) if c["id"] == cid), {})
+        rows.append(f'<tr><th><a href="#{cid}">{cid}</a><div class="sub">{html.escape(cur.get("title", "deleted"))}</div></th>'
+                    + "".join(tds) + "</tr>")
+    heads = "".join(f'<th title="{html.escape(subj)}"><code>{html.escape(short)}</code><div class="sub">{date}</div></th>'
+                    for _, short, date, subj, _ in columns)
+
+    code, lines = run_check(repo, None, "HEAD")
+    cards = []
+    for c in now.get("cases", []):
+        read = lambda p: repo.read(p)                    # noqa: E731
+        ents = "".join(f'<li class="{"bad" if entry_problem(e, read) else "good"}"><code>{html.escape(e)}</code></li>'
+                       for e in c.get("entry", []))
+        log = "".join(f"<li><b>{html.escape(x.get('version', ''))}</b> {html.escape(x.get('date', ''))}: "
+                      f"{html.escape(x.get('note', ''))}</li>" for x in reversed(c.get("changelog", [])))
+        cards.append(f"""<section class="card" id="{c['id']}"><h3>{html.escape(c['id'])} <span class="badge {c.get('status')}">
+{c.get('status')}</span> <span class="v">v{html.escape(c.get('version', ''))}</span></h3>
+<p>{html.escape(c.get('title', ''))}</p><p class="sub">{html.escape(c.get('why', ''))}</p>
+<div class="cols"><div><h4>Entry points</h4><ul>{ents}</ul></div>
+<div><h4>Proof</h4><ul>{''.join(f'<li><code>{html.escape(t)}</code></li>' for t in c.get('tests', []))}</ul>
+<p><code>{html.escape(c.get('run', ''))}</code></p><p class="sub">docs: {html.escape(c.get('docs', '-'))}</p></div>
+<div><h4>Changelog</h4><ul>{log}</ul></div></div></section>""")
+
+    page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Brownout prod bible</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{{color-scheme:light dark;--bg:#fbfaf8;--panel:#fff;--ink:#1d1d1b;--muted:#6b6862;--line:#e4e1db;--code:#f2efe9;
+--ok:#e3f1e6;--okt:#1f6b33;--exp:#fbf0d9;--expt:#8a5a00;--bad:#fbe2de;--badt:#9b2a1f;--ret:#ecebe8;--rett:#6b6862}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#161614;--panel:#1f1f1c;--ink:#ecebe7;--muted:#a29f97;--line:#34332f;--code:#2a2925;
+--ok:#1c3323;--okt:#8fd6a1;--exp:#3a2f14;--expt:#f0c56b;--bad:#3d1e1a;--badt:#f3a196;--ret:#2a2926;--rett:#a29f97}}}}
+body{{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,"Segoe UI",sans-serif}}
+main{{max-width:1400px;margin:0 auto;padding:28px 24px 60px}} h1{{margin:0 0 4px;font-size:26px}}
+.sub{{color:var(--muted);font-size:12px;font-weight:400}} code{{font:12px ui-monospace,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px}}
+.result{{padding:10px 14px;border-radius:8px;margin:16px 0;font-weight:600}} .result.ok{{background:var(--ok);color:var(--okt)}}
+.result.bad{{background:var(--bad);color:var(--badt)}} pre{{white-space:pre-wrap;font-size:12px;margin:6px 0 0;font-weight:400}}
+.wrap{{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}}
+table{{border-collapse:collapse;font-size:12px}} th,td{{border-bottom:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}}
+tbody th{{text-align:left;position:sticky;left:0;background:var(--panel);min-width:200px}} thead th{{background:var(--code)}}
+td.ok{{background:var(--ok);color:var(--okt)}} td.exp{{background:var(--exp);color:var(--expt)}} td.broken{{background:var(--bad);color:var(--badt);font-weight:600}}
+td.retired{{background:var(--ret);color:var(--rett)}} td.absent,td.none{{color:var(--muted)}}
+.legend span{{display:inline-block;padding:1px 8px;border-radius:999px;margin-right:6px;font-size:12px}}
+.card{{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:14px 0}}
+.card h3{{margin:0}} .v{{color:var(--muted);font-weight:400}} .cols{{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}}
+h4{{margin:8px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}} ul{{margin:0;padding-left:18px}}
+li.good::marker{{content:"✓ ";color:var(--okt)}} li.bad::marker{{content:"✗ ";color:var(--badt)}}
+.badge{{font-size:11px;padding:1px 8px;border-radius:999px;vertical-align:middle}} .badge.live{{background:var(--ok);color:var(--okt)}}
+.badge.experimental{{background:var(--exp);color:var(--expt)}} .badge.retired{{background:var(--ret);color:var(--rett)}}
+</style></head><body><main>
+<h1>Brownout production bible</h1>
+<div class="sub">Rules: PROD_BIBLE.md · registry: {REGISTRY} · built {time.strftime('%Y-%m-%d %H:%M')} at
+<code>{html.escape(repo.git('rev-parse', '--short', 'HEAD') or '?')}</code> on <code>{html.escape(repo.git('branch', '--show-current') or '?')}</code>.
+Rebuilt by the post-commit hook; by hand: <code>python tools/prod_bible.py dashboard --open</code></div>
+<div class="result {'bad' if code else 'ok'}">{'BLOCKED: fix before pushing' if code else 'All cases present'}<pre>{html.escape(chr(10).join(lines))}</pre></div>
+<p class="legend"><span class="ok" style="background:var(--ok);color:var(--okt)">live, ok</span><span style="background:var(--exp);color:var(--expt)">experimental</span>
+<span style="background:var(--bad);color:var(--badt)">broken / deleted</span><span style="background:var(--ret);color:var(--rett)">retired</span>
+• = the case's files changed in that commit. Hover a cell for details.</p>
+<div class="wrap"><table><thead><tr><th>case</th>{heads}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<h2>Cases</h2>{''.join(cards)}
+</main></body></html>"""
+    out = os.path.join(repo.root, "logs", "prod", "dashboard.html")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(page)
+    print(f"  prod dashboard: {out} ({len(order)} cases x {len(columns)} columns){' - BLOCKED' if code else ''}")
+    if a.open:
+        webbrowser.open("file:///" + out.replace("\\", "/"))
+    return 0
+
+
+def cmd_post_commit(a, repo):
+    """Git post-commit: check the new commit, rebuild the dashboard. Never fails (the commit already exists)."""
+    try:
+        code, lines = run_check(repo, "HEAD", repo.git("rev-parse", "--verify", "--quiet", "HEAD~1"), quiet=True)
+        print(lines[-1] if not code else "\n".join(lines))
+        cmd_dashboard(argparse.Namespace(n=40, open=False), repo)
+    except Exception as e:                              # a hook must never break a commit
+        print(f"  prod bible: post-commit skipped ({e})")
+    return 0
+
+
+# ---------------------------------------------------------------- Claude Code hook
+
+def after_edit(tool, inp, current):
+    """The file's text after this tool call, or None if it cannot be worked out."""
+    if tool == "Write":
+        return inp.get("content")
+    if current is None:
+        return None
+    edits = inp.get("edits") if tool == "MultiEdit" else [inp]
+    text = current
+    for e in edits or []:
+        old, new = e.get("old_string", ""), e.get("new_string", "")
+        if old and old in text:
+            text = text.replace(old, new) if e.get("replace_all") else text.replace(old, new, 1)
+    return text
+
+
+def claude_hook(payload, repo):
+    """Hook output (dict) for a PreToolUse payload, or None when the file belongs to no case."""
+    inp = payload.get("tool_input") or {}
+    path = inp.get("file_path") or inp.get("notebook_path")
+    if not path:
+        return None
+    rel = os.path.relpath(os.path.abspath(path), repo.root).replace("\\", "/")
+    if rel.startswith(".."):
+        return None
+    reg = repo.registry() or {}
+    norm = os.path.normcase
+    hits = [c for c in reg.get("cases", []) if c.get("status") != "retired" and
+            any(norm(parse_entry(e)[0]) == norm(rel) for e in c.get("entry", []) + c.get("tests", []))]
+    if not hits:
+        return None
+    current = repo.read(rel)
+    after = after_edit(payload.get("tool_name"), inp, current)
+    lost = []
+    if after is not None:
+        for c in hits:
+            for e in c.get("entry", []):
+                if norm(parse_entry(e)[0]) == norm(rel) and entry_problem(e, lambda p: after if norm(p) == norm(rel) else repo.read(p)):
+                    lost.append(f"{c['id']}: {e}")
+    names = ", ".join(f"{c['id']} v{c.get('version')} ({c.get('status')})" for c in hits)
+    context = (f"PROD BIBLE: {rel} belongs to production case(s) {names} in {REGISTRY}. Rules (PROD_BIBLE.md): "
+               "extend, don't rewrite; never remove a registered entry point or test without the user's OK, a "
+               "version bump and a changelog line in the registry; run the case's tests before saying it works: "
+               + "; ".join(f"{c['id']}: {c.get('run', '')}" for c in hits))
+    out = {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": context}}
+    if lost:
+        out["hookSpecificOutput"]["permissionDecision"] = "ask"
+        out["hookSpecificOutput"]["permissionDecisionReason"] = (
+            "This edit removes registered production entry point(s): " + "; ".join(lost)
+            + ". PROD_BIBLE.md rule 2: approve only if you want them gone (then retire or re-version the case).")
+    return out
+
+
+def cmd_claude_hook(a, repo):
+    try:
+        out = claude_hook(json.load(sys.stdin), repo)
+    except Exception:                                    # fail open: a broken hook must not block editing
+        return 0
+    if out:
+        print(json.dumps(out))
+    return 0
+
+
+# ---------------------------------------------------------------- rule 9: Claude stays off dev and main
+
+PROTECTED = ("main", "dev")
+SEGMENT = re.compile(r"&&|\|\||[;|\n]")
+GIT_GLOBAL_WITH_VALUE = ("-C", "-c", "--git-dir", "--work-tree", "--namespace")
+PUSH_WITH_VALUE = ("-o", "--push-option", "--repo", "--receive-pack", "--exec")
+ON_CURRENT_BRANCH = ("commit", "merge", "rebase", "reset", "cherry-pick", "revert", "am", "pull")
+
+
+def words(segment):
+    """Shell words of one command (Bash or PowerShell), quotes stripped, Windows paths kept."""
+    try:
+        import shlex
+        parts = shlex.split(segment, posix=False)
+    except ValueError:
+        parts = segment.split()
+    return [w[1:-1] if len(w) > 1 and w[0] == w[-1] and w[0] in "'\"" else w for w in parts]
+
+
+def branch_name(ref):
+    ref = ref.lstrip("+")
+    for prefix in ("refs/heads/", "heads/"):
+        if ref.startswith(prefix):
+            ref = ref[len(prefix):]
+    return ref
+
+
+def current_branch(cwd):
+    try:
+        out = subprocess.run(["git", "-C", cwd or ".", "rev-parse", "--abbrev-ref", "HEAD"],
+                             capture_output=True, text=True, timeout=10)
+        return out.stdout.strip() if out.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def git_violation(argv, cwd, branch_of=current_branch):
+    """Why a git/gh command breaks rule 9, or None. argv starts at the program name."""
+    prog = os.path.basename(argv[0]).lower().removesuffix(".exe")
+    if prog == "gh":
+        if argv[1:3] == ["pr", "merge"]:
+            return "only the user merges pull requests"
+        return None
+    if prog != "git":
+        return None
+    i = 1
+    while i < len(argv) and argv[i].startswith("-"):           # git -C DIR -c k=v --no-pager ...
+        opt = argv[i]
+        if opt in GIT_GLOBAL_WITH_VALUE and i + 1 < len(argv):
+            if opt == "-C":
+                cwd = argv[i + 1] if os.path.isabs(argv[i + 1]) else os.path.join(cwd or ".", argv[i + 1])
+            i += 1
+        i += 1
+    if i >= len(argv):
+        return None
+    sub, args = argv[i], argv[i + 1:]
+    flags = [a for a in args if a.startswith("-")]
+    here = lambda: branch_name(branch_of(cwd))
+    if sub == "push":
+        if any(f in ("-f", "--force", "--mirror", "--all", "-d", "--delete") or f.startswith("--force-with-lease")
+               for f in flags):
+            return "no force-push, --all/--mirror or branch deletion"
+        pos, skip = [], False
+        for a in args:
+            if skip:
+                skip = False
+            elif a in PUSH_WITH_VALUE:
+                skip = True
+            elif not a.startswith("-"):
+                pos.append(a)
+        refspecs = pos[1:]
+        if not refspecs:
+            return f"a bare push would push the current branch {here()}" if here() in PROTECTED else None
+        for spec in refspecs:
+            if spec.startswith("+"):
+                return f"{spec} is a force-push"
+            src, _, dst = spec.partition(":")
+            if not src:
+                return f"{spec} deletes a branch"
+            target = branch_name(dst or src)
+            if target == "HEAD":
+                target = here()
+            if target in PROTECTED:
+                return f"pushes to {target}"
+        return None
+    if sub in ON_CURRENT_BRANCH:
+        b = here()
+        return f"`git {sub}` on {b}" if b in PROTECTED else None
+    if sub in ("checkout", "switch"):
+        if "--" in args:
+            return None                                          # restoring files, not moving the branch
+        new = {"-b", "-B", "-c", "-C", "--orphan"}
+        for k, a in enumerate(args):
+            if a in new:
+                name = args[k + 1] if k + 1 < len(args) else ""
+                return f"creates or resets {name}" if branch_name(name) in PROTECTED else None
+        pos = [a for a in args if not a.startswith("-")]
+        if pos and branch_name(pos[0]) in PROTECTED:
+            return f"checks out {pos[0]}"
+        return None
+    if sub == "branch":
+        if any(f in ("-d", "-D", "--delete") for f in flags):
+            return "never delete a branch"
+        if any(f in ("-f", "--force", "-m", "-M", "--move", "-c", "-C", "--copy") for f in flags) and \
+                any(branch_name(a) in PROTECTED for a in args if not a.startswith("-")):
+            return "moves or overwrites a protected branch"
+        return None
+    if sub == "update-ref" and any(a in (f"refs/heads/{b}" for b in PROTECTED) for a in args):
+        return "rewrites a protected branch ref"
+    return None
+
+
+def git_guard(payload, branch_of=current_branch):
+    """Hook output denying a Bash/PowerShell command that would change dev or main (rule 9), or None."""
+    command = (payload.get("tool_input") or {}).get("command") or ""
+    cwd = payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or ROOT
+    for segment in SEGMENT.split(command):
+        argv = words(segment.strip().lstrip("&").strip())
+        while argv and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):  # FOO=bar git ...
+            argv = argv[1:]
+        if not argv:
+            continue
+        why = git_violation(argv, cwd, branch_of)
+        if why:
+            return {"hookSpecificOutput": {
+                "hookEventName": "PreToolUse", "permissionDecision": "deny",
+                "permissionDecisionReason": (
+                    f"PROD_BIBLE.md rule 9: {why}. dev and main belong to the user. Work on a claude/<topic> "
+                    "branch and deliver a pull request; the user merges it. Blocked: " + segment.strip()[:200])}}
+    return None
+
+
+def cmd_git_guard(a, repo):
+    try:
+        out = git_guard(json.load(sys.stdin))
+    except Exception:                                    # fail open on a broken payload; the rule still binds Claude
+        return 0
+    if out:
+        print(json.dumps(out))
+    return 0
+
+
+def main(argv=None, repo=None):
+    p = argparse.ArgumentParser(prog="prod_bible", description=__doc__.split("\n\n")[0])
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("check")
+    s.add_argument("--commit")
+    s.add_argument("--base")
+    s.add_argument("--pushed", action="store_true")
+    s.add_argument("--run-tests", action="store_true")
+    sub.add_parser("status")
+    s = sub.add_parser("dashboard")
+    s.add_argument("--n", type=int, default=40)
+    s.add_argument("--open", action="store_true")
+    sub.add_parser("post-commit")
+    sub.add_parser("claude-hook")
+    sub.add_parser("git-guard")
+    a = p.parse_args(argv)
+    repo = repo or Repo()
+    try:
+        return {"check": cmd_check, "status": cmd_status, "dashboard": cmd_dashboard, "post-commit": cmd_post_commit,
+                "claude-hook": cmd_claude_hook, "git-guard": cmd_git_guard}[a.cmd](a, repo)
+    finally:
+        repo.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

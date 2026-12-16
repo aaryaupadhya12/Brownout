@@ -1,0 +1,113 @@
+# Brownout Production Bible
+
+> **READ THIS BEFORE CHANGING PRODUCTION CODE.** Then run `python tools/prod_bible.py status`.
+> It is the production counterpart of `RESEARCH_BIBLE.md`. The research bible decides *what* Brownout
+> studies (scope, datasets, metrics). This one makes sure the code that does it — down to the small
+> low-level pieces — is never lost, silently rewritten, or claimed to work without proof.
+> If the two disagree, the research bible wins on scope; this one wins on how production code changes.
+> Per the role split (Research Bible, Part III, 2026-12-16), Claude Code owns this file and the harness it guards.
+
+---
+
+## Part I — Rules (LOCKED: change only with the user's OK, recorded in Part III)
+
+1. **The registry is the truth.** Every production capability is a *case* in `configs/prod_cases.json`:
+   what it is, its entry points, its tests, a version and a changelog. That includes low-level pieces
+   (the GPU ssh adapter, the model precheck, the version matrix, hooks), not only the big ones.
+2. **Extend, don't rewrite.** Never delete or rewrite from scratch a registered entry point to "start
+   fresh". Change it in place, keep its name and behaviour, or add a new function next to it. Removing one
+   needs the user's OK. The Claude Code hook asks the user before any edit that would remove one.
+3. **Cases are never deleted.** A case that is no longer used becomes `"status": "retired"` with
+   `retired_reason` (and `replaced_by` if something replaced it). It stays in the registry as history.
+4. **Versions move with behaviour.** When a case's behaviour changes, or an entry point or test is
+   dropped, bump its `version` (patch: a fix; minor: a new ability; major: something removed or
+   incompatible) and add a changelog line, in the same commit. Versions never go down.
+5. **New capability, new case, same commit.** Add the case when the code lands, with at least one test.
+   It starts `experimental` (tests pass, never run on the real infrastructure) and becomes `live` only after
+   a real run, recorded in its changelog. Graders and verifiers: ask the user first, as CLAUDE.md says.
+6. **No claim without proof.** Before saying something works or is shipped: `python tools/prod_bible.py
+   check --run-tests`, plus `brownout support-check` for anything in the version matrix. Report what was
+   not verified. "Shipped" means committed, pushed, and the push passed both hooks.
+7. **The hooks are the enforcement; don't route around them.** No `--no-verify`, no editing the registry to
+   make a check pass by forgetting a case. Only the user can waive a check, and the waiver goes in Part III.
+8. **Low-level cases count the same.** A 30-line adapter gets the same registry entry, tests and
+   changelog as the episode loop. Small things are the ones that get lost.
+9. **Claude works only on its own branches; `dev` and `main` belong to the user.** So every change can be
+   rolled back as one unit:
+   - Claude starts each piece of work on a new branch named `claude/<topic>`, cut from the base the user
+     names (from `origin/dev` if none is named). One branch, one piece of work.
+   - Claude never commits to, merges into, rebases, resets or pushes `dev` or `main`, and never checks them
+     out to change them. Reading them (diff, log, fetch) is fine.
+   - Work reaches `dev` or `main` only through a pull request that the user reviews and merges.
+   - Claude never force-pushes, never rewrites a branch it has pushed, and never deletes a branch. Pushed
+     `claude/*` branches stay on origin as the record of what changed.
+   - To roll back: the user reverts the merge commit (`git revert -m 1 <merge-sha>`) or doesn't merge.
+     Nothing on a `claude/*` branch reaches `dev` or `main` without the user.
+
+---
+
+## Part II — How it works (commands and hooks)
+
+| Piece | What it does |
+|---|---|
+| `configs/prod_cases.json` | The registry. Entry point forms: `path::Name`, `path::Class.method`, `path~text that must appear`, or a bare path. |
+| `python tools/prod_bible.py check` | Working tree vs `HEAD`. Fails when an entry point or test file is missing, a case was deleted, a version went down, or an entry/test was dropped without a version bump. Warns when a case's files changed but its version did not. `--run-tests` also runs every case's tests. |
+| `python tools/prod_bible.py dashboard --open` | `logs/prod/dashboard.html`: every case × the last 40 commits (green ok, amber experimental, red broken or deleted, grey retired; • marks a commit that touched the case's files), plus a card per case with its entry points, proof and changelog. Built from git history with `git cat-file`, so it can always be rebuilt and nothing lives outside git. |
+| `.githooks/post-commit` | After **every commit**: checks the new commit against its parent and rebuilds the dashboard. Never blocks. |
+| `.githooks/pre-push` | Before **every push**: `check --pushed` (HEAD vs where it forks from origin) runs first; a failure blocks the push. Then the existing preflight runs as before. |
+| `.claude/settings.json` | Claude Code `PreToolUse` hook on Edit/Write/MultiEdit/NotebookEdit: when the file belongs to a case, Claude is told which case and its rules; when the edit would remove a registered entry point, the user is asked first. |
+| `.claude/settings.json` → `git-guard` | Claude Code `PreToolUse` hook on Bash/PowerShell (rule 9): **denies** any command Claude runs that commits, merges, pulls, rebases or resets while on `dev`/`main`, pushes to them, checks them out, force-pushes, pushes `--all`/`--mirror`, deletes a branch, or runs `gh pr merge`. It does not affect commands the user runs. |
+| `brownout bible [check|status|dashboard --open]` | The same, from the Brownout CLI. |
+
+Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/preflight.py --install` does it).
+
+**Adding a case** (copy an existing one): `id` (lowercase, dashes), `title`, `why`, `status`, `version`,
+`entry`, `tests`, `run` (the command that proves it), `docs`, `changelog` (last entry = current version).
+
+---
+
+## Part III — Append-only production log
+
+> Format: `### [YYYY-MM-DD] <title>` then **Type** (Decision | Release | Retirement | Waiver | Risk),
+> **Author**, **Summary**, **Evidence / Files**, **Next step**. Never edit or delete earlier entries.
+
+### [2026-12-16] Production bible created; 12 cases registered
+- **Type:** Decision
+- **Author:** User (recorded by Claude Code)
+- **Summary:** The user asked for a production bible that Claude must go through, with every production use
+  case version-controlled and shown on a dashboard on every new commit, so low-level cases are not lost and
+  older code is not rewritten. Registered: `episode-loop`, `env-registry-scoring`, `harbor-verifier` (0.2.0),
+  `claude-code-agent`, `sandbox-backends`, `harbor-eval-runner`, `model-precheck`, `support-matrix`,
+  `gpu-ssh-adapter` (**experimental**: tested only against a fake ssh), `verl-bridge`, `preflight-gate`,
+  `prod-bible`. Versions start at 1.0.0 except the verifier, which keeps its real 0.2.0.
+- **Evidence / Files:** `configs/prod_cases.json`, `tools/prod_bible.py`, `tests/prod_bible_test.py`,
+  `.githooks/post-commit`, `.githooks/pre-push` (two lines added before preflight), `.claude/settings.json`,
+  `CLAUDE.md` (pointer). Research Bible rule 7 freezes meta-tooling (`preflight.py`, `versions.py`,
+  `board.py`): none of those files were edited; the user asked for this tooling directly.
+- **Next step:** Commit and push this branch (nothing here is committed yet), so the hooks start recording.
+  Promote `gpu-ssh-adapter` to live after a real Colab A100 run. Cases not yet registered: the Cloud-OpsBench
+  env and audit swarm (retired from research scope per Research Bible Part II, but still in the code), the
+  newenv/board/versions tooling.
+
+### [2026-12-16] Rule 9 added: Claude works only on its own `claude/*` branches
+- **Type:** Decision
+- **Author:** User (recorded by Claude Code)
+- **Summary:** The user owns `dev` and `main` and is the only one who touches them. Claude creates its own
+  branch for each piece of work and delivers it as a pull request that the user merges, so any change can be
+  rolled back by reverting one merge. This is added to Part I as rule 9, with the user's OK.
+- **Evidence / Files:** `PROD_BIBLE.md` Part I rule 9. Not enforced by a hook yet: only this rule and
+  Claude's own discipline enforce it.
+- **Next step:** Move the uncommitted work now sitting on `tooling/preflight-newenv` onto a `claude/*` branch
+  and open a pull request into `dev`. This replaces the "commit and push this branch" step in the previous
+  entry. Opening pull requests needs the GitHub CLI (`gh`) installed and logged in.
+
+### [2026-12-16] Rule 9 enforced: git-guard hook (prod-bible 1.1.0)
+- **Type:** Release
+- **Author:** Claude Code, on the user's request ("finish off the engineering bottlenecks")
+- **Summary:** `tools/prod_bible.py git-guard` runs before every Bash/PowerShell command Claude runs and denies
+  the ones that would change `dev` or `main`, force-push, or delete a branch (see Part II). Supersedes "Not
+  enforced by a hook yet" in the previous entry.
+- **Evidence / Files:** `tests/prod_bible_test.py` `GitGuardTest` (14/14 tests pass); a pipe test through the
+  real hook command denied `git push origin main` and allowed `git push -u origin claude/x`. Not yet seen
+  firing live: Claude Code loads `.claude/settings.json` at startup, so it needs a restart or `/hooks`.
+- **Next step:** After a restart, check that a denied command shows rule 9's reason.

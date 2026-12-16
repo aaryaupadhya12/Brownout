@@ -6,6 +6,8 @@ root="$(git rev-parse --show-toplevel)"
 for py in "$PREFLIGHT_PYTHON" "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python" python3 python; do
   [ -n "$py" ] || continue
   if "$py" -c "import sys; sys.exit(sys.version_info < (3, 10))" >/dev/null 2>&1; then
+    # prod bible first (PROD_BIBLE.md): a lost or silently dropped production case blocks the push
+    "$py" "$root/tools/prod_bible.py" check --pushed </dev/null || { echo "push blocked by the prod bible (see above)" >&2; exit 1; }
     exec "$py" "$root/tools/preflight.py" --hook pre-push "$@"
   fi
 done
