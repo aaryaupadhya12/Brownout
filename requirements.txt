@@ -1,3 +1,4 @@
 # Versioning requirements for this 
 openai
 pydantic>=2   # Cloud-OpsBench tool schemas (src/envs/SystemEnv/cloudops/vendor)
+daytona[v0-sdk]==2.11.0  # sandboxes for Harbor/Terminal-Bench tasks (src/sandboxes/daytona.py)
