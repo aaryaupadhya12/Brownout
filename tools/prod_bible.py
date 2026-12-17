@@ -453,11 +453,42 @@ def claude_hook(payload, repo):
     return out
 
 
+def read_payload():
+    """The hook payload on stdin, read as UTF-8 (Windows would otherwise decode it with the ANSI code page)."""
+    raw = getattr(sys.stdin, "buffer", None)
+    return json.loads(raw.read().decode("utf-8")) if raw is not None else json.load(sys.stdin)
+
+
+def monitor_log(repo, agent, payload, decision="allow", reason=""):
+    """Append this hook call to the agent monitor's log (tools/agent_monitor.py). Never raises: logging must not
+    change what a hook decides."""
+    try:
+        try:
+            from tools import agent_monitor
+        except ImportError:
+            import agent_monitor
+        if agent == "antigravity":
+            p = from_antigravity(payload) or {}
+            tool, session = (payload.get("toolCall") or {}).get("name") or "?", payload.get("conversationId")
+        else:
+            p, tool, session = payload, payload.get("tool_name") or "?", payload.get("session_id")
+        agent_monitor.record(repo.root, agent, tool, p.get("tool_input") or {}, session, decision, reason)
+    except Exception:
+        pass
+
+
+def claude_decision(out):
+    spec = (out or {}).get("hookSpecificOutput") or {}
+    return spec.get("permissionDecision") or "allow", spec.get("permissionDecisionReason", "")
+
+
 def cmd_claude_hook(a, repo):
     try:
-        out = claude_hook(json.load(sys.stdin), repo)
+        payload = read_payload()
+        out = claude_hook(payload, repo)
     except Exception:                                    # fail open: a broken hook must not block editing
         return 0
+    monitor_log(repo, "claude-code", payload, *claude_decision(out))
     if out:
         print(json.dumps(out))
     return 0
@@ -651,18 +682,23 @@ def cmd_install_agy_hooks(a, repo):
 
 def cmd_agy_hook(a, repo):
     try:
-        out = agy_hook(json.load(sys.stdin), repo)
+        payload = read_payload()
+        out = agy_hook(payload, repo)
     except Exception:                                    # fail open, like the Claude Code hooks
-        out = {"decision": "allow"}
+        payload, out = None, {"decision": "allow"}
+    if isinstance(payload, dict):
+        monitor_log(repo, "antigravity", payload, out.get("decision", "allow"), out.get("reason", ""))
     print(json.dumps(out))                               # Antigravity expects JSON on stdout with a decision
     return 0
 
 
 def cmd_git_guard(a, repo):
     try:
-        out = git_guard(json.load(sys.stdin))
+        payload = read_payload()
+        out = git_guard(payload)
     except Exception:                                    # fail open on a broken payload; the rule still binds Claude
         return 0
+    monitor_log(repo, "claude-code", payload, *claude_decision(out))
     if out:
         print(json.dumps(out))
     return 0

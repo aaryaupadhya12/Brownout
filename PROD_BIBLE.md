@@ -63,6 +63,7 @@
 | `.claude/settings.json` → `git-guard` | Claude Code `PreToolUse` hook on Bash/PowerShell (rule 9): **denies** any command Claude runs that commits, merges, pulls, rebases or resets while on `dev`/`main`, pushes to them, checks them out, force-pushes, pushes `--all`/`--mirror`, deletes a branch, or runs `gh pr merge`. It does not affect commands the user runs. Since 2026-12-17 it also denies every `git push` and `gh pr create`. |
 | `AGENTS.md` + `.agents/hooks.json` → `agy-hook` | The same two hooks for **Antigravity**. `AGENTS.md` (always loaded by Antigravity) states the rules. `.agents/hooks.json` runs `agy-hook` before Antigravity's `run_command` and file-edit tools; it translates Antigravity's hook JSON (`toolCall.args`, `{decision, reason}`) to and from the Claude Code checks. `.agents` is git-ignored, so write the file with `python tools/prod_bible.py install-agy-hooks` once per clone. A partial edit only gets the case lookup, because Antigravity's edit arguments are undocumented; full-file writes and commands are checked in full. |
 | `brownout bible [check|status|dashboard --open]` | The same, from the Brownout CLI. |
+| `python tools/agent_monitor.py [brief]` | The **agent monitor**. The three hooks above also append every call they see to `logs/agents/events.jsonl` (git-ignored; secrets masked; file contents never written). With no argument: a local page (127.0.0.1:8765, opens in the browser, refreshes every 3 s) with both agents side by side, alerts (denied, asked, or matching the watch list: routing around hooks, secrets, installs, edits to the rules or registry), cases touched, agent branches, both bibles' open next steps and the bible check. `brief`: the same as text, for an agent catching up on the other. It sees only what the hooks match (not Claude Code's reads or searches). |
 
 Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/preflight.py --install` does it).
 
@@ -143,3 +144,20 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   startup, and its edit-tool argument keys are a guess (`TargetFile`/`CodeContent` and similar).
 - **Next step:** Restart Antigravity, ask it to run `git push`, and check the denial names rule 9. If its
   edit tools use other argument keys, add them to `PATH_KEYS`/`CONTENT_KEYS`.
+
+### [2026-12-17] Agent monitor: one live view of both agents (agent-monitor 1.0.0, prod-bible 1.3.0)
+- **Type:** Release + Risk
+- **Author:** User ("a small dashboard … monitor both the prod Claude Code + Antigravity live … an easy way to
+  understand and build context between the 2 for long-horizon work"), built by Claude Code
+- **Summary:** The three hooks now also log every call they see to `logs/agents/events.jsonl`. `python
+  tools/agent_monitor.py` serves a local page with both agents side by side, alerts, cases touched, agent
+  branches, both bibles' open next steps and the bible check; `brief` prints the same as text, and `AGENTS.md`
+  tells both agents to read it before picking up the other's work. Before this, prod-bible 1.2.1 made
+  `agy-hook` state `{"decision": "allow"}` explicitly; Antigravity's hooks.md says that is already the default.
+- **Evidence / Files:** `tools/agent_monitor.py`, `tests/agent_monitor_test.py`, `tools/prod_bible.py`
+  (`monitor_log`), `AGENTS.md`, `configs/prod_cases.json`. Risk, not yet checked live: hooks.md says a hook's
+  `"allow"` means "automatically allow the tool execution", so the agy-hook may be skipping Antigravity's own
+  approval prompts (with `{}` too, since allow is the default).
+- **Next step:** Restart Antigravity; check that its calls show up in the monitor and whether it still asks
+  before running commands. Then promote `agent-monitor` to live. Optional: widen Claude Code's hook matcher to
+  reads and searches if the monitor should show them (costs one Python start per call).

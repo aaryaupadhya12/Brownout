@@ -20,6 +20,14 @@ Two bibles govern this repo. Read the one for your side before changing anything
 - Never force-push and never delete a branch. Local agent branches are the record of what changed, so the
   user can roll back any change.
 
+## Catching up on the other agent (long-horizon work)
+- At the start of a session, and before picking up work the other agent touched, run
+  `python tools/agent_monitor.py brief`. It lists what each agent ran and edited, which production cases they
+  touched, anything a hook denied or flagged, both bibles' open "Next step" lines, and every agent branch.
+- Hand off through the bibles: record decisions and the next step in your bible's Part III, so the brief shows them.
+- The user watches both agents live with `python tools/agent_monitor.py` (a local page). Anything flagged there
+  goes to the user; don't act on it yourself.
+
 ## Enforcement
 Hooks enforce these rules for both agents. Antigravity: `.agents/hooks.json` (git-ignored; write it with
 `python tools/prod_bible.py install-agy-hooks`). Claude Code: `.claude/settings.json`. Git: `.githooks/`
