@@ -155,7 +155,7 @@
       "title": "This bible: registry, checker, dashboard and the hooks that enforce them",
       "why": "So production cases, including small low-level ones, are never lost or silently rewritten.",
       "status": "live",
-      "version": "1.4.0",
+      "version": "1.5.0",
       "entry": ["tools/prod_bible.py::run_check", "tools/prod_bible.py::compare", "tools/prod_bible.py::claude_hook",
                 "tools/prod_bible.py::cmd_dashboard", "PROD_BIBLE.md", ".githooks/post-commit~prod_bible.py",
                 ".githooks/pre-push~prod_bible.py", ".claude/settings.json~prod_bible.py", "tools/cli.py::cmd_bible",
@@ -172,7 +172,8 @@
                     {"version": "1.2.0", "date": "2026-12-17", "note": "Antigravity: AGENTS.md + .agents/hooks.json (install-agy-hooks) run the same checks through agy-hook. git-guard denies every git push and gh pr create (agents never push)."},
                     {"version": "1.2.1", "date": "2026-12-17", "note": "agy-hook states {\"decision\": \"allow\"} instead of {} when no rule is broken, including a broken payload (fail open). Same effect: Antigravity's hooks.md says decision defaults to allow for workspace hooks."},
                     {"version": "1.3.0", "date": "2026-12-17", "note": "The three hooks (claude-hook, git-guard, agy-hook) also append each call to the agent monitor's log through monitor_log, after deciding; a logging failure never changes the decision. Fix: hooks read their stdin payload as UTF-8 (read_payload); on Windows it was decoded as cp1252, garbling non-ASCII text."},
-                    {"version": "1.4.0", "date": "2026-12-17", "note": "Rule 9 amended by the user: Claude Code's branches are aarya/<topic>, and git-guard lets Claude Code (only) push a named aarya/<topic> branch (push_violation): no force, delete, tags, --no-verify or bare push. Antigravity still never pushes; gh pr create/merge still denied."}]
+                    {"version": "1.4.0", "date": "2026-12-17", "note": "Rule 9 amended by the user: Claude Code's branches are aarya/<topic>, and git-guard lets Claude Code (only) push a named aarya/<topic> branch (push_violation): no force, delete, tags, --no-verify or bare push. Antigravity still never pushes; gh pr create/merge still denied."},
+                    {"version": "1.5.0", "date": "2026-12-17", "note": "CICD_BIBLE.md: git-guard denies agents every pull (fetch, run cicd_gate.py incoming, then merge) and any command that sets BROWNOUT_GATE_WAIVER (only the user waives). deny() factored out of git_guard."}]
     },
     {
       "id": "agent-monitor",
@@ -202,6 +203,22 @@
       "run": "python -m unittest tests.trace_space_test; python tools/trace_space.py",
       "docs": "tools/trace_space.py (docstring)",
       "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "Created on the user's request. Reads Harbor runs and harness trajectories from runs/ (read-only), serves 127.0.0.1:8766. All 158 saved runs normalize; page script run end to end against a stub canvas. Experimental until the user has used it in a browser."}]
+    },
+    {
+      "id": "cicd-gate",
+      "title": "CI/CD gate: what must pass before anything is pulled into or pushed out of Brownout",
+      "why": "So no secret leaves the machine, no hook or rule change arrives unreviewed, both agents stay in step, and every push carries a complete PR description.",
+      "status": "experimental",
+      "version": "1.0.0",
+      "entry": ["tools/cicd_gate.py::scan", "tools/cicd_gate.py::sync", "tools/cicd_gate.py::validate_pr",
+                "tools/cicd_gate.py::template", "tools/cicd_gate.py::gate", "tools/cicd_gate.py::cmd_pre_push",
+                "tools/cicd_gate.py::cmd_incoming", "tools/cicd_gate.py::cases_changed", "CICD_BIBLE.md",
+                ".githooks/pre-push~cicd_gate.py", ".claude/skills/brownout-cicd/SKILL.md", "AGENTS.md~CICD_BIBLE.md",
+                "CLAUDE.md~CICD_BIBLE.md"],
+      "tests": ["tests/cicd_gate_test.py"],
+      "run": "python -m unittest tests.cicd_gate_test; python tools/cicd_gate.py check",
+      "docs": "CICD_BIBLE.md",
+      "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "Created on the user's request: incoming (before pull/merge), sync (Antigravity), security scan, PR description template and check, pre-push gate for every pushed branch, user-only logged waiver. Experimental until it has gated a real push."}]
     }
   ]
 }

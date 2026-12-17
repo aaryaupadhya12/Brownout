@@ -152,6 +152,20 @@ class GitGuardTest(unittest.TestCase):
                            branch_of=lambda cwd: branch, agent=agent)
         return out["hookSpecificOutput"]["permissionDecision"] if out else "allow"
 
+    def test_agents_fetch_and_look_instead_of_pulling(self):        # CICD_BIBLE.md rule 1
+        for agent in (None, "claude-code", "antigravity"):
+            for cmd in ["git pull", "git pull origin dev", "git pull --rebase", "git status && git pull"]:
+                self.assertEqual(self.verdict(cmd, branch="aarya/x", agent=agent), "deny", cmd)
+            for cmd in ["git fetch origin", "python tools/cicd_gate.py incoming origin/dev", "git merge origin/dev"]:
+                self.assertEqual(self.verdict(cmd, branch="aarya/x", agent=agent), "allow", cmd)
+        self.assertIn("cicd_gate.py incoming", pb.git_violation(["git", "pull"], ".", lambda c: "aarya/x"))
+
+    def test_only_the_user_waives_the_gate(self):
+        for cmd in ['BROWNOUT_GATE_WAIVER="ship it" git push origin aarya/x', "export BROWNOUT_GATE_WAIVER=x",
+                    '$env:BROWNOUT_GATE_WAIVER = "x"; git push origin aarya/x', "set BROWNOUT_GATE_WAIVER=x"]:
+            self.assertEqual(self.verdict(cmd, agent="claude-code"), "deny", cmd)
+        self.assertEqual(self.verdict("grep -n BROWNOUT_GATE_WAIVER tools/cicd_gate.py", agent="claude-code"), "allow")
+
     def test_claude_pushes_only_its_own_branches(self):
         for cmd in ["git push -u origin aarya/qa-start", "git push --set-upstream origin aarya/x",
                     "git push origin aarya/x:aarya/x", "git push origin HEAD:aarya/x",
@@ -195,7 +209,7 @@ class GitGuardTest(unittest.TestCase):
             self.assertEqual(self.verdict(cmd), "deny", cmd)
 
     def test_on_a_protected_branch(self):
-        for cmd in ["git commit -m wip", "git merge claude/x", "git pull", "git reset --hard HEAD~1"]:
+        for cmd in ["git commit -m wip", "git merge claude/x", "git reset --hard HEAD~1"]:
             self.assertEqual(self.verdict(cmd, branch="dev"), "deny", cmd)
             self.assertEqual(self.verdict(cmd, branch="main"), "deny", cmd)
             self.assertEqual(self.verdict(cmd, branch="claude/work"), "allow", cmd)

@@ -579,6 +579,9 @@ def git_violation(argv, cwd, branch_of=current_branch, agent=None):
     here = lambda: branch_name(branch_of(cwd))
     if sub == "push":
         return push_violation(args, agent)
+    if sub == "pull":                                       # CICD_BIBLE.md rule 1: look before you merge
+        return ("agents do not `git pull`: `git fetch`, run `python tools/cicd_gate.py incoming <ref>`, "
+                "show the user anything it flags, then `git merge <ref>`")
     if sub in ON_CURRENT_BRANCH:
         b = here()
         return f"`git {sub}` on {b}" if b in PROTECTED else None
@@ -611,6 +614,9 @@ def git_guard(payload, branch_of=current_branch, agent=None):
     command = (payload.get("tool_input") or {}).get("command") or ""
     cwd = payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or ROOT
     for segment in SEGMENT.split(command):
+        if WAIVER.search(segment):
+            return deny("only the user can waive the CI/CD gate (CICD_BIBLE.md); agents never set "
+                        "BROWNOUT_GATE_WAIVER", segment)
         argv = words(segment.strip().lstrip("&").strip())
         while argv and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):  # FOO=bar git ...
             argv = argv[1:]
@@ -618,14 +624,22 @@ def git_guard(payload, branch_of=current_branch, agent=None):
             continue
         why = git_violation(argv, cwd, branch_of, agent)
         if why:
-            return {"hookSpecificOutput": {
-                "hookEventName": "PreToolUse", "permissionDecision": "deny",
-                "permissionDecisionReason": (
-                    f"PROD_BIBLE.md rule 9: {why}. dev and main belong to the user. Claude Code commits on "
-                    f"{CLAUDE_BRANCH}<topic> and may push only those; Antigravity commits on antigravity/<topic> and "
-                    "does not push. Only the user opens and merges pull requests (weekly into dev, a stable release "
-                    "every Saturday). Blocked: " + segment.strip()[:200])}}
+            return deny(why, segment)
     return None
+
+
+WAIVER = re.compile(r"(^|[\s;&|:$])BROWNOUT_GATE_WAIVER\s*=")
+
+
+def deny(why, segment):
+    """The PreToolUse output that blocks one command segment, with the rule it broke."""
+    return {"hookSpecificOutput": {
+        "hookEventName": "PreToolUse", "permissionDecision": "deny",
+        "permissionDecisionReason": (
+            f"PROD_BIBLE.md rule 9: {why}. dev and main belong to the user. Claude Code commits on "
+            f"{CLAUDE_BRANCH}<topic> and may push only those; Antigravity commits on antigravity/<topic> and "
+            "does not push. Only the user opens and merges pull requests (weekly into dev, a stable release "
+            "every Saturday). Blocked: " + segment.strip()[:200])}}
 
 
 # ---------------------------------------------------------------- Antigravity (the research-side agent)

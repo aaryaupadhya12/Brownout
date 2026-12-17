@@ -68,6 +68,7 @@
 | `AGENTS.md` + `.agents/hooks.json` → `agy-hook` | The same two hooks for **Antigravity**. `AGENTS.md` (always loaded by Antigravity) states the rules. `.agents/hooks.json` runs `agy-hook` before Antigravity's `run_command` and file-edit tools; it translates Antigravity's hook JSON (`toolCall.args`, `{decision, reason}`) to and from the Claude Code checks. `.agents` is git-ignored, so write the file with `python tools/prod_bible.py install-agy-hooks` once per clone. A partial edit only gets the case lookup, because Antigravity's edit arguments are undocumented; full-file writes and commands are checked in full. |
 | `brownout bible [check|status|dashboard --open]` | The same, from the Brownout CLI. |
 | `python tools/agent_monitor.py [brief]` | The **agent monitor**. The three hooks above also append every call they see to `logs/agents/events.jsonl` (git-ignored; secrets masked; file contents never written). With no argument: a local page (127.0.0.1:8765, opens in the browser, refreshes every 3 s) with both agents side by side, alerts (denied, asked, or matching the watch list: routing around hooks, secrets, installs, edits to the rules or registry), cases touched, agent branches, both bibles' open next steps and the bible check. `brief`: the same as text, for an agent catching up on the other. It sees only what the hooks match (not Claude Code's reads or searches). |
+| `python tools/cicd_gate.py` + `CICD_BIBLE.md` | The **CI/CD gate**: `incoming <ref>` before any pull or merge, `sync` with Antigravity, `security` scan, `pr-template`/`pr` for the required `Docs/prs/<branch>.md`, `check` before a push. `.githooks/pre-push` runs it for every pushed branch, for anyone. git-guard denies agents `git pull` and setting `BROWNOUT_GATE_WAIVER`. |
 | `python tools/trace_space.py [run.json]` | **Trace space**: a slow 3D replay of one saved episode from `runs/` (read-only). Time runs into the screen; lanes Task, Model, Tools, Environment, Verifier; block height = time taken, red = error. A packet walks the episode's path at ¼×–4× and the camera follows; click a block for the full command or output. Reads Harbor runs and harness trajectories. Local only (127.0.0.1:8766). |
 
 Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/preflight.py --install` does it).
@@ -199,3 +200,12 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   it looks and feels in a real browser.
 - **Next step:** The user tries it; then a group view (many rollouts of one task side by side, as in training)
   and FinQA twin runs once Week 1 produces them.
+
+### [2026-12-17] CI/CD gate wired into the bible hooks (cicd-gate 1.0.0, prod-bible 1.5.0)
+- **Type:** Release
+- **Author:** User (asked for a CI/CD bible before any pull or push), built by Claude Code
+- **Summary:** `CICD_BIBLE.md` now governs what comes into and leaves the repo; its own Part III logs gate
+  decisions and waivers. Here: git-guard denies agents `git pull` and setting `BROWNOUT_GATE_WAIVER`, and
+  `.githooks/pre-push` runs `tools/cicd_gate.py` between the prod bible check and preflight.
+- **Evidence / Files:** see `CICD_BIBLE.md` Part III; `tests/cicd_gate_test.py`, `tests/prod_bible_test.py`.
+- **Next step:** As in `CICD_BIBLE.md`.

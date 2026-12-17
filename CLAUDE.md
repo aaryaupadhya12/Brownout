@@ -2,7 +2,8 @@
 
 Before changing production code, read `PROD_BIBLE.md` and run `python tools/prod_bible.py status`. Every
 production case, small ones included, is registered in `configs/prod_cases.json`: extend it, don't rewrite it,
-and never delete one. Research scope is in `RESEARCH_BIBLE.md`. To catch up on what Antigravity (the research
+and never delete one. Research scope is in `RESEARCH_BIBLE.md`. Before any pull, merge or push, follow
+`CICD_BIBLE.md` (the `brownout-cicd` skill walks through it). To catch up on what Antigravity (the research
 agent) did, run `python tools/agent_monitor.py brief`.
 
 ## What this repo is
