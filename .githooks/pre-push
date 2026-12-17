@@ -4,8 +4,10 @@
 #   BROWNOUT_GATE_WAIVER="reason" git push. Never skip hooks (PROD_BIBLE.md rule 7, CICD_BIBLE.md).
 # Python: $PREFLIGHT_PYTHON, else the repo's .venv, else python3/python on PATH.
 root="$(git rev-parse --show-toplevel)"
+main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"   # the main checkout, from a worktree too
 refs="$(cat)"                                   # the pushed refs; each check below reads them
-for py in "$PREFLIGHT_PYTHON" "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python" python3 python; do
+for py in "$PREFLIGHT_PYTHON" "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python" \
+          "$main/.venv/Scripts/python.exe" "$main/.venv/bin/python" python3 python; do
   [ -n "$py" ] || continue
   if "$py" -c "import sys; sys.exit(sys.version_info < (3, 10))" >/dev/null 2>&1; then
     # prod bible first (PROD_BIBLE.md): a lost or silently dropped production case blocks the push

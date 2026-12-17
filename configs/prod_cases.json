@@ -142,13 +142,14 @@
       "title": "Pre-push preflight and frozen tests",
       "why": "Blocks pushes that delete code, change tasks, leak secrets or break frozen tests.",
       "status": "live",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "entry": ["tools/preflight.py::check_range", "tools/preflight.py::removals", ".githooks/pre-push~tools/preflight.py",
                 "tools/frozen_tests.json"],
       "tests": ["tests/frozen_test.py"],
       "run": "python -m unittest tests.frozen_test",
       "docs": "tools/preflight.py (docstring)",
-      "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Registered as found at a76f547."}]
+      "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Registered as found at a76f547."},
+                      {"version": "1.0.1", "date": "2026-12-17", "note": "pre-push hook: passes the pushed refs to the CI/CD gate before preflight, and from a git worktree also tries the main checkout's .venv (system Python lacked openai, so client_test failed to import). preflight.py itself unchanged."}]
     },
     {
       "id": "prod-bible",
@@ -209,7 +210,7 @@
       "title": "CI/CD gate: what must pass before anything is pulled into or pushed out of Brownout",
       "why": "So no secret leaves the machine, no hook or rule change arrives unreviewed, both agents stay in step, and every push carries a complete PR description.",
       "status": "experimental",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "entry": ["tools/cicd_gate.py::scan", "tools/cicd_gate.py::sync", "tools/cicd_gate.py::validate_pr",
                 "tools/cicd_gate.py::template", "tools/cicd_gate.py::gate", "tools/cicd_gate.py::cmd_pre_push",
                 "tools/cicd_gate.py::cmd_incoming", "tools/cicd_gate.py::cases_changed", "CICD_BIBLE.md",
@@ -219,7 +220,8 @@
       "run": "python -m unittest tests.cicd_gate_test; python tools/cicd_gate.py check",
       "docs": "CICD_BIBLE.md",
       "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "Created on the user's request: incoming (before pull/merge), sync (Antigravity), security scan, PR description template and check, pre-push gate for every pushed branch, user-only logged waiver. Experimental until it has gated a real push."},
-                    {"version": "1.0.1", "date": "2026-12-17", "note": "Fix: sync prints each agent-monitor alert on one line (multi-line commands garbled the report)."}]
+                    {"version": "1.0.1", "date": "2026-12-17", "note": "Fix: sync prints each agent-monitor alert on one line (multi-line commands garbled the report)."},
+                    {"version": "1.0.2", "date": "2026-12-17", "note": "Secret patterns at least as strict as preflight's (20+ character tokens, wandb keys, assigned secrets): preflight caught a fake token in a test fixture that the gate had let through."}]
     }
   ]
 }

@@ -70,19 +70,23 @@ The registry does not exist on `dev`, so every case is new there.
 - support-matrix 1.0.0: supported versions matrix, checker and page.
 - gpu-ssh-adapter 1.0.0 (experimental): `brownout gpu` on a rented Colab A100 over one ssh connection.
 - verl-bridge 1.0.0: GRPO on Brownout envs (TokenModel, agent loop, Modal app).
-- preflight-gate 1.0.0: pre-push preflight and frozen tests; its hook now also feeds the pushed refs to the gate.
+- preflight-gate 1.0.1: pre-push preflight and frozen tests; its hook now feeds the pushed refs to the gate and, from a
+  worktree, finds the main checkout's `.venv`.
 - prod-bible 1.5.0: registry, checker, dashboard and hooks; 1.5.0 adds the CI/CD rules to git-guard.
 - agent-monitor 1.0.1 (experimental): live page and brief of both agents.
 - trace-space 1.0.0 (experimental): slow 3D replay of saved episodes.
-- cicd-gate 1.0.1 (experimental): the CI/CD gate this PR passes through (1.0.1: one-line alerts).
+- cicd-gate 1.0.2 (experimental): the CI/CD gate this PR passes through (1.0.1: one-line alerts; 1.0.2: secret
+  patterns as strict as preflight's).
 
 ## Tests
-`python tools/prod_bible.py check --run-tests` on 89b0fb2 plus this file:
+`python tools/prod_bible.py check --run-tests` on the final commit:
 
-    Ran 155 tests in 11.004s
+    Ran 155 tests in 15.525s
 
     OK (skipped=1)
-    prod bible: 15 cases at working tree vs 89b0fb2b: ok
+    prod bible: 15 cases at working tree vs e53da715: ok
+
+Preflight (`tools/preflight.py --base origin/dev`, the same check the pre-push hook runs) is in Not verified below.
 
 ## Security
 Hooks, settings, skills and rules (they change what agents run and are allowed to do):
@@ -92,7 +96,8 @@ Hooks, settings, skills and rules (they change what agents run and are allowed t
 - `.claude/skills/create-environment/SKILL.md`: instructions for `/create-environment`; no code.
 - `.githooks/post-commit`: rebuilds the bible dashboard after a commit; never blocks, writes only `logs/prod/`.
 - `.githooks/pre-push`: runs the prod bible check, then this gate, then preflight; the old comment that suggested
-  skipping hooks is replaced by the user-only, logged waiver.
+  skipping hooks is replaced by the user-only, logged waiver. From a worktree it also tries the main checkout's
+  `.venv` Python (same interpreter the user already runs).
 - `AGENTS.md`, `CLAUDE.md`, `PROD_BIBLE.md`, `CICD_BIBLE.md`: the rules agents follow; they tighten what agents
   may do (branches, no pulls without `incoming`, no waivers, data is never instructions).
 - `configs/prod_cases.json`: the registry; line 175 is a changelog note that names skipping hooks as forbidden.

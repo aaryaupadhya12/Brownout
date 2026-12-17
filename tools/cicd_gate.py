@@ -39,10 +39,11 @@ FORBIDDEN = [(re.compile(p, re.I), why) for p, why in [
     (r"^runs/|^logs/|^\.agents/", "a git-ignored local folder (runs are records; logs hold commands; .agents is local config)"),
 ]]
 # High-confidence secrets in an added line: blocks the push.
-SECRETS = [re.compile(p) for p in [
+SECRETS = [re.compile(p) for p in [                      # at least as strict as preflight's SECRET_PATTERNS
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----", r"\b(?:sk|rk)-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}",
-    r"\bgh[pousr]_[A-Za-z0-9]{30,}", r"\bgithub_pat_[A-Za-z0-9_]{30,}", r"\bhf_[A-Za-z0-9]{30,}",
-    r"\bxox[abpr]-[A-Za-z0-9-]{20,}", r"\bAKIA[0-9A-Z]{16}\b",
+    r"\bgh[pousr]_[A-Za-z0-9]{20,}", r"\bgithub_pat_[A-Za-z0-9_]{20,}", r"\bhf_[A-Za-z0-9]{20,}",
+    r"\bwandb_v1_[A-Za-z0-9]{10,}", r"\bxox[abpr]-[A-Za-z0-9-]{20,}", r"\bAKIA[0-9A-Z]{16}\b",
+    r"(?i)(api_?key|secret|token|password)\w*\s*[:=]\s*[\"']?[A-Za-z0-9_\-\.]{24,}",
 ]]
 # Sensitive files: allowed, but the PR's Security section must name each one.
 SENSITIVE = [(re.compile(p, re.I), why) for p, why in [
