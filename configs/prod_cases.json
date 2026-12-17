@@ -155,7 +155,7 @@
       "title": "This bible: registry, checker, dashboard and the hooks that enforce them",
       "why": "So production cases, including small low-level ones, are never lost or silently rewritten.",
       "status": "live",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "entry": ["tools/prod_bible.py::run_check", "tools/prod_bible.py::compare", "tools/prod_bible.py::claude_hook",
                 "tools/prod_bible.py::cmd_dashboard", "PROD_BIBLE.md", ".githooks/post-commit~prod_bible.py",
                 ".githooks/pre-push~prod_bible.py", ".claude/settings.json~prod_bible.py", "tools/cli.py::cmd_bible",
@@ -168,7 +168,8 @@
       "docs": "PROD_BIBLE.md",
       "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Created on the user's request."},
                     {"version": "1.1.0", "date": "2026-12-16", "note": "Rule 9: git-guard hook denies Claude any git command that commits to, pushes to, merges into or deletes dev/main, force-pushes, or deletes a branch; gh pr merge too."},
-                    {"version": "1.2.0", "date": "2026-12-17", "note": "Antigravity: AGENTS.md + .agents/hooks.json (install-agy-hooks) run the same checks through agy-hook. git-guard denies every git push and gh pr create (agents never push)."}]
+                    {"version": "1.2.0", "date": "2026-12-17", "note": "Antigravity: AGENTS.md + .agents/hooks.json (install-agy-hooks) run the same checks through agy-hook. git-guard denies every git push and gh pr create (agents never push)."},
+                    {"version": "1.2.1", "date": "2026-12-17", "note": "agy-hook states {\"decision\": \"allow\"} instead of {} when no rule is broken, including a broken payload (fail open). Same effect: Antigravity's hooks.md says decision defaults to allow for workspace hooks."}]
     }
   ]
 }

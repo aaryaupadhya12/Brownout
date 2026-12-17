@@ -182,6 +182,9 @@ class GitGuardTest(unittest.TestCase):
         self.assertEqual(self.verdict("git push origin main", tool="PowerShell"), "deny")
 
 
+ALLOW = {"decision": "allow"}
+
+
 class AntigravityHookTest(unittest.TestCase):
     """Antigravity's hook JSON (toolCall.args, camelCase) goes through the same checks."""
 
@@ -205,22 +208,30 @@ class AntigravityHookTest(unittest.TestCase):
         self.assertEqual(self.agy("run_command", {"CommandLine": "git push origin main"})["decision"], "deny")
         self.assertIn("rule 9", self.agy("run_command", {"CommandLine": "git push"})["reason"])
         self.assertEqual(self.agy("run_command", {"CommandLine": "git commit -m x"}, branch="main")["decision"], "deny")
-        self.assertEqual(self.agy("run_command", {"CommandLine": "git status"}), {})
-        self.assertEqual(self.agy("run_command", {"CommandLine": "python -m unittest"}), {})
+        self.assertEqual(self.agy("run_command", {"CommandLine": "git status"}), ALLOW)
+        self.assertEqual(self.agy("run_command", {"CommandLine": "python -m unittest"}), ALLOW)
 
     def test_full_write_that_drops_an_entry_point_asks(self):
         path = os.path.join(self.d, "pkg", "core.py")
         out = self.agy("write_to_file", {"TargetFile": path, "CodeContent": "def other():\n    pass\n"})
         self.assertEqual(out["decision"], "ask")
         self.assertIn("core: pkg/core.py::keep", out["reason"])
-        self.assertEqual(self.agy("write_to_file", {"TargetFile": path, "CodeContent": "def keep():\n    return 2\n"}), {})
+        self.assertEqual(self.agy("write_to_file", {"TargetFile": path, "CodeContent": "def keep():\n    return 2\n"}), ALLOW)
 
     def test_partial_edit_and_unrelated_files_pass(self):
         self.assertEqual(self.agy("edit_file", {"TargetFile": os.path.join(self.d, "pkg", "core.py"),
-                                                "Instruction": "rename keep"}), {})
+                                                "Instruction": "rename keep"}), ALLOW)
         self.assertEqual(self.agy("write_to_file", {"TargetFile": os.path.join(self.d, "notes.md"),
-                                                    "CodeContent": "x"}), {})
-        self.assertEqual(pb.agy_hook({"something": "else"}, self.repo), {})
+                                                    "CodeContent": "x"}), ALLOW)
+        self.assertEqual(pb.agy_hook({"something": "else"}, self.repo), ALLOW)
+
+    def test_broken_payload_still_states_a_decision(self):
+        old, pb.sys.stdin = pb.sys.stdin, io.StringIO("not json")
+        self.addCleanup(setattr, pb.sys, "stdin", old)
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(pb.cmd_agy_hook(None, self.repo), 0)
+        self.assertEqual(json.loads(buf.getvalue()), ALLOW)
 
     def test_install_keeps_other_hooks(self):
         os.makedirs(os.path.join(self.d, ".agents"))

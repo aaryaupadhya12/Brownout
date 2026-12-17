@@ -600,17 +600,18 @@ def from_antigravity(payload):
 
 
 def to_antigravity(out):
-    """A Claude Code hook result as Antigravity's PreToolUse output: {} (no opinion) or {decision, reason}."""
+    """A Claude Code hook result as Antigravity's PreToolUse output: {decision, reason}, or {decision: allow}
+    when no rule is broken (stated explicitly; Antigravity's default for a workspace hook is the same)."""
     spec = (out or {}).get("hookSpecificOutput") or {}
     if spec.get("permissionDecision") in ("deny", "ask"):
         return {"decision": spec["permissionDecision"], "reason": spec.get("permissionDecisionReason", "")}
-    return {}
+    return {"decision": "allow"}
 
 
 def agy_hook(payload, repo, branch_of=current_branch):
     p = from_antigravity(payload)
     if p is None:
-        return {}
+        return {"decision": "allow"}
     if p["tool_name"] == "Bash":
         return to_antigravity(git_guard(p, branch_of))
     return to_antigravity(claude_hook(p, repo))
@@ -652,8 +653,8 @@ def cmd_agy_hook(a, repo):
     try:
         out = agy_hook(json.load(sys.stdin), repo)
     except Exception:                                    # fail open, like the Claude Code hooks
-        out = {}
-    print(json.dumps(out))                               # Antigravity expects JSON on stdout, {} = no opinion
+        out = {"decision": "allow"}
+    print(json.dumps(out))                               # Antigravity expects JSON on stdout with a decision
     return 0
 
 
