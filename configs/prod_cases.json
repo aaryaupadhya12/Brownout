@@ -209,7 +209,7 @@
       "title": "CI/CD gate: what must pass before anything is pulled into or pushed out of Brownout",
       "why": "So no secret leaves the machine, no hook or rule change arrives unreviewed, both agents stay in step, and every push carries a complete PR description.",
       "status": "experimental",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "entry": ["tools/cicd_gate.py::scan", "tools/cicd_gate.py::sync", "tools/cicd_gate.py::validate_pr",
                 "tools/cicd_gate.py::template", "tools/cicd_gate.py::gate", "tools/cicd_gate.py::cmd_pre_push",
                 "tools/cicd_gate.py::cmd_incoming", "tools/cicd_gate.py::cases_changed", "CICD_BIBLE.md",
@@ -218,7 +218,8 @@
       "tests": ["tests/cicd_gate_test.py"],
       "run": "python -m unittest tests.cicd_gate_test; python tools/cicd_gate.py check",
       "docs": "CICD_BIBLE.md",
-      "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "Created on the user's request: incoming (before pull/merge), sync (Antigravity), security scan, PR description template and check, pre-push gate for every pushed branch, user-only logged waiver. Experimental until it has gated a real push."}]
+      "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "Created on the user's request: incoming (before pull/merge), sync (Antigravity), security scan, PR description template and check, pre-push gate for every pushed branch, user-only logged waiver. Experimental until it has gated a real push."},
+                    {"version": "1.0.1", "date": "2026-12-17", "note": "Fix: sync prints each agent-monitor alert on one line (multi-line commands garbled the report)."}]
     }
   ]
 }

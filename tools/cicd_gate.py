@@ -186,7 +186,8 @@ def sync(root, base, head):
         for e in agent_monitor.read_events(main_root(root)):
             level, notes = agent_monitor.assess(e)
             if level and datetime.fromisoformat(e["ts"]).timestamp() > week:
-                out["alerts"].append(f"{e['ts'][:16]} {e['agent']} [{level}] {e['target'][:80]}: {'; '.join(notes)[:120]}")
+                flat = lambda x, n: " ".join(str(x).split())[:n]          # noqa: E731  (commands span lines)
+                out["alerts"].append(f"{e['ts'][:16]} {e['agent']} [{level}] {flat(e['target'], 80)}: {flat('; '.join(notes), 120)}")
     except Exception:
         pass
     return out

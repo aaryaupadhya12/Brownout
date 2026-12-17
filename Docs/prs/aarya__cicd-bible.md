@@ -74,7 +74,7 @@ The registry does not exist on `dev`, so every case is new there.
 - prod-bible 1.5.0: registry, checker, dashboard and hooks; 1.5.0 adds the CI/CD rules to git-guard.
 - agent-monitor 1.0.1 (experimental): live page and brief of both agents.
 - trace-space 1.0.0 (experimental): slow 3D replay of saved episodes.
-- cicd-gate 1.0.0 (experimental): the CI/CD gate this PR passes through.
+- cicd-gate 1.0.1 (experimental): the CI/CD gate this PR passes through (1.0.1: one-line alerts).
 
 ## Tests
 `python tools/prod_bible.py check --run-tests` on 89b0fb2 plus this file:
