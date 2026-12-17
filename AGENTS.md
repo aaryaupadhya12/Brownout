@@ -15,8 +15,9 @@ Two bibles govern this repo. Read the one for your side before changing anything
 ## Branches (PROD_BIBLE.md, rule 9)
 - `dev`, `main` and origin belong to the user. Never commit, merge, pull, rebase or reset on `dev` or `main`,
   and never check them out.
-- Work on your own local branch: `antigravity/<topic>` for Antigravity, `claude/<topic>` for Claude Code.
-- Agents do not push, open pull requests or merge. The user does all three.
+- Work on your own branch: `antigravity/<topic>` for Antigravity, `aarya/<topic>` for Claude Code.
+- Claude Code may push its own `aarya/<topic>` branches by name; Antigravity does not push. No agent opens or
+  merges pull requests: the user merges into `dev` weekly and releases a stable version every Saturday morning.
 - Never force-push and never delete a branch. Local agent branches are the record of what changed, so the
   user can roll back any change.
 

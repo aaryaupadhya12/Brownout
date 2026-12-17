@@ -34,19 +34,23 @@
    changelog as the episode loop. Small things are the ones that get lost.
 9. **Claude works only on its own branches; `dev` and `main` belong to the user.** So every change can be
    rolled back as one unit:
-   - Claude starts each piece of work on a new branch named `claude/<topic>`, cut from the base the user
+   - Claude starts each piece of work on a new branch named `aarya/<topic>` (was `claude/<topic>` until
+     2026-12-17, Part III), cut from the base the user
      names (from `origin/dev` if none is named). One branch, one piece of work.
    - Claude never commits to, merges into, rebases, resets or pushes `dev` or `main`, and never checks them
      out to change them. Reading them (diff, log, fetch) is fine.
-   - Claude commits only to local `claude/*` branches and does not push to origin or open pull requests;
-     the user decides what gets pushed, opens pull requests and merges them. (Changed 2026-12-17, Part III.)
+   - Claude commits only to its own `aarya/*` branches and may push those to origin, by name
+     (`git push -u origin aarya/<topic>`): no force, no deletes, no tags, never `dev` or `main`. Claude does not
+     open or merge pull requests. The user merges into `dev` every week and versions out a stable release every
+     Saturday morning with new datasets and results. (Changed twice 2026-12-17, Part III.)
    - The same holds for every agent in the repo. Antigravity, the research-side agent, works on local
-     `antigravity/<topic>` branches under the same rules. `AGENTS.md` tells it so, and its hooks enforce it.
+     `antigravity/<topic>` branches under the same rules, except that it never pushes. `AGENTS.md` tells it so,
+     and its hooks enforce it.
      (Added 2026-12-17, Part III.)
    - Claude never force-pushes, never rewrites a branch it has handed over, and never deletes a branch. The
-     local `claude/*` branches are the record of what changed.
+     `aarya/*` branches (and the older `claude/*` ones) are the record of what changed.
    - To roll back: the user reverts the merge commit (`git revert -m 1 <merge-sha>`) or doesn't merge.
-     Nothing on a `claude/*` branch reaches `dev`, `main` or origin without the user.
+     Nothing on an `aarya/*` branch reaches `dev` or `main` without the user.
 
 ---
 
@@ -60,7 +64,7 @@
 | `.githooks/post-commit` | After **every commit**: checks the new commit against its parent and rebuilds the dashboard. Never blocks. |
 | `.githooks/pre-push` | Before **every push**: `check --pushed` (HEAD vs where it forks from origin) runs first; a failure blocks the push. Then the existing preflight runs as before. |
 | `.claude/settings.json` | Claude Code `PreToolUse` hook on Edit/Write/MultiEdit/NotebookEdit: when the file belongs to a case, Claude is told which case and its rules; when the edit would remove a registered entry point, the user is asked first. |
-| `.claude/settings.json` → `git-guard` | Claude Code `PreToolUse` hook on Bash/PowerShell (rule 9): **denies** any command Claude runs that commits, merges, pulls, rebases or resets while on `dev`/`main`, pushes to them, checks them out, force-pushes, pushes `--all`/`--mirror`, deletes a branch, or runs `gh pr merge`. It does not affect commands the user runs. Since 2026-12-17 it also denies every `git push` and `gh pr create`. |
+| `.claude/settings.json` → `git-guard` | Claude Code `PreToolUse` hook on Bash/PowerShell (rule 9): **denies** any command Claude runs that commits, merges, pulls, rebases or resets while on `dev`/`main`, pushes to them, checks them out, force-pushes, pushes `--all`/`--mirror`, deletes a branch, or runs `gh pr merge`. It does not affect commands the user runs. It denies `gh pr create` and every `git push` except Claude Code pushing a named `aarya/<topic>` branch (no force, delete, tags, `--no-verify` or bare `git push`); Antigravity's hook never allows a push. |
 | `AGENTS.md` + `.agents/hooks.json` → `agy-hook` | The same two hooks for **Antigravity**. `AGENTS.md` (always loaded by Antigravity) states the rules. `.agents/hooks.json` runs `agy-hook` before Antigravity's `run_command` and file-edit tools; it translates Antigravity's hook JSON (`toolCall.args`, `{decision, reason}`) to and from the Claude Code checks. `.agents` is git-ignored, so write the file with `python tools/prod_bible.py install-agy-hooks` once per clone. A partial edit only gets the case lookup, because Antigravity's edit arguments are undocumented; full-file writes and commands are checked in full. |
 | `brownout bible [check|status|dashboard --open]` | The same, from the Brownout CLI. |
 | `python tools/agent_monitor.py [brief]` | The **agent monitor**. The three hooks above also append every call they see to `logs/agents/events.jsonl` (git-ignored; secrets masked; file contents never written). With no argument: a local page (127.0.0.1:8765, opens in the browser, refreshes every 3 s) with both agents side by side, alerts (denied, asked, or matching the watch list: routing around hooks, secrets, installs, edits to the rules or registry), cases touched, agent branches, both bibles' open next steps and the bible check. `brief`: the same as text, for an agent catching up on the other. It sees only what the hooks match (not Claude Code's reads or searches). |
@@ -161,3 +165,22 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
 - **Next step:** Restart Antigravity; check that its calls show up in the monitor and whether it still asks
   before running commands. Then promote `agent-monitor` to live. Optional: widen Claude Code's hook matcher to
   reads and searches if the monitor should show them (costs one Python start per call).
+
+### [2026-12-17] Rule 9 amended again: `aarya/*` branches, Claude pushes them, weekly merge and Saturday release (prod-bible 1.4.0)
+- **Type:** Decision + Release + Risk
+- **Author:** User ("use aarya as the branch name not claude"; "you can push a branch, not allowed to merge to
+  main or dev, that I'll take care of every week, so that every week there is a stable, and then version out
+  every Saturday morning with new datasets and results"), built by Claude Code
+- **Summary:** Claude Code's branches are now `aarya/<topic>`. The three `claude/*` branches were copied to
+  `aarya/*` at the same commits; the old names stay (no branch is deleted). Claude Code may push its own
+  `aarya/*` branches by name; git-guard allows exactly that (`push_violation`) and still denies force, deletes,
+  tags, `--no-verify`, a bare `git push` and any push to `dev`/`main`. Antigravity still never pushes. Only the
+  user opens and merges pull requests: weekly into `dev`, a stable release every Saturday morning.
+- **Evidence / Files:** `tools/prod_bible.py` (`push_violation`, `CLAUDE_BRANCH`, `agent` passed into `git_guard`),
+  `tests/prod_bible_test.py` (`test_claude_pushes_only_its_own_branches`), `AGENTS.md`, rule 9 above,
+  `tools/agent_monitor.py` (lists `aarya/*`). Built in a separate worktree, `C:\Users\aarya\Brownout-aarya`,
+  because Antigravity had the shared folder checked out on `antigravity/research-explorer`. Risk: the hooks run
+  `tools/prod_bible.py` from whatever branch the shared folder has checked out, so this rule is live only where
+  that branch contains it, and a branch without the bible (e.g. an old `main`) would run no guard at all.
+- **Next step:** Fix `CLOUDOPSBENCH_ROOT` in `.env` so the pre-push preflight can pass, then Claude pushes
+  `aarya/*` branches when asked. Give Antigravity its own worktree so the shared folder stops moving.

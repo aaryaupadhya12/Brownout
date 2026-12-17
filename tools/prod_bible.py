@@ -529,8 +529,34 @@ def current_branch(cwd):
         return ""
 
 
-def git_violation(argv, cwd, branch_of=current_branch):
-    """Why a git/gh command breaks rule 9, or None. argv starts at the program name."""
+CLAUDE_BRANCH = "aarya/"                                  # rule 9: Claude Code's branches, the only ones it may push
+PUSH_OPTIONS_DENIED = ("--all", "--mirror", "--tags", "--follow-tags", "--delete", "-d", "--prune", "--no-verify",
+                       "-o", "--push-option", "--repo", "--receive-pack", "--exec")
+
+
+def push_violation(args, agent):
+    """Why this `git push` breaks rule 9, or None. Claude Code may push a named aarya/<topic> branch, nothing else:
+    no force, no deletes, no tags, no bare `git push` (its upstream could be dev). Other agents never push."""
+    if agent != "claude-code":
+        return "only Claude Code pushes, and only its own aarya/<topic> branches; the user pushes everything else"
+    for a in args:
+        if a.startswith("-") and (a.split("=")[0] in PUSH_OPTIONS_DENIED or a.startswith("--force") or
+                                  (not a.startswith("--") and "f" in a[1:])):
+            return f"`git push {a}` is not allowed (no force, delete, tags, --all/--mirror or skipping hooks)"
+    pos = [a for a in args if not a.startswith("-")]
+    if len(pos) < 2:
+        return f"name the branch: `git push -u origin {CLAUDE_BRANCH}<topic>`"
+    for spec in pos[1:]:
+        src, _, dst = spec.partition(":")
+        dst = branch_name(dst or src)
+        if spec.startswith("+") or not src or not dst.startswith(CLAUDE_BRANCH) or dst in PROTECTED:
+            return f"pushes {spec}: Claude Code pushes only to its own {CLAUDE_BRANCH}<topic> branches"
+    return None
+
+
+def git_violation(argv, cwd, branch_of=current_branch, agent=None):
+    """Why a git/gh command breaks rule 9, or None. argv starts at the program name. agent is 'claude-code' only
+    for Claude Code's own hook; anything else gets the stricter rules."""
     prog = os.path.basename(argv[0]).lower().removesuffix(".exe")
     if prog == "gh":
         if argv[1:2] == ["pr"] and argv[2:3] and argv[2] in ("create", "merge"):
@@ -552,7 +578,7 @@ def git_violation(argv, cwd, branch_of=current_branch):
     flags = [a for a in args if a.startswith("-")]
     here = lambda: branch_name(branch_of(cwd))
     if sub == "push":
-        return "agents do not push to origin; the user pushes"
+        return push_violation(args, agent)
     if sub in ON_CURRENT_BRANCH:
         b = here()
         return f"`git {sub}` on {b}" if b in PROTECTED else None
@@ -580,7 +606,7 @@ def git_violation(argv, cwd, branch_of=current_branch):
     return None
 
 
-def git_guard(payload, branch_of=current_branch):
+def git_guard(payload, branch_of=current_branch, agent=None):
     """Hook output denying a Bash/PowerShell command that would change dev or main (rule 9), or None."""
     command = (payload.get("tool_input") or {}).get("command") or ""
     cwd = payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or ROOT
@@ -590,14 +616,15 @@ def git_guard(payload, branch_of=current_branch):
             argv = argv[1:]
         if not argv:
             continue
-        why = git_violation(argv, cwd, branch_of)
+        why = git_violation(argv, cwd, branch_of, agent)
         if why:
             return {"hookSpecificOutput": {
                 "hookEventName": "PreToolUse", "permissionDecision": "deny",
                 "permissionDecisionReason": (
-                    f"PROD_BIBLE.md rule 9: {why}. dev, main and origin belong to the user. Agents commit on their "
-                    "own local branch (claude/<topic> or antigravity/<topic>); the user pushes, opens pull requests "
-                    "and merges. Blocked: " + segment.strip()[:200])}}
+                    f"PROD_BIBLE.md rule 9: {why}. dev and main belong to the user. Claude Code commits on "
+                    f"{CLAUDE_BRANCH}<topic> and may push only those; Antigravity commits on antigravity/<topic> and "
+                    "does not push. Only the user opens and merges pull requests (weekly into dev, a stable release "
+                    "every Saturday). Blocked: " + segment.strip()[:200])}}
     return None
 
 
@@ -644,7 +671,7 @@ def agy_hook(payload, repo, branch_of=current_branch):
     if p is None:
         return {"decision": "allow"}
     if p["tool_name"] == "Bash":
-        return to_antigravity(git_guard(p, branch_of))
+        return to_antigravity(git_guard(p, branch_of, agent="antigravity"))
     return to_antigravity(claude_hook(p, repo))
 
 
@@ -695,7 +722,7 @@ def cmd_agy_hook(a, repo):
 def cmd_git_guard(a, repo):
     try:
         payload = read_payload()
-        out = git_guard(payload)
+        out = git_guard(payload, agent="claude-code")
     except Exception:                                    # fail open on a broken payload; the rule still binds Claude
         return 0
     monitor_log(repo, "claude-code", payload, *claude_decision(out))

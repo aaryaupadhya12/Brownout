@@ -147,10 +147,42 @@ class ProdBibleTest(unittest.TestCase):
 class GitGuardTest(unittest.TestCase):
     """Rule 9: Claude never changes dev or main. The current branch is faked, so no repo is needed."""
 
-    def verdict(self, command, branch="claude/work", tool="Bash"):
+    def verdict(self, command, branch="claude/work", tool="Bash", agent=None):
         out = pb.git_guard({"tool_name": tool, "tool_input": {"command": command}, "cwd": "."},
-                           branch_of=lambda cwd: branch)
+                           branch_of=lambda cwd: branch, agent=agent)
         return out["hookSpecificOutput"]["permissionDecision"] if out else "allow"
+
+    def test_claude_pushes_only_its_own_branches(self):
+        for cmd in ["git push -u origin aarya/qa-start", "git push --set-upstream origin aarya/x",
+                    "git push origin aarya/x:aarya/x", "git push origin HEAD:aarya/x",
+                    "git push origin refs/heads/aarya/x", "git push --dry-run origin aarya/x"]:
+            self.assertEqual(self.verdict(cmd, agent="claude-code"), "allow", cmd)
+        for cmd in ["git push", "git push origin", "git push origin HEAD", "git push origin claude/x",
+                    "git push origin aarya/x:dev", "git push origin aarya/x:refs/heads/main", "git push origin main",
+                    "git push origin aarya/x main", "git push -f origin aarya/x", "git push -uf origin aarya/x",
+                    "git push --force-with-lease origin aarya/x", "git push origin +aarya/x",
+                    "git push origin :aarya/x", "git push --delete origin aarya/x", "git push --all origin",
+                    "git push --tags origin", "git push origin v1.0", "git push --no-verify origin aarya/x",
+                    "git push -o ci.skip origin aarya/x", "gh pr create --base dev --fill", "gh pr merge 3"]:
+            self.assertEqual(self.verdict(cmd, agent="claude-code"), "deny", cmd)
+        for agent in (None, "antigravity"):                 # everyone else still never pushes
+            self.assertEqual(self.verdict("git push -u origin aarya/x", agent=agent), "deny", agent)
+
+    def test_the_claude_hook_command_lets_claude_push(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        def run(command):
+            old, pb.sys.stdin = pb.sys.stdin, io.StringIO(json.dumps({"tool_name": "Bash", "cwd": ".",
+                                                                     "tool_input": {"command": command}}))
+            try:
+                buf = io.StringIO()
+                with redirect_stdout(buf):
+                    pb.cmd_git_guard(None, type("R", (), {"root": d})())
+                return buf.getvalue()
+            finally:
+                pb.sys.stdin = old
+        self.assertEqual(run("git push -u origin aarya/x"), "")
+        self.assertIn('"deny"', run("git push origin dev"))
 
     def test_denied(self):
         for cmd in ["git push origin main", "git push origin dev", "git push origin HEAD:main",

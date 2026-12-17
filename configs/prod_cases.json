@@ -155,7 +155,7 @@
       "title": "This bible: registry, checker, dashboard and the hooks that enforce them",
       "why": "So production cases, including small low-level ones, are never lost or silently rewritten.",
       "status": "live",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "entry": ["tools/prod_bible.py::run_check", "tools/prod_bible.py::compare", "tools/prod_bible.py::claude_hook",
                 "tools/prod_bible.py::cmd_dashboard", "PROD_BIBLE.md", ".githooks/post-commit~prod_bible.py",
                 ".githooks/pre-push~prod_bible.py", ".claude/settings.json~prod_bible.py", "tools/cli.py::cmd_bible",
@@ -171,21 +171,23 @@
                     {"version": "1.1.0", "date": "2026-12-16", "note": "Rule 9: git-guard hook denies Claude any git command that commits to, pushes to, merges into or deletes dev/main, force-pushes, or deletes a branch; gh pr merge too."},
                     {"version": "1.2.0", "date": "2026-12-17", "note": "Antigravity: AGENTS.md + .agents/hooks.json (install-agy-hooks) run the same checks through agy-hook. git-guard denies every git push and gh pr create (agents never push)."},
                     {"version": "1.2.1", "date": "2026-12-17", "note": "agy-hook states {\"decision\": \"allow\"} instead of {} when no rule is broken, including a broken payload (fail open). Same effect: Antigravity's hooks.md says decision defaults to allow for workspace hooks."},
-                    {"version": "1.3.0", "date": "2026-12-17", "note": "The three hooks (claude-hook, git-guard, agy-hook) also append each call to the agent monitor's log through monitor_log, after deciding; a logging failure never changes the decision. Fix: hooks read their stdin payload as UTF-8 (read_payload); on Windows it was decoded as cp1252, garbling non-ASCII text."}]
+                    {"version": "1.3.0", "date": "2026-12-17", "note": "The three hooks (claude-hook, git-guard, agy-hook) also append each call to the agent monitor's log through monitor_log, after deciding; a logging failure never changes the decision. Fix: hooks read their stdin payload as UTF-8 (read_payload); on Windows it was decoded as cp1252, garbling non-ASCII text."},
+                    {"version": "1.4.0", "date": "2026-12-17", "note": "Rule 9 amended by the user: Claude Code's branches are aarya/<topic>, and git-guard lets Claude Code (only) push a named aarya/<topic> branch (push_violation): no force, delete, tags, --no-verify or bare push. Antigravity still never pushes; gh pr create/merge still denied."}]
     },
     {
       "id": "agent-monitor",
       "title": "Agent monitor: a live page and a text brief of what Claude Code and Antigravity are doing",
       "why": "So the user sees both agents at a glance (actions, denials, flagged commands, cases touched, branches, open next steps), and each agent can catch up on the other's work in long-horizon tasks.",
       "status": "experimental",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "entry": ["tools/agent_monitor.py::record", "tools/agent_monitor.py::redact", "tools/agent_monitor.py::assess",
                 "tools/agent_monitor.py::state", "tools/agent_monitor.py::brief", "tools/agent_monitor.py::make_handler",
                 "tools/agent_monitor.py::serve", "AGENTS.md~agent_monitor.py brief"],
       "tests": ["tests/agent_monitor_test.py"],
       "run": "python -m unittest tests.agent_monitor_test; python tools/agent_monitor.py brief",
       "docs": "tools/agent_monitor.py (docstring)",
-      "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "Created on the user's request. Events come from the prod-bible hooks into logs/agents/events.jsonl (git-ignored, secrets masked). Page on 127.0.0.1:8765 refreshes every 3 s. Experimental until seen with both agents live, Antigravity included."}]
+      "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "Created on the user's request. Events come from the prod-bible hooks into logs/agents/events.jsonl (git-ignored, secrets masked). Page on 127.0.0.1:8765 refreshes every 3 s. Experimental until seen with both agents live, Antigravity included."},
+                    {"version": "1.0.1", "date": "2026-12-17", "note": "Branches panel and brief list aarya/* (Claude Code's branches since rule 9 was amended) as well as claude/* and antigravity/*."}]
     }
   ]
 }

@@ -191,10 +191,11 @@ def git(root, *args):
 
 
 def branches(root, n=8):
-    """Agent branches (claude/*, antigravity/*), newest first, with their last 3 commits and commits ahead of dev."""
+    """Agent branches (aarya/* and older claude/* for Claude Code, antigravity/*), newest first, with their last
+    3 commits and commits ahead of dev."""
     base = "dev" if git(root, "rev-parse", "--verify", "--quiet", "dev") else "main"
     refs = git(root, "for-each-ref", "--sort=-committerdate", "--format=%(refname:short)%09%(committerdate:relative)",
-               "refs/heads/claude", "refs/heads/antigravity")
+               "refs/heads/aarya", "refs/heads/claude", "refs/heads/antigravity")
     out = []
     for line in refs.splitlines()[:n]:
         name, when = (line.split("\t") + [""])[:2]
@@ -381,7 +382,7 @@ function render(s){$("agents").replaceChildren(...Object.entries(s.agents).map((
  fill("next",cx.next_steps.map(n=>{const d=el("div","item");d.append(el("div",null,n.title));
   d.append(el("div","mute",n.bible+(n.author?" · "+n.author:"")));if(n.next)d.append(el("div",null,"Next: "+n.next));return d}),"No bible entries found.");
  fill("branches",cx.branches.map(b=>{const d=el("div","item");const t=el("div");t.append(el("span","chip",b.agent),el("code",null,b.name));d.append(t);
-  d.append(el("div","mute",b.ahead+" ahead of "+b.base+" · "+b.when));for(const c of b.commits)d.append(el("div","mono",c.sha+" "+c.subject));return d}),"No claude/* or antigravity/* branches.")}
+  d.append(el("div","mute",b.ahead+" ahead of "+b.base+" · "+b.when));for(const c of b.commits)d.append(el("div","mono",c.sha+" "+c.subject));return d}),"No aarya/*, claude/* or antigravity/* branches.")}
 async function tick(){try{const r=await fetch("/state",{cache:"no-store"});render(await r.json());
  $("live").className="pill on";$("livetext").textContent="live · "+new Date().toLocaleTimeString()}
  catch(e){$("live").className="pill off";$("livetext").textContent="disconnected"}}
