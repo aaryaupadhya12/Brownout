@@ -188,6 +188,20 @@
       "docs": "tools/agent_monitor.py (docstring)",
       "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "Created on the user's request. Events come from the prod-bible hooks into logs/agents/events.jsonl (git-ignored, secrets masked). Page on 127.0.0.1:8765 refreshes every 3 s. Experimental until seen with both agents live, Antigravity included."},
                     {"version": "1.0.1", "date": "2026-12-17", "note": "Branches panel and brief list aarya/* (Claude Code's branches since rule 9 was amended) as well as claude/* and antigravity/*."}]
+    },
+    {
+      "id": "trace-space",
+      "title": "Trace space: a slow 3D replay of a saved episode, lane by lane (Task, Model, Tools, Environment, Verifier)",
+      "why": "So the user can watch how an episode actually ran, step by step and at their own pace, instead of reading a tree of JSON.",
+      "status": "experimental",
+      "version": "1.0.0",
+      "entry": ["tools/trace_space.py::normalize", "tools/trace_space.py::from_harbor", "tools/trace_space.py::from_harness",
+                "tools/trace_space.py::safe_path", "tools/trace_space.py::list_runs", "tools/trace_space.py::make_handler",
+                "tools/trace_space.py::runs_root"],
+      "tests": ["tests/trace_space_test.py"],
+      "run": "python -m unittest tests.trace_space_test; python tools/trace_space.py",
+      "docs": "tools/trace_space.py (docstring)",
+      "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "Created on the user's request. Reads Harbor runs and harness trajectories from runs/ (read-only), serves 127.0.0.1:8766. All 158 saved runs normalize; page script run end to end against a stub canvas. Experimental until the user has used it in a browser."}]
     }
   ]
 }

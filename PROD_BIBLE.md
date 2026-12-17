@@ -68,6 +68,7 @@
 | `AGENTS.md` + `.agents/hooks.json` → `agy-hook` | The same two hooks for **Antigravity**. `AGENTS.md` (always loaded by Antigravity) states the rules. `.agents/hooks.json` runs `agy-hook` before Antigravity's `run_command` and file-edit tools; it translates Antigravity's hook JSON (`toolCall.args`, `{decision, reason}`) to and from the Claude Code checks. `.agents` is git-ignored, so write the file with `python tools/prod_bible.py install-agy-hooks` once per clone. A partial edit only gets the case lookup, because Antigravity's edit arguments are undocumented; full-file writes and commands are checked in full. |
 | `brownout bible [check|status|dashboard --open]` | The same, from the Brownout CLI. |
 | `python tools/agent_monitor.py [brief]` | The **agent monitor**. The three hooks above also append every call they see to `logs/agents/events.jsonl` (git-ignored; secrets masked; file contents never written). With no argument: a local page (127.0.0.1:8765, opens in the browser, refreshes every 3 s) with both agents side by side, alerts (denied, asked, or matching the watch list: routing around hooks, secrets, installs, edits to the rules or registry), cases touched, agent branches, both bibles' open next steps and the bible check. `brief`: the same as text, for an agent catching up on the other. It sees only what the hooks match (not Claude Code's reads or searches). |
+| `python tools/trace_space.py [run.json]` | **Trace space**: a slow 3D replay of one saved episode from `runs/` (read-only). Time runs into the screen; lanes Task, Model, Tools, Environment, Verifier; block height = time taken, red = error. A packet walks the episode's path at ¼×–4× and the camera follows; click a block for the full command or output. Reads Harbor runs and harness trajectories. Local only (127.0.0.1:8766). |
 
 Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/preflight.py --install` does it).
 
@@ -184,3 +185,17 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   that branch contains it, and a branch without the bible (e.g. an old `main`) would run no guard at all.
 - **Next step:** Fix `CLOUDOPSBENCH_ROOT` in `.env` so the pre-push preflight can pass, then Claude pushes
   `aarya/*` branches when asked. Give Antigravity its own worktree so the shared folder stops moving.
+
+### [2026-12-17] Trace space: slow 3D replay of saved episodes (trace-space 1.0.0)
+- **Type:** Release
+- **Author:** User ("every part of my training visualized in a local 3D space … not live … delayed trace
+  execution in an environment where we can understand slowly how it works"), built by Claude Code
+- **Summary:** `python tools/trace_space.py` replays any run in `runs/` as a 3D scene: five lanes (Task, Model,
+  Tools, Environment, Verifier), blocks sized by time taken, a packet that walks the episode at a chosen speed,
+  and a side panel with the full text of each step. Harbor runs record no model text, so their Model blocks are
+  the gaps between tool calls. No new dependency: the 3D view is plain canvas code.
+- **Evidence / Files:** `tools/trace_space.py`, `tests/trace_space_test.py` (5 tests). All 158 saved runs
+  normalize; the page script ran a 52-event episode to the end against a stub canvas in Node. Not verified: how
+  it looks and feels in a real browser.
+- **Next step:** The user tries it; then a group view (many rollouts of one task side by side, as in training)
+  and FinQA twin runs once Week 1 produces them.
