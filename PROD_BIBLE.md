@@ -38,11 +38,12 @@
      names (from `origin/dev` if none is named). One branch, one piece of work.
    - Claude never commits to, merges into, rebases, resets or pushes `dev` or `main`, and never checks them
      out to change them. Reading them (diff, log, fetch) is fine.
-   - Work reaches `dev` or `main` only through a pull request that the user reviews and merges.
-   - Claude never force-pushes, never rewrites a branch it has pushed, and never deletes a branch. Pushed
-     `claude/*` branches stay on origin as the record of what changed.
+   - Claude commits only to local `claude/*` branches and does not push to origin or open pull requests;
+     the user decides what gets pushed, opens pull requests and merges them. (Changed 2026-12-17, Part III.)
+   - Claude never force-pushes, never rewrites a branch it has handed over, and never deletes a branch. The
+     local `claude/*` branches are the record of what changed.
    - To roll back: the user reverts the merge commit (`git revert -m 1 <merge-sha>`) or doesn't merge.
-     Nothing on a `claude/*` branch reaches `dev` or `main` without the user.
+     Nothing on a `claude/*` branch reaches `dev`, `main` or origin without the user.
 
 ---
 
@@ -111,3 +112,15 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   real hook command denied `git push origin main` and allowed `git push -u origin claude/x`. Not yet seen
   firing live: Claude Code loads `.claude/settings.json` at startup, so it needs a restart or `/hooks`.
 - **Next step:** After a restart, check that a denied command shows rule 9's reason.
+
+### [2026-12-17] Rule 9 amended: Claude does not push to origin
+- **Type:** Decision
+- **Author:** User (recorded by Claude Code)
+- **Summary:** "Use a branch … no need for you to push to origin." Claude keeps its work committed on local
+  `claude/*` branches; the user pushes, opens pull requests and merges. This replaces "deliver a pull request"
+  in the 2026-12-16 entries. The first push attempt of `claude/harbor-gpu-prod-bible` was blocked by
+  preflight (13 frozen Cloud-OpsBench tests read `CLOUDOPSBENCH_ROOT` from `.env`, which points at the other
+  machine, `C:/Users/Aarya-2/...`; a clone exists at `C:\Users\aarya\Cloud-OpsBench`). Nothing reached origin.
+- **Evidence / Files:** `PROD_BIBLE.md` rule 9; `logs/preflight/2026-12-17T08-40-05Z_a2cc54b.json`.
+- **Next step:** Before pushing, the user points `CLOUDOPSBENCH_ROOT` in `.env` at the local clone, or
+  preflight will block the push again.
