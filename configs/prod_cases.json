@@ -155,17 +155,20 @@
       "title": "This bible: registry, checker, dashboard and the hooks that enforce them",
       "why": "So production cases, including small low-level ones, are never lost or silently rewritten.",
       "status": "live",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "entry": ["tools/prod_bible.py::run_check", "tools/prod_bible.py::compare", "tools/prod_bible.py::claude_hook",
                 "tools/prod_bible.py::cmd_dashboard", "PROD_BIBLE.md", ".githooks/post-commit~prod_bible.py",
                 ".githooks/pre-push~prod_bible.py", ".claude/settings.json~prod_bible.py", "tools/cli.py::cmd_bible",
                 "tools/prod_bible.py::git_guard", "tools/prod_bible.py::git_violation",
-                ".claude/settings.json~git-guard", "PROD_BIBLE.md~Claude works only on its own branches"],
+                ".claude/settings.json~git-guard", "PROD_BIBLE.md~Claude works only on its own branches",
+                "tools/prod_bible.py::agy_hook", "tools/prod_bible.py::from_antigravity",
+                "tools/prod_bible.py::install_agy_hooks", "AGENTS.md~PROD_BIBLE.md"],
       "tests": ["tests/prod_bible_test.py"],
       "run": "python -m unittest tests.prod_bible_test; python tools/prod_bible.py check",
       "docs": "PROD_BIBLE.md",
       "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Created on the user's request."},
-                    {"version": "1.1.0", "date": "2026-12-16", "note": "Rule 9: git-guard hook denies Claude any git command that commits to, pushes to, merges into or deletes dev/main, force-pushes, or deletes a branch; gh pr merge too."}]
+                    {"version": "1.1.0", "date": "2026-12-16", "note": "Rule 9: git-guard hook denies Claude any git command that commits to, pushes to, merges into or deletes dev/main, force-pushes, or deletes a branch; gh pr merge too."},
+                    {"version": "1.2.0", "date": "2026-12-17", "note": "Antigravity: AGENTS.md + .agents/hooks.json (install-agy-hooks) run the same checks through agy-hook. git-guard denies every git push and gh pr create (agents never push)."}]
     }
   ]
 }

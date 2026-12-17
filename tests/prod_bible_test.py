@@ -163,20 +163,74 @@ class GitGuardTest(unittest.TestCase):
             self.assertEqual(self.verdict(cmd), "deny", cmd)
 
     def test_on_a_protected_branch(self):
-        for cmd in ["git commit -m wip", "git merge claude/x", "git pull", "git reset --hard HEAD~1", "git push",
-                    "git push origin HEAD"]:
+        for cmd in ["git commit -m wip", "git merge claude/x", "git pull", "git reset --hard HEAD~1"]:
             self.assertEqual(self.verdict(cmd, branch="dev"), "deny", cmd)
-            self.assertEqual(self.verdict(cmd.replace("--hard ", "")) if "push origin HEAD" not in cmd
-                             else self.verdict(cmd), "allow", cmd)
+            self.assertEqual(self.verdict(cmd, branch="main"), "deny", cmd)
+            self.assertEqual(self.verdict(cmd, branch="claude/work"), "allow", cmd)
+
+    def test_agents_never_push(self):
+        for cmd in ["git push -u origin claude/prod-bible", "git push", "git push origin antigravity/x",
+                    "gh pr create --base dev --fill"]:
+            self.assertEqual(self.verdict(cmd), "deny", cmd)
 
     def test_allowed(self):
         for cmd in ["git status", "git log --oneline main..HEAD", "git diff dev", "git fetch origin",
-                    "git checkout -b claude/prod-bible origin/dev", "git switch -c claude/x",
-                    "git push -u origin claude/prod-bible", "git commit -m 'merge main later; push dev'",
-                    "git checkout main -- README.md", "gh pr create --base dev --fill", "echo git push origin main",
-                    "python tools/prod_bible.py check"]:
+                    "git checkout -b claude/prod-bible origin/dev", "git switch -c antigravity/x",
+                    "git commit -m 'merge main later; push dev'", "git checkout main -- README.md",
+                    "gh pr list", "echo git push origin main", "python tools/prod_bible.py check"]:
             self.assertEqual(self.verdict(cmd), "allow", cmd)
         self.assertEqual(self.verdict("git push origin main", tool="PowerShell"), "deny")
+
+
+class AntigravityHookTest(unittest.TestCase):
+    """Antigravity's hook JSON (toolCall.args, camelCase) goes through the same checks."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.d, ignore_errors=True)
+        git(self.d, "init", "-q")
+        write(self.d, "pkg/core.py", "def keep():\n    return 1\n")
+        registry(self.d, {"id": "core", "title": "t", "why": "w", "status": "live", "version": "1.0.0",
+                          "entry": ["pkg/core.py::keep"], "tests": ["pkg/core.py"], "run": "r", "docs": "d",
+                          "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "n"}]})
+        self.repo = pb.Repo(self.d)
+        self.addCleanup(self.repo.close)
+
+    def agy(self, name, args, branch="antigravity/work"):
+        payload = {"toolCall": {"id": "t1", "name": name, "args": args}, "cwd": self.d,
+                   "hookEventName": "PreToolUse", "conversationId": "c"}
+        return pb.agy_hook(payload, self.repo, branch_of=lambda cwd: branch)
+
+    def test_commands(self):
+        self.assertEqual(self.agy("run_command", {"CommandLine": "git push origin main"})["decision"], "deny")
+        self.assertIn("rule 9", self.agy("run_command", {"CommandLine": "git push"})["reason"])
+        self.assertEqual(self.agy("run_command", {"CommandLine": "git commit -m x"}, branch="main")["decision"], "deny")
+        self.assertEqual(self.agy("run_command", {"CommandLine": "git status"}), {})
+        self.assertEqual(self.agy("run_command", {"CommandLine": "python -m unittest"}), {})
+
+    def test_full_write_that_drops_an_entry_point_asks(self):
+        path = os.path.join(self.d, "pkg", "core.py")
+        out = self.agy("write_to_file", {"TargetFile": path, "CodeContent": "def other():\n    pass\n"})
+        self.assertEqual(out["decision"], "ask")
+        self.assertIn("core: pkg/core.py::keep", out["reason"])
+        self.assertEqual(self.agy("write_to_file", {"TargetFile": path, "CodeContent": "def keep():\n    return 2\n"}), {})
+
+    def test_partial_edit_and_unrelated_files_pass(self):
+        self.assertEqual(self.agy("edit_file", {"TargetFile": os.path.join(self.d, "pkg", "core.py"),
+                                                "Instruction": "rename keep"}), {})
+        self.assertEqual(self.agy("write_to_file", {"TargetFile": os.path.join(self.d, "notes.md"),
+                                                    "CodeContent": "x"}), {})
+        self.assertEqual(pb.agy_hook({"something": "else"}, self.repo), {})
+
+    def test_install_keeps_other_hooks(self):
+        os.makedirs(os.path.join(self.d, ".agents"))
+        with open(os.path.join(self.d, ".agents", "hooks.json"), "w") as f:
+            json.dump({"mine": {"Stop": [{"command": "echo hi"}]}}, f)
+        path = pb.install_agy_hooks(self.d)
+        with open(path) as f:
+            cfg = json.load(f)
+        self.assertIn("mine", cfg)
+        self.assertEqual([g["matcher"] for g in cfg["prod-bible"]["PreToolUse"]], list(pb.AGY_TOOLS))
 
 
 class RealRegistryTest(unittest.TestCase):

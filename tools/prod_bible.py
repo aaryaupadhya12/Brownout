@@ -8,6 +8,8 @@
     python tools/prod_bible.py dashboard [--n 40] [--open]   # logs/prod/dashboard.html, built from git history
     python tools/prod_bible.py claude-hook           # Claude Code PreToolUse hook (reads the hook JSON on stdin)
     python tools/prod_bible.py git-guard             # Claude Code PreToolUse hook on Bash/PowerShell: rule 9
+    python tools/prod_bible.py agy-hook              # the same two hooks for Antigravity (.agents/hooks.json)
+    python tools/prod_bible.py install-agy-hooks     # write .agents/hooks.json (git-ignored), once per clone
 
 A case is a production capability: its entry points ("path::Name", "path::Class.method", "path~text that must
 appear", or a bare path), its tests, a version and a changelog. `check` fails when an entry point disappears,
@@ -466,7 +468,6 @@ def cmd_claude_hook(a, repo):
 PROTECTED = ("main", "dev")
 SEGMENT = re.compile(r"&&|\|\||[;|\n]")
 GIT_GLOBAL_WITH_VALUE = ("-C", "-c", "--git-dir", "--work-tree", "--namespace")
-PUSH_WITH_VALUE = ("-o", "--push-option", "--repo", "--receive-pack", "--exec")
 ON_CURRENT_BRANCH = ("commit", "merge", "rebase", "reset", "cherry-pick", "revert", "am", "pull")
 
 
@@ -501,8 +502,8 @@ def git_violation(argv, cwd, branch_of=current_branch):
     """Why a git/gh command breaks rule 9, or None. argv starts at the program name."""
     prog = os.path.basename(argv[0]).lower().removesuffix(".exe")
     if prog == "gh":
-        if argv[1:3] == ["pr", "merge"]:
-            return "only the user merges pull requests"
+        if argv[1:2] == ["pr"] and argv[2:3] and argv[2] in ("create", "merge"):
+            return "only the user opens and merges pull requests"
         return None
     if prog != "git":
         return None
@@ -520,32 +521,7 @@ def git_violation(argv, cwd, branch_of=current_branch):
     flags = [a for a in args if a.startswith("-")]
     here = lambda: branch_name(branch_of(cwd))
     if sub == "push":
-        if any(f in ("-f", "--force", "--mirror", "--all", "-d", "--delete") or f.startswith("--force-with-lease")
-               for f in flags):
-            return "no force-push, --all/--mirror or branch deletion"
-        pos, skip = [], False
-        for a in args:
-            if skip:
-                skip = False
-            elif a in PUSH_WITH_VALUE:
-                skip = True
-            elif not a.startswith("-"):
-                pos.append(a)
-        refspecs = pos[1:]
-        if not refspecs:
-            return f"a bare push would push the current branch {here()}" if here() in PROTECTED else None
-        for spec in refspecs:
-            if spec.startswith("+"):
-                return f"{spec} is a force-push"
-            src, _, dst = spec.partition(":")
-            if not src:
-                return f"{spec} deletes a branch"
-            target = branch_name(dst or src)
-            if target == "HEAD":
-                target = here()
-            if target in PROTECTED:
-                return f"pushes to {target}"
-        return None
+        return "agents do not push to origin; the user pushes"
     if sub in ON_CURRENT_BRANCH:
         b = here()
         return f"`git {sub}` on {b}" if b in PROTECTED else None
@@ -588,9 +564,97 @@ def git_guard(payload, branch_of=current_branch):
             return {"hookSpecificOutput": {
                 "hookEventName": "PreToolUse", "permissionDecision": "deny",
                 "permissionDecisionReason": (
-                    f"PROD_BIBLE.md rule 9: {why}. dev and main belong to the user. Work on a claude/<topic> "
-                    "branch and deliver a pull request; the user merges it. Blocked: " + segment.strip()[:200])}}
+                    f"PROD_BIBLE.md rule 9: {why}. dev, main and origin belong to the user. Agents commit on their "
+                    "own local branch (claude/<topic> or antigravity/<topic>); the user pushes, opens pull requests "
+                    "and merges. Blocked: " + segment.strip()[:200])}}
     return None
+
+
+# ---------------------------------------------------------------- Antigravity (the research-side agent)
+
+PATH_KEYS = ("targetfile", "absolutepath", "filepath", "file_path", "path")
+CONTENT_KEYS = ("codecontent", "content")
+
+
+def from_antigravity(payload):
+    """An Antigravity hook payload (camelCase, toolCall.args) in Claude Code's shape, or None if it isn't one.
+    Antigravity's edit tools are named edit_file / write_file / write_to_file with undocumented argument keys,
+    so keys are matched loosely: a full-file write is checked like Write; a partial edit, whose result can't
+    be worked out, only gets the case lookup (no block)."""
+    call = payload.get("toolCall")
+    if not isinstance(call, dict):
+        return None
+    args = {str(k).lower(): v for k, v in (call.get("args") or {}).items()}
+    inp, tool = {}, "Edit"
+    command = args.get("commandline") or args.get("command")
+    if isinstance(command, str):
+        inp["command"], tool = command, "Bash"
+    else:
+        path = next((args[k] for k in PATH_KEYS if isinstance(args.get(k), str)), None)
+        if path:
+            inp["file_path"] = path
+        content = next((args[k] for k in CONTENT_KEYS if isinstance(args.get(k), str)), None)
+        if content is not None and "write" in str(call.get("name", "")).lower():
+            inp["content"], tool = content, "Write"
+    return {"tool_name": tool, "tool_input": inp, "cwd": payload.get("cwd")}
+
+
+def to_antigravity(out):
+    """A Claude Code hook result as Antigravity's PreToolUse output: {} (no opinion) or {decision, reason}."""
+    spec = (out or {}).get("hookSpecificOutput") or {}
+    if spec.get("permissionDecision") in ("deny", "ask"):
+        return {"decision": spec["permissionDecision"], "reason": spec.get("permissionDecisionReason", "")}
+    return {}
+
+
+def agy_hook(payload, repo, branch_of=current_branch):
+    p = from_antigravity(payload)
+    if p is None:
+        return {}
+    if p["tool_name"] == "Bash":
+        return to_antigravity(git_guard(p, branch_of))
+    return to_antigravity(claude_hook(p, repo))
+
+
+AGY_TOOLS = ("run_command", "edit_file", "write_file", "write_to_file", "replace_file_content",
+             "multi_replace_file_content")
+
+
+def agy_hooks_config():
+    """.agents/hooks.json for Antigravity. `.agents` is git-ignored (local agent config), so this function is
+    the tracked source; one group per tool name because the docs are unclear on matcher alternation."""
+    handler = {"type": "command", "command": "python ../tools/prod_bible.py agy-hook", "timeout": 20}
+    return {"prod-bible": {"PreToolUse": [{"matcher": t, "hooks": [handler]} for t in AGY_TOOLS]}}
+
+
+def install_agy_hooks(root):
+    """Write or update the prod-bible hook in <root>/.agents/hooks.json, keeping any other named hooks."""
+    path = os.path.join(root, ".agents", "hooks.json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        with open(path, encoding="utf-8") as f:
+            config = json.load(f)
+    except FileNotFoundError:
+        config = {}
+    config.update(agy_hooks_config())
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(config, f, indent=2)
+        f.write("\n")
+    return path
+
+
+def cmd_install_agy_hooks(a, repo):
+    print(f"  Antigravity hooks: {install_agy_hooks(repo.root)} (restart Antigravity to load them)")
+    return 0
+
+
+def cmd_agy_hook(a, repo):
+    try:
+        out = agy_hook(json.load(sys.stdin), repo)
+    except Exception:                                    # fail open, like the Claude Code hooks
+        out = {}
+    print(json.dumps(out))                               # Antigravity expects JSON on stdout, {} = no opinion
+    return 0
 
 
 def cmd_git_guard(a, repo):
@@ -618,11 +682,14 @@ def main(argv=None, repo=None):
     sub.add_parser("post-commit")
     sub.add_parser("claude-hook")
     sub.add_parser("git-guard")
+    sub.add_parser("agy-hook")
+    sub.add_parser("install-agy-hooks")
     a = p.parse_args(argv)
     repo = repo or Repo()
     try:
         return {"check": cmd_check, "status": cmd_status, "dashboard": cmd_dashboard, "post-commit": cmd_post_commit,
-                "claude-hook": cmd_claude_hook, "git-guard": cmd_git_guard}[a.cmd](a, repo)
+                "claude-hook": cmd_claude_hook, "git-guard": cmd_git_guard, "agy-hook": cmd_agy_hook,
+                "install-agy-hooks": cmd_install_agy_hooks}[a.cmd](a, repo)
     finally:
         repo.close()
 

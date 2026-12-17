@@ -40,6 +40,9 @@
      out to change them. Reading them (diff, log, fetch) is fine.
    - Claude commits only to local `claude/*` branches and does not push to origin or open pull requests;
      the user decides what gets pushed, opens pull requests and merges them. (Changed 2026-12-17, Part III.)
+   - The same holds for every agent in the repo. Antigravity, the research-side agent, works on local
+     `antigravity/<topic>` branches under the same rules. `AGENTS.md` tells it so, and its hooks enforce it.
+     (Added 2026-12-17, Part III.)
    - Claude never force-pushes, never rewrites a branch it has handed over, and never deletes a branch. The
      local `claude/*` branches are the record of what changed.
    - To roll back: the user reverts the merge commit (`git revert -m 1 <merge-sha>`) or doesn't merge.
@@ -57,7 +60,8 @@
 | `.githooks/post-commit` | After **every commit**: checks the new commit against its parent and rebuilds the dashboard. Never blocks. |
 | `.githooks/pre-push` | Before **every push**: `check --pushed` (HEAD vs where it forks from origin) runs first; a failure blocks the push. Then the existing preflight runs as before. |
 | `.claude/settings.json` | Claude Code `PreToolUse` hook on Edit/Write/MultiEdit/NotebookEdit: when the file belongs to a case, Claude is told which case and its rules; when the edit would remove a registered entry point, the user is asked first. |
-| `.claude/settings.json` → `git-guard` | Claude Code `PreToolUse` hook on Bash/PowerShell (rule 9): **denies** any command Claude runs that commits, merges, pulls, rebases or resets while on `dev`/`main`, pushes to them, checks them out, force-pushes, pushes `--all`/`--mirror`, deletes a branch, or runs `gh pr merge`. It does not affect commands the user runs. |
+| `.claude/settings.json` → `git-guard` | Claude Code `PreToolUse` hook on Bash/PowerShell (rule 9): **denies** any command Claude runs that commits, merges, pulls, rebases or resets while on `dev`/`main`, pushes to them, checks them out, force-pushes, pushes `--all`/`--mirror`, deletes a branch, or runs `gh pr merge`. It does not affect commands the user runs. Since 2026-12-17 it also denies every `git push` and `gh pr create`. |
+| `AGENTS.md` + `.agents/hooks.json` → `agy-hook` | The same two hooks for **Antigravity**. `AGENTS.md` (always loaded by Antigravity) states the rules. `.agents/hooks.json` runs `agy-hook` before Antigravity's `run_command` and file-edit tools; it translates Antigravity's hook JSON (`toolCall.args`, `{decision, reason}`) to and from the Claude Code checks. `.agents` is git-ignored, so write the file with `python tools/prod_bible.py install-agy-hooks` once per clone. A partial edit only gets the case lookup, because Antigravity's edit arguments are undocumented; full-file writes and commands are checked in full. |
 | `brownout bible [check|status|dashboard --open]` | The same, from the Brownout CLI. |
 
 Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/preflight.py --install` does it).
@@ -124,3 +128,18 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
 - **Evidence / Files:** `PROD_BIBLE.md` rule 9; `logs/preflight/2026-12-17T08-40-05Z_a2cc54b.json`.
 - **Next step:** Before pushing, the user points `CLOUDOPSBENCH_ROOT` in `.env` at the local clone, or
   preflight will block the push again.
+
+### [2026-12-17] Bible hooks extended to Antigravity; agents never push (prod-bible 1.2.0)
+- **Type:** Decision + Release
+- **Author:** User ("use the Bible hooks as well … for Antigravity who's working on the research side"), built
+  by Claude Code
+- **Summary:** Antigravity now runs under the same production rules and rule 9. `AGENTS.md` gives it the rules,
+  and `.agents/hooks.json` runs `prod_bible.py agy-hook` (the edit check and git-guard behind an adapter for
+  Antigravity's hook format). git-guard now denies every `git push` and `gh pr create` for both agents,
+  enforcing the 2026-12-17 amendment.
+- **Evidence / Files:** `AGENTS.md`, `tools/prod_bible.py` (`from_antigravity`, `to_antigravity`, `agy_hook`,
+  `install_agy_hooks`), `tests/prod_bible_test.py`. The hook format comes from Antigravity's bundled docs
+  (`agy-customizations/docs/hooks.md`, `rules.md`). Not yet seen firing inside Antigravity: it loads hooks at
+  startup, and its edit-tool argument keys are a guess (`TargetFile`/`CodeContent` and similar).
+- **Next step:** Restart Antigravity, ask it to run `git push`, and check the denial names rule 9. If its
+  edit tools use other argument keys, add them to `PATH_KEYS`/`CONTENT_KEYS`.
