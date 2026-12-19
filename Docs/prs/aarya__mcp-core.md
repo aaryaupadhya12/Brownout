@@ -31,6 +31,7 @@ Everything built since `dev`, in one stack:
   GitHub's website (`Docs/ISSUES.md`, `src/envs/TextEnv`). None of it is new to `main`.
 
 Commits:
+- f9b3b8e pre-push hook: run preflight once and exit with its status (preflight-gate 1.0.3)
 - 091c3a4 Hook-safe tests: drop GIT_* before running tests (preflight-gate 1.0.2, prod-bible 1.5.1)
 - 0e12aae Env guide: trace one real MCP episode step by step; run envs one by one; template to copy (env-guide 1.0.0)
 - 1790562 Infra failures after Antigravity's audit: reset inside the try, close always, report counts env errors (episode-loop 1.1.0)
