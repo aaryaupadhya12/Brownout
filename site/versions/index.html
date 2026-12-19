@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Versions &amp; SHA Ledger — Brownout</title>
+<link rel="stylesheet" href="/styles.css">
+<script src="/common.js"></script>
+<script src="/data.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/"><span class="brand-dot"></span>Brownout</a>
+    <nav class="nav">
+      <a href="/">Overview</a>
+      <a href="/blog/unconfirmed-passes-cloud-opsbench/">Paper 1: Unconfirmed Passes</a>
+      <a href="/dashboards/">Dashboards</a>
+      <a class="active" href="/versions/">Versions &amp; Ledger</a>
+      <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="eyebrow">Reproducibility &amp; Pinning</div>
+  <h1 class="title">Supported Versions, Prechecked Models &amp; SHA-Chained Ledger</h1>
+  <p class="lead">Every result in Brownout is anchored to exact component versions, SHA-verified local model weights, and an append-only hash-chained run ledger (<code>versions/ledger.jsonl</code>).</p>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="k">Support Matrix</div><div class="v" id="v-date">—</div><div class="n">Source: <code>configs/support_matrix.json</code></div></div>
+    <div class="kpi"><div class="k">Pinned Components</div><div class="v" id="v-comp">—</div><div class="n">Checked via <code>brownout support-check</code></div></div>
+    <div class="kpi"><div class="k">Local Models Tracked</div><div class="v" id="v-models">—</div><div class="n">Audited with <code>model-precheck 1.0.0</code></div></div>
+    <div class="kpi"><div class="k">Ledger Entries</div><div class="v" id="v-ledger">—</div><div class="n">SHA-chained in <code>versions/ledger.jsonl</code></div></div>
+  </div>
+
+  <h2 class="clean">Pinned Stack Components (Matrix 1)</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Area</th><th>Component</th><th>Operated At</th><th>Verification &amp; Evidence</th></tr></thead>
+      <tbody id="comp-rows"></tbody>
+    </table>
+  </div>
+
+  <h2>Local &amp; Training Model Weights (Prechecked Before Loading)</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Model Repo</th><th>Pinned Commit</th><th>Precheck 1.0.0 Verdict</th></tr></thead>
+      <tbody id="model-rows"></tbody>
+    </table>
+  </div>
+
+  <h2>Recent SHA-Chained Ledger Runs (<code>versions/ledger.jsonl</code>)</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Seq</th><th>Time</th><th>Env</th><th>Model / Agent</th><th>Verifier</th><th class="num">N</th><th class="num">Mean Reward</th><th>Commit</th></tr></thead>
+      <tbody id="ledger-rows"></tbody>
+    </table>
+  </div>
+</main>
+
+<footer>
+  <div><b>Brownout Versions</b> · Loaded directly from <code>configs/support_matrix.json</code> &amp; <code>versions/ledger.jsonl</code></div>
+  <div><a href="/">← Back to Overview</a></div>
+</footer>
+
+<script>
+const S = window.BROWNOUT_DATA.support_matrix;
+const L = window.BROWNOUT_DATA.ledger;
+
+document.getElementById("v-date").textContent = S.matrix_date;
+document.getElementById("v-comp").textContent = S.components.length;
+document.getElementById("v-models").textContent = S.models.length;
+document.getElementById("v-ledger").textContent = L.count;
+
+document.getElementById("comp-rows").innerHTML = S.components.map(c => `
+  <tr>
+    <td><span class="badge info">${c.area}</span></td>
+    <td><b>${c.name}</b></td>
+    <td><code>${c.operated}</code></td>
+    <td>${c.evidence}${c.limits ? `<br><span style="color:var(--warn-ink);font-size:12.5px"><b>Limit:</b> ${c.limits}</span>` : ""}</td>
+  </tr>`).join("");
+
+document.getElementById("model-rows").innerHTML = S.models.map(m => `
+  <tr>
+    <td><b>${m.repo}</b></td>
+    <td>${m.commit ? `<code>${m.commit.slice(0,12)}</code>` : '<span class="badge bad">unpinned</span>'}</td>
+    <td><span class="badge ${m.precheck.includes('passed') ? 'ok' : 'warn'}">${m.precheck}</span></td>
+  </tr>`).join("");
+
+document.getElementById("ledger-rows").innerHTML = L.recent.map(r => `
+  <tr>
+    <td><code>#${r.seq}</code></td>
+    <td>${(r.time || "").replace("T", " ").slice(0, 16)}</td>
+    <td><code>${r.env || "—"}</code></td>
+    <td><code>${r.model || "—"}</code></td>
+    <td><code>${r.verifier || "—"}</code></td>
+    <td class="num">${r.n ?? "—"}</td>
+    <td class="num"><b>${r.mean_reward != null ? r.mean_reward.toFixed(2) : "—"}</b></td>
+    <td><code>${r.commit || "—"}</code></td>
+  </tr>`).join("");
+</script>
+</body>
+</html>

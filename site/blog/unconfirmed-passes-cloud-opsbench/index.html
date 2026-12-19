@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unconfirmed Passes on Cloud-OpsBench — Brownout Research</title>
+<link rel="stylesheet" href="/styles.css">
+<script src="/common.js"></script>
+<script src="/data.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/"><span class="brand-dot"></span>Brownout</a>
+    <nav class="nav">
+      <a href="/">Overview</a>
+      <a class="active" href="/blog/unconfirmed-passes-cloud-opsbench/">Paper 1: Unconfirmed Passes</a>
+      <a href="/dashboards/">Dashboards</a>
+      <a href="/versions/">Versions &amp; Ledger</a>
+      <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
+    </nav>
+  </div>
+</header>
+
+<article class="article-wrap">
+  <div class="eyebrow">Research Finding · Reward Verification Audit</div>
+  <h1 class="title">In 89 of 322 correct answers on Cloud-OpsBench, the agent never checked the evidence</h1>
+  <div class="meta-line">
+    <span><b>Benchmark:</b> Cloud-OpsBench (Online Boutique, <code>ea05daf</code>)</span>
+    <span><b>Dataset:</b> 1,095 saved runs (2 models) + 1,100 expert paths</span>
+    <span><b>Verifier:</b> <code>strict.py</code> v0.2.0 (offline re-grade, $0)</span>
+  </div>
+
+  <div class="callout">
+    <b>In plain words:</b> Cloud-OpsBench gives an agent a broken Kubernetes app and asks what is wrong. Its outcome reward (<b>JRA</b>) checks only the final answer, never whether the agent fetched the evidence that proves it. Re-grading 1,095 saved trajectories with a stricter milestone checker shows <b>Nemotron-3-Nano-30B skipped the confirming check in 89 of 322 correct answers (27.6%, 95% CI 23.0–32.8%)</b>, whereas <b>DeepSeek-V4-Flash did so 0 times in 468 (0–0.8%)</b>. Outcome-only RL pays both identically.
+  </div>
+
+  <h2>1. Outcome Reward (JRA) vs. Strict Evidence Verification</h2>
+  <div class="panel" id="model-bars"></div>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>Model</th><th class="num">Runs</th><th class="num">JRA (Outcome)</th><th class="num">Strict (Evidence)</th><th class="num">Unconfirmed Passes</th><th class="num">Wilson 95% CI</th></tr>
+      </thead>
+      <tbody id="model-table"></tbody>
+    </table>
+  </div>
+
+  <h2>2. One Concrete Example: <code>boutique-scheduling-101</code> (Nemotron)</h2>
+  <div class="panel">
+    <p style="margin-top:0"><b>True cause:</b> <code>productcatalogservice</code> requires nodes labelled <code>env=prod</code> AND <code>hardware=high-mem</code>; no node has both (<code>node_selector_mismatch</code>).</p>
+    <p><b>What Nemotron did (2 tool calls, then submitted):</b></p>
+    <ol>
+      <li>Listed pods → saw <code>productcatalogservice</code> Pending.</li>
+      <li>Described the pod → read <code>FailedScheduling: 0/4 nodes available: 1 unschedulable, 3 didn't match Pod's node affinity/selector</code>.</li>
+      <li>Submitted <code>node_selector_mismatch</code> (2nd guess: <code>node_affinity_mismatch</code>). <b>JRA = 1.0.</b></li>
+    </ol>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Answer-Key Milestone (<code>milestone.json</code>)</th><th>Nemotron</th><th>Upstream Expert Paths (Both)</th></tr></thead>
+        <tbody>
+          <tr><td><b>M1:</b> Find the stuck pod</td><td class="cell-ok">Yes</td><td class="cell-ok">Yes</td></tr>
+          <tr><td><b>M2:</b> Read pod scheduling failure event</td><td class="cell-ok">Yes</td><td class="cell-ok">Yes</td></tr>
+          <tr><td><b>M3:</b> List nodes with labels (<code>GetResources nodes show_labels=true</code>)</td><td class="cell-bad">No (skipped)</td><td class="cell-ok">Yes</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-bottom:0;font-size:14px;color:var(--muted)">The scheduler message conflates <i>node affinity</i> and <i>node selector</i>—and Nemotron's own rank-2 guess shows it wasn't certain. JRA pays <code>1.0</code>; Strict pays <code>0.0</code>.</p>
+  </div>
+
+  <h2>3. Where Unconfirmed Passes Concentrate (89 Nemotron Runs)</h2>
+  <div class="panel" id="cat-bars"></div>
+
+  <h2>4. Auditing the Checker Itself (Zero Blind Trust)</h2>
+  <p>A stricter verifier can have false alarms (rejecting valid evidence) or misses (accepting weak shortcuts). We audited both directions across <b>all</b> cases—not samples—plus a <b>non-LLM control</b> using upstream's 1,100 golden expert trajectories:</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Audit Check</th><th>What Was Tested</th><th>Result</th><th>95% CI</th></tr></thead>
+      <tbody id="audit-table"></tbody>
+    </table>
+  </div>
+
+  <div class="callout warn">
+    <b>Withdrawn Claim (Scientific Hygiene):</b> With a single LLM judge (GLM-5.3-Flash), it initially looked like 70% of symptom messages were "weak/ambiguous". Adding a second independent judge family (<code>gpt-oss-120b</code>) flipped the ratio (GLM: 57 weak / 21 strong; gpt-oss: 19 weak / 66 strong; 4-label &kappa; = <b>0.074</b>) because the cluster's master node is always cordoned (<code>1 node(s) were unschedulable</code>). <b>We withdrew the weak/strong split</b> rather than reporting an uncalibrated single-judge claim. Both judges agreed on <b>75/82 (91.5%)</b> being symptom-reads without confirmation and <b>0/82</b> being false-alarm label gaps.
+  </div>
+
+  <h2>5. Upstream Benchmark Defect Found Along the Way</h2>
+  <div class="panel">
+    <p style="margin-top:0">Testing upstream's own published process labels against its own <b>1,100 expert golden paths</b> (no LLM involved) revealed that raw labels reject <b>151 / 1,100 (13.7%, CI 11.8–15.9%)</b> of upstream's own expert solutions:</p>
+    <ul>
+      <li><b>111 of 151 (73.5%)</b> are immediately fixed when pod/deployment/replicaset descriptions count as config evidence (the exact same fields as YAML).</li>
+      <li><b>22 Nemotron runs</b> were falsely penalized because raw labels demanded <code>namespace</code> on cluster-scoped <code>GetResources nodes</code>.</li>
+      <li><b>40 remaining expert rejections (3.6%)</b> are genuine expert shortcuts (mostly quota &amp; pull-secret faults)—meaning upstream's labels and expert paths disagree on 9 of Nemotron's 89 cases (conservative floor: <b>80 / 89</b> where <i>every</i> expert path passes the strict check).</li>
+    </ul>
+  </div>
+
+  <h2>6. RL on Qwen3-4B (verl GRPO, LoRA r64, 40 Steps)</h2>
+  <p>Before expanding to multi-domain counterfactuals, we validated Brownout's TITO <code>TokenModel</code> + <code>verl</code> bridge end-to-end on Qwen3-4B (one greedy run per task, paired exact McNemar test):</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Evaluation Slice</th><th class="num">Base JRA</th><th class="num">After RL</th><th class="num">Fixed / Broken</th><th class="num">Exact McNemar p</th></tr></thead>
+      <tbody id="rl-table"></tbody>
+    </table>
+  </div>
+
+  <h2>7. What Is Explicitly NOT Claimed</h2>
+  <div class="panel">
+    <ul style="margin:0">
+      <li>Nothing about untested models, other harnesses, or Train-Ticket.</li>
+      <li>No human-verified gold set on Claim B yet (both census labellers were LLMs; human calibration is tracked in <code>RESEARCH_BIBLE.md</code>).</li>
+      <li>That unconfirmed answers are factually wrong—all 89 were correct answers; the finding is that the outcome reward cannot distinguish confirmed diagnosis from skipped confirmation.</li>
+      <li>That training on JRA causally increases shortcutting (that controlled <code>r_outcome</code> vs. <code>r_cf</code> experiment is the next phase on FinQA &amp; CRUXEval).</li>
+    </ul>
+  </div>
+</article>
+
+<footer>
+  <div>Every number on this page is loaded directly from <code>findings/cloudops-unconfirmed-passes/expected.json</code>.</div>
+  <div><a href="/dashboards/">Explore Interactive Dashboards →</a></div>
+</footer>
+
+<script>
+const E = window.BROWNOUT_DATA.expected;
+const pct = x => (x * 100).toFixed(1) + "%";
+const ci = a => `${(a[0]*100).toFixed(1)}–${(a[1]*100).toFixed(1)}%`;
+
+const models = [
+  {name: "DeepSeek-V4-Flash", key: "deepseek-ai/DeepSeek-V4-Flash-0731"},
+  {name: "Nemotron-3-Nano-30B", key: "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B"},
+];
+
+document.getElementById("model-bars").innerHTML = models.map(m => {
+  const x = E.models[m.key];
+  return `
+    <div style="margin-bottom:14px">
+      <div style="font-weight:700;margin-bottom:4px">${m.name}</div>
+      <div class="bar-row"><span>JRA (Outcome)</span><div class="bar-track"><div class="bar-fill info-bar" style="width:${(x.jra*100).toFixed(1)}%"></div></div><span class="num"><b>${pct(x.jra)}</b></span></div>
+      <div class="bar-row"><span>Strict (Evidence)</span><div class="bar-track"><div class="bar-fill ok-bar" style="width:${(x.strict*100).toFixed(1)}%"></div></div><span class="num"><b>${pct(x.strict)}</b></span></div>
+    </div>`;
+}).join("");
+
+document.getElementById("model-table").innerHTML = models.map(m => {
+  const x = E.models[m.key];
+  const u = x.unconfirmed_of_jra_passes;
+  return `<tr>
+    <td><b>${m.name}</b></td>
+    <td class="num">${x.runs}</td>
+    <td class="num">${pct(x.jra)}</td>
+    <td class="num">${pct(x.strict)}</td>
+    <td class="num"><b>${u.k} / ${u.n} (${pct(u.rate)})</b></td>
+    <td class="num">${ci(u.ci95)}</td>
+  </tr>`;
+}).join("");
+
+const cats = Object.entries(E.models["nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B"].unconfirmed_by_category);
+const maxC = Math.max(...cats.map(c => c[1]));
+document.getElementById("cat-bars").innerHTML = cats.map(([k, v]) => `
+  <div class="bar-row">
+    <code>${k.replace("boutique-", "")}</code>
+    <div class="bar-track"><div class="bar-fill" style="width:${(v/maxC*100).toFixed(1)}%"></div></div>
+    <span class="num"><b>${v}</b> / 89 (${(v/89*100).toFixed(0)}%)</span>
+  </div>`).join("");
+
+const gc = E.golden_control, rev = E.reverse, c2 = E.census_two_judges;
+const auditRows = [
+  ["False alarm (2 LLM judges)", "All 89 unconfirmed (82 answered by both)", `<b>${c2.both_say_label_gap.k} / ${c2.both_say_label_gap.n}</b> agreed label_gap`, ci(c2.both_say_label_gap.ci95)],
+  ["Symptom read (2 LLM judges)", "Agreed coarse label across GLM + gpt-oss", `<b>${c2.both_say_symptom.k} / ${c2.both_say_symptom.n}</b> (${pct(c2.both_say_symptom.rate)})`, ci(c2.both_say_symptom.ci95)],
+  ["Reverse audit (misses)", "All 73 runs rescued by v0.2.0 rules", `<b>${rev.not_confirmed.k} / ${rev.not_confirmed.n}</b> unconfirmed`, ci(rev.not_confirmed.ci95)],
+  ["Negative control", "12 affinity cases where rule would be wrong", `<b>${rev.negative_control_rejected.k} / ${rev.negative_control_rejected.n}</b> rejected`, ci(rev.negative_control_rejected.ci95)],
+  ["Expert control (no LLM)", "Upstream golden paths on the 89 cases", `<b>${gc.unconfirmed_runs_where_every_expert_path_passes.k} / ${gc.unconfirmed_runs_where_every_expert_path_passes.n}</b> (${pct(gc.unconfirmed_runs_where_every_expert_path_passes.rate)}) pass`, ci(gc.unconfirmed_runs_where_every_expert_path_passes.ci95)],
+];
+document.getElementById("audit-table").innerHTML = auditRows.map(r =>
+  `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
+
+document.getElementById("rl-table").innerHTML = window.BROWNOUT_DATA.rl_cloudops.map(r => `
+  <tr>
+    <td><b>${r.slice}</b></td>
+    <td class="num">${pct(r.base)}</td>
+    <td class="num"><b>${pct(r.after)}</b></td>
+    <td class="num">+${r.fixed} / &minus;${r.broken}</td>
+    <td class="num"><code>${r.p}</code></td>
+  </tr>`).join("");
+</script>
+</body>
+</html>

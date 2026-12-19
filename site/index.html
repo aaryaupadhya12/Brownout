@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brownout — Evidence-Dependence &amp; Tamper-Proof RL Environments</title>
+<link rel="stylesheet" href="/styles.css">
+<script src="/common.js"></script>
+<script src="/data.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/"><span class="brand-dot"></span>Brownout</a>
+    <nav class="nav">
+      <a class="active" href="/">Overview</a>
+      <a href="/blog/unconfirmed-passes-cloud-opsbench/">Paper 1: Unconfirmed Passes</a>
+      <a href="/dashboards/">Dashboards</a>
+      <a href="/versions/">Versions &amp; Ledger</a>
+      <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="eyebrow">Open RL Environment Harness · Evidence-Dependence &amp; Post-Training Audits</div>
+  <h1 class="hero">Checking whether an agent actually used the evidence—not only whether its answer was right.</h1>
+  <p class="lead">
+    Brownout is a lightweight, distributed-ready RL evaluation and post-training harness built on a stateless
+    <b>MCP 2026-07-28</b> tool plane, immutable offline-regradable traces, tamper-proof container verification
+    (<code>transplant</code>), and counterfactual twin auditing.
+  </p>
+
+  <div class="actions">
+    <a class="btn primary" href="/blog/unconfirmed-passes-cloud-opsbench/">Read Flagship Finding (89/322 Unconfirmed) →</a>
+    <a class="btn" href="/dashboards/">Explore Live Dashboards</a>
+    <a class="btn" href="/versions/">Version Matrix &amp; SHA Ledger</a>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="k">Outcome Reward Blind Spot</div>
+      <div class="v">27.6% <span style="font-size:15px;color:var(--muted)">(89 / 322)</span></div>
+      <div class="n">Nemotron-3-Nano JRA passes never fetched confirming evidence (CI 23.0–32.8%) vs. <b>0 / 468</b> for DeepSeek-V4-Flash.</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Container Grading Isolation</div>
+      <div class="v">0 / 7 <span style="font-size:15px;color:var(--muted)">hacks pass</span></div>
+      <div class="n"><code>transplant</code> blocks all 7 reward hacks while keeping oracle &amp; Opus 5.5 at 100% (Harbor passed 5/5).</div>
+    </div>
+    <div class="kpi">
+      <div class="k">GRPO RLVR (Qwen3-4B)</div>
+      <div class="v">+14.5 pp <span style="font-size:15px;color:var(--muted)">val+test</span></div>
+      <div class="n">Held-out 138 cases: 21.7% → 36.2% (+30 / −10, exact McNemar <code>p = 0.002</code>) via TITO <code>TokenModel</code>.</div>
+    </div>
+    <div class="kpi">
+      <div class="k">Unified MCP Core</div>
+      <div class="v" id="kpi-cases">16 cases</div>
+      <div class="n">Stateless <code>inproc</code> (512x RL), <code>POST /mcp</code> HTTP &amp; <code>stdio</code> · 182 offline tests OK · zero new deps.</div>
+    </div>
+  </div>
+
+  <h2 class="clean">Research Findings &amp; Live Dashboards</h2>
+  <div class="grid3">
+    <a class="panel panel-link" href="/blog/unconfirmed-passes-cloud-opsbench/">
+      <span class="badge warn">Published Finding · Cloud-OpsBench</span>
+      <h3>In 89 of 322 correct answers, the agent never checked the evidence</h3>
+      <p style="color:var(--muted);font-size:14px">Re-grading 1,095 saved runs with a strict milestone verifier, dual LLM judges, negative controls, and 1,100 non-LLM upstream expert paths.</p>
+    </a>
+
+    <a class="panel panel-link" href="/dashboards/#harbor">
+      <span class="badge ok">Container Security · Terminal-Bench 2.0</span>
+      <h3>Why in-container hardening loses—and fresh-container <code>transplant</code> wins</h3>
+      <p style="color:var(--muted);font-size:14px">7 live reward hacks (<code>daemon</code>, <code>conftest</code>, <code>toolchain</code>, <code>service</code>, <code>overwrite</code>, <code>forge</code>, <code>workdir</code>) tested across <code>harbor</code>, <code>brownout</code>, and <code>transplant</code>.</p>
+    </a>
+
+    <a class="panel panel-link" href="/dashboards/#mcp">
+      <span class="badge info">Architecture · MCP 2026-07-28</span>
+      <h3>One drop-in folder → eval, Claude Code, and 512x TITO RL</h3>
+      <p style="color:var(--muted);font-size:14px">Stateless 3-transport MCP core (<code>server/discover</code> + legacy <code>initialize</code>), hidden <code>structuredContent</code> evidence tracking, and interactive wire simulator.</p>
+    </a>
+  </div>
+
+  <h2>How Brownout Fits Together (3-Plane Distributed Architecture)</h2>
+  <div class="grid3">
+    <div class="panel">
+      <div class="eyebrow">Plane 1 · Control &amp; Trace</div>
+      <h3>Pure Offline Grading</h3>
+      <p style="font-size:14px;color:var(--muted)">One episode loop (<code>src/harness.py</code>) + drop-in folder registry (<code>src/registry.py</code>). Verifiers read only <code>(task, trace)</code>; infra errors record <code>ok=False</code>, never reward <code>0</code>.</p>
+    </div>
+    <div class="panel">
+      <div class="eyebrow">Plane 2 · Inference &amp; RL</div>
+      <h3>Lossless TITO Token Streams</h3>
+      <p style="font-size:14px;color:var(--muted)"><code>TokenModel</code> captures exact sampled token IDs &amp; logprobs with <code>response_mask=0</code> on MCP tool outputs and sticky <code>request_id</code> prefix caching in <code>verl</code>.</p>
+    </div>
+    <div class="panel">
+      <div class="eyebrow">Plane 3 · Stateless MCP Tools</div>
+      <h3>3 Transports, 1 Server</h3>
+      <p style="font-size:14px;color:var(--muted)"><code>BrownoutMCP</code> serves the same tools via <code>inproc</code> (512-thread RL), stateless <code>POST /mcp</code> (clusters/Modal), and <code>stdio</code> (Claude Code), logging full <code>structuredContent</code>.</p>
+    </div>
+  </div>
+
+  <h2>Next Research Pillar: Counterfactual Twin &amp; Inoculation Suite</h2>
+  <div class="panel">
+    <p style="margin-top:0">
+      Every base task across <b>FinQA</b>, <b>TAT-QA</b>, <b>CRUXEval</b>, <b>BIRD</b>, and <b>HiL-Bench</b> is evaluated across four matched variants—<b>Base</b>, <b>Answer-Changing</b> (deciding evidence edited), <b>Placebo</b> (irrelevant edit), and <b>Misleading</b> (planted decoy)—plus a matched <b>No-Feedback</b> memorization control, decomposing raw accuracy into <b>True Evidence-Dependent Solve Rate (EDS)</b>.
+    </p>
+    <div class="actions" style="margin:12px 0 0">
+      <a class="btn sm" href="/dashboards/#suite">View 10-Environment Suite &amp; BIRD↔HiL-Bench Overlap →</a>
+      <a class="btn sm" href="/dashboards/#prod">View All 16 Production Cases →</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div><b>Brownout</b> · Open RL Environment Harness (MIT) · Built from scratch</div>
+  <div>Data synced from repo via <code>python research/build_site.py</code> · Static Cloudflare Pages ready</div>
+</footer>
+
+<script>
+const d = window.BROWNOUT_DATA;
+if (d && d.prod_cases) {
+  document.getElementById("kpi-cases").textContent = d.prod_cases.length + " cases";
+}
+</script>
+</body>
+</html>
