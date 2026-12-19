@@ -1105,7 +1105,7 @@ window.BROWNOUT_DATA = {
       "title": "MCP core: one stateless MCP 2026-07-28 tool server, three transports (inproc, HTTP, stdio), McpEnv and drop-in experiment folders",
       "why": "Every experiment's tools run the same way for FakeModel tests, API models, Claude Code and verl GRPO, and every call is logged with its structuredContent so verifiers read evidence_ids, not tool text (D6).",
       "status": "experimental",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "entry": [
         "src/mcp_core.py::BrownoutMCP",
         "src/mcp_core.py::ToolResult",
@@ -1135,6 +1135,40 @@ window.BROWNOUT_DATA = {
           "version": "1.0.1",
           "date": "2026-12-19",
           "note": "Fix: McpEnv.reset() closes the HTTP server or stdio process it opened if connect() or tools/list fails (no leaked port or child)."
+        },
+        {
+          "version": "1.0.2",
+          "date": "2026-12-19",
+          "note": "python -m src.mcp_core --folder F --list: prints a folder env's tools (terminal / writes marked) and tasks, then exits. Used by Docs/RUN_ENVS.md to check an env loads before running it."
+        }
+      ]
+    },
+    {
+      "id": "env-guide",
+      "title": "Env guide: a page that traces one real MCP episode step by step, plus the example and template envs it teaches from",
+      "why": "So anyone can learn how an env flows through registry, McpEnv, transport, tools, model, harness, verifier and trace from real data, then copy the template and build envs that score evidence, not just answers.",
+      "status": "experimental",
+      "version": "1.0.0",
+      "entry": [
+        "tools/env_guide.py::build",
+        "tools/env_guide.py::main",
+        "Docs/ENV_GUIDE.html",
+        "Docs/RUN_ENVS.md",
+        "experiments/example_lookup/tools.py::make_mcp",
+        "experiments/example_lookup/verifier.py::LookupVerifier",
+        "experiments/_template/tools.py::make_mcp",
+        "experiments/_template/verifier.py::TemplateVerifier"
+      ],
+      "tests": [
+        "tests/env_guide_test.py"
+      ],
+      "run": "python -m unittest tests.env_guide_test; python tools/env_guide.py",
+      "docs": "Docs/ENV_GUIDE.html, Docs/RUN_ENVS.md",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-19",
+          "note": "Created on the user's request (a doc to understand and trace how an env works, so they and others can build many envs, and a small doc to run them one by one). The page is generated from a recorded fake-model run of experiments/example_lookup over inproc, HTTP and stdio; its script was checked against a stub DOM in Node, not yet in a browser."
         }
       ]
     }

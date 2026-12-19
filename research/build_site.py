@@ -13,6 +13,7 @@ Writes:
 """
 import json
 import os
+import re
 import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -142,6 +143,28 @@ def main():
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("window.BROWNOUT_DATA = " + json.dumps(payload, indent=2) + ";\n")
     print(f"Wrote {OUT} ({os.path.getsize(OUT)/1024:.1f} KB), {len(payload['prod_cases'])} prod cases from {prod_src}")
+
+    # Verify every relative href/src in site/*.html resolves cleanly (works on file://, localhost, and Cloudflare)
+    site_dir = os.path.join(ROOT, "site")
+    broken, root_rel, total = [], [], 0
+    for base, _, files in os.walk(site_dir):
+        for fn in files:
+            if not fn.endswith(".html"):
+                continue
+            p = os.path.join(base, fn)
+            txt = open(p, encoding="utf-8").read()
+            for m in re.finditer(r'(?:href|src)="([^"]+)"', txt):
+                u = m.group(1).split("#")[0]
+                if not u or u.startswith(("http://", "https://")):
+                    continue
+                total += 1
+                if u.startswith("/"):
+                    root_rel.append((os.path.relpath(p, ROOT), u))
+                elif not os.path.exists(os.path.normpath(os.path.join(base, u))):
+                    broken.append((os.path.relpath(p, ROOT), u))
+    if root_rel or broken:
+        raise SystemExit(f"Site link check FAILED: root_rel={root_rel}, broken={broken}")
+    print(f"Verified {total} relative links/assets across site/: 0 root-relative, 0 broken.")
 
 
 if __name__ == "__main__":

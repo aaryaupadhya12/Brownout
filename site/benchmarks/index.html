@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>10 Public Benchmarks — Brownout</title>
-<link rel="stylesheet" href="/styles.css">
-<script src="/common.js"></script>
-<script src="/data.js"></script>
+<link rel="stylesheet" href="../styles.css">
+<script src="../common.js"></script>
+<script src="../data.js"></script>
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="/"><span class="brand-dot"></span>Brownout</a>
+    <a class="brand" href="../index.html"><span class="brand-dot"></span>Brownout</a>
     <nav class="nav">
-      <a href="/">Overview</a>
-      <a href="/guide/">Walkthrough &amp; 2D</a>
-      <a class="active" href="/benchmarks/">10 Benchmarks</a>
-      <a href="/research/">Research (2 Papers)</a>
-      <a href="/dashboards/">Dashboards</a>
-      <a href="/versions/">Versions</a>
+      <a href="../index.html">Overview</a>
+      <a href="../guide/index.html">Walkthrough &amp; 2D</a>
+      <a class="active" href="../benchmarks/index.html">10 Benchmarks</a>
+      <a href="../research/index.html">Research (2 Papers)</a>
+      <a href="../dashboards/index.html">Dashboards</a>
+      <a href="../versions/index.html">Versions</a>
       <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
     </nav>
   </div>
@@ -31,7 +31,7 @@
     These 10 real, public environments plug directly into Brownout's 4-file drop-in MCP architecture
     (<code>config.json</code>, <code>tasks.py</code>, <code>tools.py</code>, <code>verifier.py</code>).
     Internal paper findings and counterfactual study results live separately under the
-    <a href="/research/">Research</a> tab.
+    <a href="../research/index.html">Research</a> tab.
   </p>
 
   <div class="kpi-grid">
@@ -76,14 +76,14 @@
       <span class="badge info">Next · Fastest End-to-End RLVR</span>
       <h3>Step 2–5: <code>gsm8k-calc</code> → <code>faitheval</code> → <code>hotpotqa-wiki</code> → <code>bfcl</code></h3>
       <p style="font-size:14px;color:var(--muted)">Each is &lt;50 MB, zero containers, and teaches a distinct MCP pattern: calculator tool + fault injection, abstention, multi-hop retrieval with <code>evidence_ids</code>, and stateful mock APIs—before scaling to FinQA, TAT-QA, BIRD, and HiL-Bench.</p>
-      <a class="btn sm" href="/guide/#walkthrough">Open Step-by-Step Drop-In Walkthrough →</a>
+      <a class="btn sm" href="../guide/index.html#walkthrough">Open Step-by-Step Drop-In Walkthrough →</a>
     </div>
   </div>
 </main>
 
 <footer>
   <div><b>Brownout Public Benchmarks</b> · Separated from Paper 1 &amp; Paper 2 research results</div>
-  <div><a href="/research/">View Research Tab (2 Papers) →</a></div>
+  <div><a href="../research/index.html">View Research Tab (2 Papers) →</a></div>
 </footer>
 
 <script>

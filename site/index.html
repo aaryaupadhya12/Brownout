@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brownout — Evidence-Dependence &amp; Tamper-Proof RL Environments</title>
-<link rel="stylesheet" href="/styles.css">
-<script src="/common.js"></script>
-<script src="/data.js"></script>
+<link rel="stylesheet" href="./styles.css">
+<script src="./common.js"></script>
+<script src="./data.js"></script>
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="/"><span class="brand-dot"></span>Brownout</a>
+    <a class="brand" href="./index.html"><span class="brand-dot"></span>Brownout</a>
     <nav class="nav">
-      <a class="active" href="/">Overview</a>
-      <a href="/guide/">Walkthrough &amp; 2D</a>
-      <a href="/benchmarks/">10 Benchmarks</a>
-      <a href="/research/">Research (2 Papers)</a>
-      <a href="/dashboards/">Dashboards</a>
-      <a href="/versions/">Versions</a>
+      <a class="active" href="./index.html">Overview</a>
+      <a href="./guide/index.html">Walkthrough &amp; 2D</a>
+      <a href="./benchmarks/index.html">10 Benchmarks</a>
+      <a href="./research/index.html">Research (2 Papers)</a>
+      <a href="./dashboards/index.html">Dashboards</a>
+      <a href="./versions/index.html">Versions</a>
       <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
     </nav>
   </div>
@@ -34,9 +34,9 @@
   </p>
 
   <div class="actions">
-    <a class="btn primary" href="/blog/unconfirmed-passes-cloud-opsbench/">Read Flagship Finding (89/322 Unconfirmed) →</a>
-    <a class="btn" href="/dashboards/">Explore Live Dashboards</a>
-    <a class="btn" href="/versions/">Version Matrix &amp; SHA Ledger</a>
+    <a class="btn primary" href="./blog/unconfirmed-passes-cloud-opsbench/index.html">Read Flagship Finding (89/322 Unconfirmed) →</a>
+    <a class="btn" href="./dashboards/index.html">Explore Live Dashboards</a>
+    <a class="btn" href="./versions/index.html">Version Matrix &amp; SHA Ledger</a>
   </div>
 
   <div class="kpi-grid">
@@ -64,19 +64,19 @@
 
   <h2 class="clean">Research Findings &amp; Live Dashboards</h2>
   <div class="grid3">
-    <a class="panel panel-link" href="/blog/unconfirmed-passes-cloud-opsbench/">
+    <a class="panel panel-link" href="./blog/unconfirmed-passes-cloud-opsbench/index.html">
       <span class="badge warn">Published Finding · Cloud-OpsBench</span>
       <h3>In 89 of 322 correct answers, the agent never checked the evidence</h3>
       <p style="color:var(--muted);font-size:14px">Re-grading 1,095 saved runs with a strict milestone verifier, dual LLM judges, negative controls, and 1,100 non-LLM upstream expert paths.</p>
     </a>
 
-    <a class="panel panel-link" href="/dashboards/#harbor">
+    <a class="panel panel-link" href="./dashboards/index.html#harbor">
       <span class="badge ok">Container Security · Terminal-Bench 2.0</span>
       <h3>Why in-container hardening loses—and fresh-container <code>transplant</code> wins</h3>
       <p style="color:var(--muted);font-size:14px">7 live reward hacks (<code>daemon</code>, <code>conftest</code>, <code>toolchain</code>, <code>service</code>, <code>overwrite</code>, <code>forge</code>, <code>workdir</code>) tested across <code>harbor</code>, <code>brownout</code>, and <code>transplant</code>.</p>
     </a>
 
-    <a class="panel panel-link" href="/dashboards/#mcp">
+    <a class="panel panel-link" href="./dashboards/index.html#mcp">
       <span class="badge info">Architecture · MCP 2026-07-28</span>
       <h3>One drop-in folder → eval, Claude Code, and 512x TITO RL</h3>
       <p style="color:var(--muted);font-size:14px">Stateless 3-transport MCP core (<code>server/discover</code> + legacy <code>initialize</code>), hidden <code>structuredContent</code> evidence tracking, and interactive wire simulator.</p>
@@ -108,8 +108,9 @@
       Every base task across <b>FinQA</b>, <b>TAT-QA</b>, <b>CRUXEval</b>, <b>BIRD</b>, and <b>HiL-Bench</b> is evaluated across four matched variants—<b>Base</b>, <b>Answer-Changing</b> (deciding evidence edited), <b>Placebo</b> (irrelevant edit), and <b>Misleading</b> (planted decoy)—plus a matched <b>No-Feedback</b> memorization control, decomposing raw accuracy into <b>True Evidence-Dependent Solve Rate (EDS)</b>.
     </p>
     <div class="actions" style="margin:12px 0 0">
-      <a class="btn sm" href="/dashboards/#suite">View 10-Environment Suite &amp; BIRD↔HiL-Bench Overlap →</a>
-      <a class="btn sm" href="/dashboards/#prod">View All 16 Production Cases →</a>
+      <a class="btn sm" href="./benchmarks/index.html">View 10 Public Benchmarks →</a>
+      <a class="btn sm" href="./research/index.html">View Research (2 Papers) →</a>
+      <a class="btn sm" href="./dashboards/index.html#prod">View All 16 Production Cases →</a>
     </div>
   </div>
 </main>
