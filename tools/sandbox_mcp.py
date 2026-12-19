@@ -4,7 +4,8 @@ Claude Code starts it (see src/harbor/agents.py, ClaudeCodeAgent) with:
     python tools/sandbox_mcp.py --sandbox <id> --workdir /app --log calls.jsonl [--backend daytona]
 
 The model gets bash / read_file / write_file, and nothing that touches this machine. Every call is
-appended to --log as one JSON line (the episode's trace reads it back).
+appended to --log as one JSON line (the episode's trace reads it back): args and result are cut
+at MAX_LOG characters (the result keeps its end), and "truncated" says when either was cut.
 """
 
 import argparse
@@ -20,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.sandboxes import SandboxError, get_backend  # noqa: E402
 
 MAX_OUT = 30_000
+MAX_LOG = 100_000      # D6 (RESEARCH_BIBLE.md): the call log keeps up to 100,000 characters, was 4,000
 
 TOOLS = [
     {"name": "bash",
@@ -84,10 +86,12 @@ class Server:
             text, error = f"wrote {len(data)} bytes to {path}", False
         else:
             text, error = f"unknown tool {name}", True
+        long_args = [k for k, v in args.items() if isinstance(v, str) and len(v) > MAX_LOG]
         with open(self.log_path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"tool": name, "args": {k: (v[:4000] if isinstance(v, str) else v) for k, v in args.items()},
-                                "result": text[-4000:], "is_error": error,
-                                "seconds": round(time.time() - t0, 2)}) + "\n")
+            f.write(json.dumps({"tool": name, "args": {k: (v[:MAX_LOG] if isinstance(v, str) else v) for k, v in args.items()},
+                                "result": text[-MAX_LOG:], "is_error": error,
+                                "seconds": round(time.time() - t0, 2),
+                                "truncated": bool(long_args) or len(text) > MAX_LOG}) + "\n")
         return text, error
 
     def handle_message(self, msg):

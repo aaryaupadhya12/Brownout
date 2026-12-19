@@ -24,13 +24,14 @@
       "title": "Env discovery and @reward/@metric/@stop scoring",
       "why": "A crashed scorer must give grader.ok=False, never reward 0; envs are found by folder.",
       "status": "live",
-      "version": "1.0.0",
-      "entry": ["src/registry.py::get", "src/registry.py::names", "src/registry.py::register",
+      "version": "1.1.0",
+      "entry": ["src/registry.py::load_folder", "src/registry.py::get", "src/registry.py::names", "src/registry.py::register",
                 "src/scoring.py::reward", "src/scoring.py::metric", "src/scoring.py::stop", "src/scoring.py::Verifier"],
       "tests": ["tests/registry_test.py", "tests/contracts_test.py"],
       "run": "python -m unittest tests.registry_test tests.contracts_test",
       "docs": "Docs/HARNESS.md",
-      "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Registered as found at a76f547."}]
+      "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Registered as found at a76f547."},
+                    {"version": "1.1.0", "date": "2026-12-19", "note": "get(name_or_path): a registered name works exactly as before; an existing folder path loads a drop-in experiment (load_folder: tasks.py, tools.py, verifier.py, config.json or flat config.yaml; or env.py build_spec). For mcp-core."}]
     },
     {
       "id": "harbor-verifier",
@@ -61,13 +62,14 @@
       "title": "Sandbox backends (Daytona) and the logged sandbox MCP server",
       "why": "Agents see task data only through logged tools; every backend must emit the same trace schema (Research Bible D1).",
       "status": "live",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "entry": ["src/sandboxes/base.py::Backend", "src/sandboxes/base.py::ExecResult", "src/sandboxes/base.py::SandboxError",
                 "src/sandboxes/daytona.py::DaytonaBackend", "tools/sandbox_mcp.py::Server", "tools/sandbox_mcp.py::main"],
       "tests": ["tests/sandbox_contract_test.py"],
       "run": "python -m unittest tests.sandbox_contract_test",
       "docs": "Docs/SUPPORTED_VERSIONS.html#daytona",
-      "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Registered: daytona[v0-sdk]==2.11.0, MCP server 0.1.0 (bash, read_file, write_file)."}]
+      "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Registered: daytona[v0-sdk]==2.11.0, MCP server 0.1.0 (bash, read_file, write_file)."},
+                    {"version": "1.1.0", "date": "2026-12-19", "note": "D6 (RESEARCH_BIBLE.md): the call log keeps up to 100,000 characters of args and result (was 4,000) and adds \"truncated\". Existing fields unchanged."}]
     },
     {
       "id": "harbor-eval-runner",
@@ -128,14 +130,15 @@
       "title": "verl bridge: GRPO on Brownout envs (TokenModel, agent loop, Modal app)",
       "why": "Training uses the same env, limits and verifier as the benchmark; infra failures give no gradient.",
       "status": "live",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "entry": ["train/verl_bridge/token_model.py::TokenModel", "train/verl_bridge/agent_loop.py::BrownoutAgentLoop",
                 "train/verl_bridge/renderers.py::make_renderers", "train/verl_bridge/modal_app.py::train",
                 "train/verl_bridge/modal_app.py::evaluate", "train/verl_bridge/pilot.sh~verl.trainer.main_ppo"],
-      "tests": ["tests/token_model_test.py"],
-      "run": "python -m unittest tests.token_model_test",
+      "tests": ["tests/token_model_test.py", "tests/verl_bridge_config_test.py"],
+      "run": "python -m unittest tests.token_model_test tests.verl_bridge_config_test",
       "docs": "train/verl_bridge/README.md, train/verl_bridge/DEBUGGING.md",
-      "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Registered: verl v0.9.1, Qwen3-4B on Modal H100."}]
+      "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Registered: verl v0.9.1, Qwen3-4B on Modal H100."},
+                    {"version": "1.1.0", "date": "2026-12-19", "note": "De-hardcoded for mcp-core: env from the row or BROWNOUT_ENV (name or folder); extra_fields gain \"reward\" next to \"jra\"; env errors (e.g. a dead MCP server) count as infra failures and are masked out; settings() reads the BROWNOUT_* knobs; pilot.sh takes BROWNOUT_MAX_TURNS from outside. modal_app: BROWNOUT_MODEL/_MODEL_REVISION/_GPU/_ENV/_SPLIT_FILE/_EXCLUDE_TRAIN, Cloud-OpsBench cloned only for cloudops envs. Defaults unchanged. Not yet run on Modal."}]
     },
     {
       "id": "preflight-gate",
@@ -222,6 +225,38 @@
       "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "Created on the user's request: incoming (before pull/merge), sync (Antigravity), security scan, PR description template and check, pre-push gate for every pushed branch, user-only logged waiver. Experimental until it has gated a real push."},
                     {"version": "1.0.1", "date": "2026-12-17", "note": "Fix: sync prints each agent-monitor alert on one line (multi-line commands garbled the report)."},
                     {"version": "1.0.2", "date": "2026-12-17", "note": "Secret patterns at least as strict as preflight's (20+ character tokens, wandb keys, assigned secrets): preflight caught a fake token in a test fixture that the gate had let through."}]
+    },
+    {
+      "id": "mcp-core",
+      "title": "MCP core: one stateless MCP 2026-07-28 tool server, three transports (inproc, HTTP, stdio), McpEnv and drop-in experiment folders",
+      "why": "Every experiment's tools run the same way for FakeModel tests, API models, Claude Code and verl GRPO, and every call is logged with its structuredContent so verifiers read evidence_ids, not tool text (D6).",
+      "status": "experimental",
+      "version": "1.0.0",
+      "entry": [
+        "src/mcp_core.py::BrownoutMCP",
+        "src/mcp_core.py::ToolResult",
+        "src/mcp_core.py::HttpServer",
+        "src/mcp_core.py::InprocClient",
+        "src/mcp_core.py::HttpClient",
+        "src/mcp_core.py::StdioClient",
+        "src/mcp_core.py::call_record",
+        "src/mcp_core.py::main",
+        "src/mcp_env.py::McpEnv",
+        "src/registry.py::load_folder"
+      ],
+      "tests": [
+        "tests/mcp_core_test.py",
+        "tests/verl_bridge_config_test.py"
+      ],
+      "run": "python -m unittest tests.mcp_core_test tests.verl_bridge_config_test",
+      "docs": "src/mcp_core.py, src/mcp_env.py (module docs); spec Docs/MCP_ARCHITECTURE.md section 3 (antigravity/research-explorer 0978452)",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-19",
+          "note": "Created from Docs/MCP_ARCHITECTURE.md section 3. Dual-era: speaks MCP 2026-07-28 (server/discover, per-request _meta version, Mcp-Method/Mcp-Name/MCP-Protocol-Version checks, Origin 403) and still answers legacy initialize. Experimental: tested offline (FakeModel, TokenModel, local port, child process), never run with a real model, Claude Code or verl."
+        }
+      ]
     }
   ]
 }

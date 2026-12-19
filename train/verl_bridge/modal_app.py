@@ -1,5 +1,17 @@
 """Run pilot.sh on a Modal GPU. Everything that must survive the container goes in /vol.
-Model and GPU are set once below (MODEL, GPU).
+
+Settings (defaults = the Cloud-OpsBench pilot). Modal fixes the GPU and image when this file is
+imported, so they are environment variables, not arguments; they are copied into the image so
+the container reads the same values:
+    BROWNOUT_MODEL           Qwen/Qwen3-4B          HF repo id
+    BROWNOUT_MODEL_REVISION  (latest)               pin a commit for a write-up
+    BROWNOUT_GPU             H100
+    BROWNOUT_ENV             cloudops-boutique      registered name or drop-in folder (src/registry.py)
+    BROWNOUT_SPLIT_FILE      splits/cloudops-boutique.json (CloudOps only; required for other envs)
+    BROWNOUT_EXCLUDE_TRAIN   CloudOps: the three all-0 categories below; other envs: ""
+Cloud-OpsBench is cloned into the image only when BROWNOUT_ENV is a cloudops env.
+    BROWNOUT_ENV=./pilots/inoculation BROWNOUT_SPLIT_FILE=splits/inoculation.json \\
+        modal run --detach train/verl_bridge/modal_app.py::train --stage smoke
 
     modal run train/verl_bridge/modal_app.py::download         # CPU only: MODEL into /vol (once per model)
     modal run train/verl_bridge/modal_app.py::check            # build the image + pre-flight checks
@@ -28,31 +40,65 @@ import modal
 app = modal.App("brownout-verl")
 vol = modal.Volume.from_name("brownout-train", create_if_missing=True)
 
-# The one switch for model size. Qwen3-4B fits an H100; Qwen3-8B needs an H200 (141 GB):
+# Model size: Qwen3-4B fits an H100; Qwen3-8B needs an H200 (141 GB):
 # on 80 GB its fp32 trainer copy (33 GB) + SGLang + the first weight sync run out of memory.
-MODEL = "Qwen/Qwen3-4B"
-GPU = "H100"
+MODEL = os.environ.get("BROWNOUT_MODEL", "Qwen/Qwen3-4B")
+MODEL_REVISION = os.environ.get("BROWNOUT_MODEL_REVISION") or None
+GPU = os.environ.get("BROWNOUT_GPU", "H100")
+ENV_TARGET = os.environ.get("BROWNOUT_ENV", "cloudops-boutique")
+CLOUDOPS = ENV_TARGET.startswith("cloudops")
 NAME = MODEL.split("/")[-1].lower()                         # "qwen3-4b": runs/checkpoints per model
+ENV_TAG = "cloudops" if CLOUDOPS else os.path.basename(os.path.normpath(ENV_TARGET)).lower()  # W&B run names
+SPLIT_FILE = os.environ.get("BROWNOUT_SPLIT_FILE") or (
+    "splits/cloudops-boutique.json" if ENV_TARGET == "cloudops-boutique" else None)
 # Task categories left out of TRAINING (val/test keep all). The pilot showed these give only
 # all-0 GRPO groups for Qwen3-4B (no gradient, ~20% of compute). "" = train on everything.
-EXCLUDE_TRAIN = "boutique-admission,boutique-codedefect,boutique-performance"
+EXCLUDE_TRAIN = os.environ.get("BROWNOUT_EXCLUDE_TRAIN", (
+    "boutique-admission,boutique-codedefect,boutique-performance" if ENV_TARGET == "cloudops-boutique" else ""))
 MODEL_DIR = f"/vol/models/{MODEL.split('/')[-1]}"
 
-image = (
-    # verl's prebuilt SGLang stack (torch, sglang, flash-attn, ray). It does NOT include verl itself.
-    # sgl0512 = SGLang 0.5.12, the version verl v0.9.1 pins (sgl055 was too old for it)
-    modal.Image.from_registry("verlai/verl:sgl0512.dev4")
-    .entrypoint([])                                         # the image's own entrypoint can block Modal's
-    .run_commands(
+
+def image_commands(cloudops: bool) -> list[str]:
+    """Build steps for the training image. The Cloud-OpsBench clone only for CloudOps envs."""
+    cmds = [
         # verl pinned (latest release). --no-deps keeps the image's torch/sglang, so verl's one
         # extra runtime dep, TransferQueue (needed by the default V1 trainer), is installed by hand.
         "pip install --no-deps git+https://github.com/volcengine/verl.git@v0.9.1",
         # pinned: TQ main (after v0.1.11) raises on fields a GRPO run never writes
         # (ref_log_prob, values); verl v0.9.1 was released against v0.1.10/0.1.11
         "pip install --no-deps git+https://github.com/Ascend/TransferQueue.git@v0.1.11",
-        "git clone https://github.com/LLM4Ops/Cloud-OpsBench /opt/cloudopsbench",
-    )
+    ]
+    if cloudops:
+        cmds.append("git clone https://github.com/LLM4Ops/Cloud-OpsBench /opt/cloudopsbench")
+    return cmds
+
+
+def env_vars() -> dict:
+    """What every GPU job gets about the env: which one, and the Cloud-OpsBench data if it needs it."""
+    out = {"BROWNOUT_ENV": ENV_TARGET}
+    if CLOUDOPS:
+        out["CLOUDOPSBENCH_ROOT"] = "/opt/cloudopsbench"
+    return out
+
+
+def settings_in_image() -> dict:
+    """The settings above, baked into the image so the container's import agrees with this one."""
+    out = {"BROWNOUT_MODEL": MODEL, "BROWNOUT_GPU": GPU, "BROWNOUT_ENV": ENV_TARGET,
+           "BROWNOUT_EXCLUDE_TRAIN": EXCLUDE_TRAIN}
+    if MODEL_REVISION:
+        out["BROWNOUT_MODEL_REVISION"] = MODEL_REVISION
+    if SPLIT_FILE:
+        out["BROWNOUT_SPLIT_FILE"] = SPLIT_FILE
+    return out
+
+image = (
+    # verl's prebuilt SGLang stack (torch, sglang, flash-attn, ray). It does NOT include verl itself.
+    # sgl0512 = SGLang 0.5.12, the version verl v0.9.1 pins (sgl055 was too old for it)
+    modal.Image.from_registry("verlai/verl:sgl0512.dev4")
+    .entrypoint([])                                         # the image's own entrypoint can block Modal's
+    .run_commands(*image_commands(CLOUDOPS))
     .env({
+        **settings_in_image(),
         "PYTHONUNBUFFERED": "1",            # print immediately; piped Python output is otherwise held back
         "NCCL_NVLS_ENABLE": "0",
         # trainer and SGLang share the GPU and pass weights via CUDA IPC; expandable segments
@@ -65,7 +111,7 @@ image = (
 download_image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("huggingface-hub")
-    .env({"HF_XET_HIGH_PERFORMANCE": "1"})
+    .env({"HF_XET_HIGH_PERFORMANCE": "1", **settings_in_image()})
 )
 
 
@@ -81,17 +127,17 @@ def download():
     """Weights onto the volume on a cheap CPU container, so the H100 never waits on a download."""
     from huggingface_hub import snapshot_download
 
-    snapshot_download(MODEL, local_dir=MODEL_DIR)           # TODO: pin revision= for the write-up
+    snapshot_download(MODEL, local_dir=MODEL_DIR, revision=MODEL_REVISION)   # None = latest
     vol.commit()
     print("downloaded to", MODEL_DIR)
 
 
-@app.function(image=image, gpu="H100", volumes={"/vol": vol},
+@app.function(image=image, gpu=GPU, volumes={"/vol": vol},
               secrets=[modal.Secret.from_name("brownout")], timeout=30 * 60)
 def check():
     """Pre-flight, instead of `modal shell` (not on Windows). Stops at the first failure."""
     os.chdir("/root/brownout")
-    env = {**os.environ, "CLOUDOPSBENCH_ROOT": "/opt/cloudopsbench", "HF_HOME": "/vol/hf"}
+    env = {**os.environ, **env_vars(), "HF_HOME": "/vol/hf"}
     for cmd in [
         "nvidia-smi",
         "python -c \"import verl, sglang; print('verl', verl.__version__, 'sglang', sglang.__version__)\"",
@@ -164,8 +210,13 @@ def _watch(stage: str, stop: threading.Event, local_dir: str, vol_dir: str):
               # 6 h cap: the 50-step run needs ~4 h. A silent hang (error 9 in DEBUGGING.md) can't
               # bill more than this; full resumes from its last 10-step checkpoint if cut off
               secrets=[modal.Secret.from_name("brownout")], timeout=6 * 3600)
-def train(stage: str = "smoke"):
+def train(stage: str = "smoke", exclude_train: str | None = None, split_file: str | None = None):
+    """exclude_train / split_file: per-run overrides of BROWNOUT_EXCLUDE_TRAIN / BROWNOUT_SPLIT_FILE."""
     os.chdir("/root/brownout")
+    exclude_train = EXCLUDE_TRAIN if exclude_train is None else exclude_train
+    split_file = split_file or SPLIT_FILE
+    if not split_file:
+        raise SystemExit(f"BROWNOUT_ENV={ENV_TARGET}: set BROWNOUT_SPLIT_FILE or pass --split-file")
     if not os.path.exists(f"{MODEL_DIR}/config.json"):
         raise SystemExit(f"no model at {MODEL_DIR}: run `modal run ...modal_app.py::download` first")
     data_dir = f"/root/data/{stage}"                        # local; rebuilt below, nothing to keep
@@ -174,9 +225,9 @@ def train(stage: str = "smoke"):
            "MODEL": MODEL_DIR,                              # local copy, no download on the GPU
            "BROWNOUT_TOOL_PARSER": "hermes",
            "BROWNOUT_MODEL_ID": f"{NAME}-lora-{stage}",
-           "EXPERIMENT": f"cloudops-grpo-{NAME}-{stage}",  # W&B run name
+           "EXPERIMENT": f"{ENV_TAG}-grpo-{NAME}-{stage}",  # W&B run name
            "NGPUS": "1",
-           "CLOUDOPSBENCH_ROOT": "/opt/cloudopsbench",
+           **env_vars(),
            "HF_HOME": "/vol/hf",
            "DATA": data_dir,
            # our agent loop saves every episode here (local disk); _copy_episodes puts them
@@ -184,10 +235,10 @@ def train(stage: str = "smoke"):
            "BROWNOUT_SAVE_DIR": f"/root/episodes/train-{NAME}-{stage}",
            "HYDRA_FULL_ERROR": "1"}                         # full traceback, not the short one
 
-    # rebuilt every run (seconds), so EXCLUDE_TRAIN changes always take effect
+    # rebuilt every run (seconds), so exclude_train changes always take effect
     subprocess.run(["python", "-m", "train.verl_bridge.make_dataset",
-                    "--split-file", "splits/cloudops-boutique.json", "--out", data_dir,
-                    "--exclude-train", EXCLUDE_TRAIN], env=env, check=True)
+                    "--split-file", split_file, "--out", data_dir,
+                    "--exclude-train", exclude_train], env=env, check=True)
 
     os.makedirs("/vol/logs", exist_ok=True)
     # What Ray sees, written at the top of the log. If GPU is missing or CPU is tiny here,
@@ -229,11 +280,14 @@ def train(stage: str = "smoke"):
 
 @app.function(image=image, gpu=GPU, cpu=8, memory=98304, volumes={"/vol": vol},
               secrets=[modal.Secret.from_name("brownout")], timeout=2 * 3600)
-def evaluate(step: int = 0, split: str = "test", samples: int = 1):
+def evaluate(step: int = 0, split: str = "test", samples: int = 1, split_file: str | None = None):
     """step: 0 = the base model, N = checkpoints/<NAME>-full/global_step_N.
     samples: 1 = greedy (as the in-training val); >1 = that many samples per task at the
     training temperature (mean@N: less noise, N times the episodes)."""
     os.chdir("/root/brownout")
+    split_file = split_file or SPLIT_FILE
+    if not split_file:
+        raise SystemExit(f"BROWNOUT_ENV={ENV_TARGET}: set BROWNOUT_SPLIT_FILE or pass --split-file")
     ckpt = f"/vol/checkpoints/{NAME}-full/global_step_{step}"
     if step and not os.path.isdir(ckpt):
         raise SystemExit(f"no checkpoint {ckpt}")
@@ -246,7 +300,7 @@ def evaluate(step: int = 0, split: str = "test", samples: int = 1):
            "BROWNOUT_MODEL_ID": label,
            "EXPERIMENT": label,                             # W&B run name
            "NGPUS": "1",
-           "CLOUDOPSBENCH_ROOT": "/opt/cloudopsbench",
+           **env_vars(),
            "HF_HOME": "/vol/hf",
            "DATA": data_dir,
            # all = every Boutique task (upstream's table). Episodes still land in train/ val/ test/
@@ -256,7 +310,7 @@ def evaluate(step: int = 0, split: str = "test", samples: int = 1):
            "BROWNOUT_SAVE_DIR": f"/root/episodes/{label}",
            "HYDRA_FULL_ERROR": "1"}
     subprocess.run(["python", "-m", "train.verl_bridge.make_dataset",
-                    "--split-file", "splits/cloudops-boutique.json", "--out", data_dir],
+                    "--split-file", split_file, "--out", data_dir],
                    env=env, check=True)
 
     # val_batch_size: verl otherwise sends the whole val set at once. 116 at once is known to

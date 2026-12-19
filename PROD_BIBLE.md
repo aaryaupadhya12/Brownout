@@ -70,6 +70,7 @@
 | `python tools/agent_monitor.py [brief]` | The **agent monitor**. The three hooks above also append every call they see to `logs/agents/events.jsonl` (git-ignored; secrets masked; file contents never written). With no argument: a local page (127.0.0.1:8765, opens in the browser, refreshes every 3 s) with both agents side by side, alerts (denied, asked, or matching the watch list: routing around hooks, secrets, installs, edits to the rules or registry), cases touched, agent branches, both bibles' open next steps and the bible check. `brief`: the same as text, for an agent catching up on the other. It sees only what the hooks match (not Claude Code's reads or searches). |
 | `python tools/cicd_gate.py` + `CICD_BIBLE.md` | The **CI/CD gate**: `incoming <ref>` before any pull or merge, `sync` with Antigravity, `security` scan, `pr-template`/`pr` for the required `Docs/prs/<branch>.md`, `check` before a push. `.githooks/pre-push` runs it for every pushed branch, for anyone. git-guard denies agents `git pull` and setting `BROWNOUT_GATE_WAIVER`. |
 | `python tools/trace_space.py [run.json]` | **Trace space**: a slow 3D replay of one saved episode from `runs/` (read-only). Time runs into the screen; lanes Task, Model, Tools, Environment, Verifier; block height = time taken, red = error. A packet walks the episode's path at ¼×–4× and the camera follows; click a block for the full command or output. Reads Harbor runs and harness trajectories. Local only (127.0.0.1:8766). |
+| `src/mcp_core.py` + `src/mcp_env.py` | **MCP core**: one tool server (`BrownoutMCP`, MCP 2026-07-28, still answers legacy `initialize`) over three transports: inproc, HTTP (`POST /mcp`, loopback, header and Origin checks) and stdio. `McpEnv` makes it a Brownout Env; every call goes into `final_state["mcp_calls"]` with its full `structuredContent` (D6). `registry.get("./experiments/x")` loads a drop-in folder (`tasks.py`, `tools.py`, `verifier.py`, `config.json`); `python -m src.mcp_core --folder F --task-id T` serves its tools. |
 
 Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/preflight.py --install` does it).
 
@@ -209,3 +210,29 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   `.githooks/pre-push` runs `tools/cicd_gate.py` between the prod bible check and preflight.
 - **Evidence / Files:** see `CICD_BIBLE.md` Part III; `tests/cicd_gate_test.py`, `tests/prod_bible_test.py`.
 - **Next step:** As in `CICD_BIBLE.md`.
+
+### [2026-12-19] MCP core: one tool server, three transports, drop-in folders (mcp-core 1.0.0)
+- **Type:** Release
+- **Author:** User (handed over Antigravity's `Docs/MCP_ARCHITECTURE.md` section 3), built by Claude Code
+- **Summary:** `src/mcp_core.py` (stdlib MCP server and clients: inproc, streamable HTTP, stdio; D6 call log
+  capped at 100,000 characters with `truncated`), `src/mcp_env.py` (`McpEnv`), folder loading in
+  `src/registry.py` (env-registry-scoring 1.1.0), D6 in `tools/sandbox_mcp.py` (sandbox-backends 1.1.0) and a
+  de-hardcoded verl bridge with unchanged defaults (verl-bridge 1.1.0). Built on branch `aarya/mcp-core`, not
+  `claude/mcp-core` as the spec says (rule 9 naming).
+- **Departures from the spec, on purpose:** (1) MCP 2026-07-28 removed `initialize`; the server speaks
+  `server/discover` and still answers `initialize` for older clients, and the client falls back to it.
+  (2) The model sees only `{"output", "is_error"}`: `structuredContent` goes to the trace for verifiers, not
+  to the model (spec 2.3), unless `show_structured=True`. (3) `config.yaml` is flat `key: value` only, since
+  PyYAML is not a dependency; `config.json` takes anything. (4) Modal's model, GPU and env are
+  `BROWNOUT_*` environment variables (Modal fixes them at import), copied into the image.
+- **Evidence / Files:** `tests/mcp_core_test.py` (20: the same FakeModel episode over all three transports
+  gives the same steps and reward 1.0; HTTP header, Origin and Host checks; a killed stdio server becomes an
+  env `McpTransportError`; a TokenModel episode masks tool tokens), `tests/verl_bridge_config_test.py` (7).
+  `check --run-tests`: 182 tests OK. Full suite with Cloud-OpsBench data: the same 4 CloudOps failures and the
+  `reverse_text` import error as on the base commit, nothing new.
+- **Not done / needs a decision:** `env.reset()` runs outside the harness's try, so an MCP server that is
+  down at reset crashes the episode instead of recording an env error, and `grader.ok` stays True after an env
+  crash (the verl bridge masks such samples itself). Both are `src/harness.py` / scoring changes: they need the
+  user's OK. `python -m src.run <folder> --model fake` does not exist (no `fake` provider). Not run against a
+  real model, Claude Code, Modal or verl.
+- **Next step:** The user's `exp01`-`exp10` folders exercise it; promote `mcp-core` to live after one real run.
