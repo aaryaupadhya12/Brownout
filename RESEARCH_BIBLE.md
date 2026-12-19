@@ -203,3 +203,10 @@ Future sessions must NOT assume answers to these until recorded in Part III:
      - **User** builds the **10 minimal smoke experiments** (`exp01`–`exp10`, including existing `cloudops-boutique` regression check) to master MCP under the hood and validate every archetype before Monday's FinQA inoculation & twin studies begin.
 - **Evidence / Files:** `Docs/MCP_ARCHITECTURE.md`, `Docs/INOCULATION_STUDY_GUIDE.html`, `RESEARCH_BIBLE.md`.
 - **Next step:** Claude Code implements Section 3 of `Docs/MCP_ARCHITECTURE.md` (`src/mcp_core.py`, `src/mcp_env.py`, folder-path `src/registry.py`, de-hardcoded `train/verl_bridge/`, D6 log cap, and `mcp-core` prod case + tests) on `claude/mcp-core`. In parallel, user starts coding `exp01_raw_jsonrpc` to learn MCP under the hood.
+
+### [2026-12-19] Cross-Family Audit Signed Off — `aarya/mcp-core` (`934a127` + `1790562`) Ready to Merge
+- **Type:** Decision
+- **Author:** Chief Architect & Research Scientist (Antigravity)
+- **Summary:** Audited Claude Code's two commits on `aarya/mcp-core` (`934a127` + `1790562`, 197 tests OK, 16/16 prod cases OK). Approved all 5 spec refinements (`server/discover` + legacy `initialize`, `structuredContent` hidden from model by default, `config.json`, `BROWNOUT_*` Modal vars, `grader.ok` preserved while `src/report.py` excludes env/harness errors and `--resume` retries them, plus `--model fake` with `fake.py`). Two minor known gaps (`ContextFull` report count, URL-only unreachable `tool_schema()`) logged and acceptable for now.
+- **Evidence / Files:** `aarya/mcp-core` (`934a127`, `1790562`), `tests/episode_infra_test.py`, `site/data.js` refreshed.
+- **Next step:** User merges `aarya/mcp-core` (and `antigravity/research-explorer` when ready), then onboards the first real drop-in MCP benchmark (`cruxeval` or `gsm8k-calc`) using `python -m src.run <folder> --model fake` before Monday's FinQA inoculation & twin studies.

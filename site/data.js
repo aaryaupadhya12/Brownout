@@ -598,8 +598,11 @@ window.BROWNOUT_DATA = {
       "title": "The episode loop: limits, atomic saves, comparable-run ids",
       "why": "Every env, eval and training rollout goes through run_episode; saved runs must stay re-gradable records.",
       "status": "live",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "entry": [
+        "src/report.py::infra_failed",
+        "src/run.py::run_benchmark",
+        "src/run.py::fake_models",
         "src/harness.py::run_episode",
         "src/limits.py::RolloutLimits",
         "src/limits.py::first_stop",
@@ -610,15 +613,22 @@ window.BROWNOUT_DATA = {
       "tests": [
         "tests/harness_test.py",
         "tests/limits_test.py",
-        "tests/store_test.py"
+        "tests/store_test.py",
+        "tests/episode_infra_test.py",
+        "tests/report_test.py"
       ],
-      "run": "python -m unittest tests.harness_test tests.limits_test tests.store_test",
+      "run": "python -m unittest tests.harness_test tests.limits_test tests.store_test tests.episode_infra_test tests.report_test",
       "docs": "Docs/HARNESS.md",
       "changelog": [
         {
           "version": "1.0.0",
           "date": "2026-12-16",
           "note": "Registered as found at a76f547."
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-19",
+          "note": "Infra failures (Antigravity audit of 934a127): env.reset() runs inside run_episode's try, so a failed reset is an env error, not a crash; env.close() always runs (finally) and a failing close is recorded. src/report.py counts an episode ended by an env / model / harness error as an infra failure, never averaged in as 0 (was model only). grader.ok keeps meaning 'the scorer ran' (user's choice: frozen tests/trace_test.py asserts it). store.is_done re-runs env failures on --resume like API failures. src/run.py: --model fake / --provider fake (a FakeModel per task, scripted by the folder's fake.py)."
         }
       ]
     },
@@ -627,8 +637,9 @@ window.BROWNOUT_DATA = {
       "title": "Env discovery and @reward/@metric/@stop scoring",
       "why": "A crashed scorer must give grader.ok=False, never reward 0; envs are found by folder.",
       "status": "live",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "entry": [
+        "src/registry.py::folder_module",
         "src/registry.py::load_folder",
         "src/registry.py::get",
         "src/registry.py::names",
@@ -654,6 +665,11 @@ window.BROWNOUT_DATA = {
           "version": "1.1.0",
           "date": "2026-12-19",
           "note": "get(name_or_path): a registered name works exactly as before; an existing folder path loads a drop-in experiment (load_folder: tasks.py, tools.py, verifier.py, config.json or flat config.yaml; or env.py build_spec). For mcp-core."
+        },
+        {
+          "version": "1.1.1",
+          "date": "2026-12-19",
+          "note": "folder_module(spec, name): a folder env's own module (e.g. fake.py for src.run --model fake), or None."
         }
       ]
     },
@@ -1089,7 +1105,7 @@ window.BROWNOUT_DATA = {
       "title": "MCP core: one stateless MCP 2026-07-28 tool server, three transports (inproc, HTTP, stdio), McpEnv and drop-in experiment folders",
       "why": "Every experiment's tools run the same way for FakeModel tests, API models, Claude Code and verl GRPO, and every call is logged with its structuredContent so verifiers read evidence_ids, not tool text (D6).",
       "status": "experimental",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "entry": [
         "src/mcp_core.py::BrownoutMCP",
         "src/mcp_core.py::ToolResult",
@@ -1104,15 +1120,21 @@ window.BROWNOUT_DATA = {
       ],
       "tests": [
         "tests/mcp_core_test.py",
-        "tests/verl_bridge_config_test.py"
+        "tests/verl_bridge_config_test.py",
+        "tests/episode_infra_test.py"
       ],
-      "run": "python -m unittest tests.mcp_core_test tests.verl_bridge_config_test",
+      "run": "python -m unittest tests.mcp_core_test tests.verl_bridge_config_test tests.episode_infra_test",
       "docs": "src/mcp_core.py, src/mcp_env.py (module docs); spec Docs/MCP_ARCHITECTURE.md section 3 (antigravity/research-explorer 0978452)",
       "changelog": [
         {
           "version": "1.0.0",
           "date": "2026-12-19",
           "note": "Created from Docs/MCP_ARCHITECTURE.md section 3. Dual-era: speaks MCP 2026-07-28 (server/discover, per-request _meta version, Mcp-Method/Mcp-Name/MCP-Protocol-Version checks, Origin 403) and still answers legacy initialize. Experimental: tested offline (FakeModel, TokenModel, local port, child process), never run with a real model, Claude Code or verl."
+        },
+        {
+          "version": "1.0.1",
+          "date": "2026-12-19",
+          "note": "Fix: McpEnv.reset() closes the HTTP server or stdio process it opened if connect() or tools/list fails (no leaked port or child)."
         }
       ]
     }
