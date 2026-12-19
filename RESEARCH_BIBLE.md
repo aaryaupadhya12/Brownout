@@ -187,3 +187,19 @@ Future sessions must NOT assume answers to these until recorded in Part III:
      - **Phase 3 (Transfer + Prebuilt-Image SWE):** **HiL-Bench** (`harbor_sql/` + `harbor_swe/`, already shipping 600 standalone Harbor folders with prebuilt digest-pinned `public.ecr.aws/b2z8n5q1/hil-bench@sha256:...` images that fit `src/harbor/tasks.py` directly!). For the **SWE counterfactual twin family**, choose between: (a) **HiL-Bench `harbor_swe/*-full_info`** (100 prebuilt SWE-Bench Pro containers, zero Dockerfile builds) / **SWE-bench Verified** prebuilt Harbor images, OR (b) adding local `docker build` support to `src/harbor/tasks.py` later for `LegoFlow-SWE`.
 - **Evidence / Files:** `research/build_dataset_explorer.py`, `Docs/DATASET_EXPLORER.html`, `Docs/WEEK1_SPEC.md`, `RESEARCH_BIBLE.md`.
 - **Next step:** Commit research docs + `research/build_dataset_explorer.py` on `antigravity/research-explorer`. Claude Code builds Week-1 FinQA Steps 1–4 on `claude/qa-start` (no containers needed), while user chooses SWE replacement (Option A: prebuilt `HiL-Bench full_info` / `SWE-bench Verified` vs. Option B: add local `docker build` for `LegoFlow-SWE` in Phase 3).
+
+### [2026-12-19] Architecture Locked — 3-Plane Distributed-Ready & Stateless 3-Transport MCP Core (`MCP 2026-07-28`) + 10 Minimal Smoke Experiments
+- **Type:** Decision
+- **Author:** User + Chief Architect & Research Scientist (Antigravity)
+- **Summary:**
+  1. **Unified Harness Architecture (`Docs/MCP_ARCHITECTURE.md`):** Adopts strict 3-plane separation (Control/Trace Plane, Inference Plane with TITO `TokenModel`, Tool/Env Plane) powered by a single stateless **MCP `2026-07-28`** core (`src/mcp_core.py`) exposing **3 transports** over one tool server:
+     - `inproc` (0 subprocesses, microsecond latency -> scales to 512+ concurrent `verl`/Miles GRPO rollouts),
+     - `streamable-http` (stateless `POST /mcp`, `json_response=True`, no sticky `Mcp-Session-Id` -> horizontal cluster/Modal/Colab scale),
+     - `stdio` (pipes -> `ClaudeCodeAgent` and CLI/IDE clients).
+     All calls return `content` (LLM text) + `structuredContent` (machine-readable `evidence_ids`, `truncated` flag) with full logging (`D6`: 100k cap).
+  2. **Drop-in Experiment Folders:** Extend `src/registry.py` so `get(name_or_path)` loads any local experiment folder (`config.yaml`, `tasks.py`, `tools.py`, `verifier.py`) without modifying `src/`. De-hardcode `train/verl_bridge/` from Cloud-OpsBench while keeping `cloudops-boutique` and all 13 `prod_cases.json` live cases untouched.
+  3. **Weekend Plan (Before Monday FinQA Studies):**
+     - **Claude Code** implements `src/mcp_core.py`, `src/mcp_env.py`, folder loading in `src/registry.py`, and backward-compatible `verl_bridge` de-hardcoding on a `claude/mcp-core` branch (registering `mcp-core` in `configs/prod_cases.json`).
+     - **User** builds the **10 minimal smoke experiments** (`exp01`–`exp10`, including existing `cloudops-boutique` regression check) to master MCP under the hood and validate every archetype before Monday's FinQA inoculation & twin studies begin.
+- **Evidence / Files:** `Docs/MCP_ARCHITECTURE.md`, `Docs/INOCULATION_STUDY_GUIDE.html`, `RESEARCH_BIBLE.md`.
+- **Next step:** Claude Code implements Section 3 of `Docs/MCP_ARCHITECTURE.md` (`src/mcp_core.py`, `src/mcp_env.py`, folder-path `src/registry.py`, de-hardcoded `train/verl_bridge/`, D6 log cap, and `mcp-core` prod case + tests) on `claude/mcp-core`. In parallel, user starts coding `exp01_raw_jsonrpc` to learn MCP under the hood.
