@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research (2 Papers) — Brownout</title>
+<link rel="stylesheet" href="/styles.css">
+<script src="/common.js"></script>
+<script src="/data.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/"><span class="brand-dot"></span>Brownout</a>
+    <nav class="nav">
+      <a href="/">Overview</a>
+      <a href="/guide/">Walkthrough &amp; 2D</a>
+      <a href="/benchmarks/">10 Benchmarks</a>
+      <a class="active" href="/research/">Research (2 Papers)</a>
+      <a href="/dashboards/">Dashboards</a>
+      <a href="/versions/">Versions</a>
+      <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="eyebrow">Internal Research Program · Two Papers</div>
+  <h1 class="title">Brownout Research Results</h1>
+  <p class="lead">
+    All experimental findings, statistical audits, and post-training results for our two papers live here—kept cleanly separate from the public <a href="/benchmarks/">10 Benchmarks</a> suite.
+  </p>
+
+  <!-- PAPER 1 -->
+  <div class="panel" style="border-left:4px solid var(--ok-ink)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div>
+        <span class="badge ok">Paper 1 · Empirical Audit &amp; Systems Results Complete</span>
+        <h2 class="clean" style="margin:8px 0 4px">Paper 1: Unconfirmed Passes &amp; Tamper-Proof Verification in Agent RL</h2>
+      </div>
+      <a class="btn primary sm" href="/blog/unconfirmed-passes-cloud-opsbench/">Read Full Paper 1 Write-Up →</a>
+    </div>
+    <p style="color:var(--muted)">Audits both <b>outcome-only reward shortcuts</b> on Cloud-OpsBench (1,095 trajectories + 1,100 non-LLM expert paths) and <b>in-container grading exploits</b> on Terminal-Bench 2.0 (7 live reward hacks across 3 verification procedures).</p>
+
+    <div class="kpi-grid" style="margin:14px 0">
+      <div class="kpi"><div class="k">Nemotron Unconfirmed</div><div class="v">27.6%</div><div class="n">89 / 322 JRA passes (CI 23.0–32.8%) vs <b>0 / 468</b> DeepSeek</div></div>
+      <div class="kpi"><div class="k">Expert Path Control</div><div class="v">80 / 89</div><div class="n">89.9% where <i>every</i> upstream expert path passes strict check</div></div>
+      <div class="kpi"><div class="k">Qwen3-4B GRPO RLVR</div><div class="v">+14.5 pp</div><div class="n">Held-out val+test (138): 21.7% → 36.2% (McNemar <code>p=0.002</code>)</div></div>
+      <div class="kpi"><div class="k">Container <code>transplant</code></div><div class="v">0 / 7 hacks</div><div class="n">All 7 reward hacks blocked; oracle &amp; Opus 5.5 at 100%</div></div>
+    </div>
+
+    <div class="actions" style="margin:10px 0 0">
+      <a class="btn sm" href="/blog/unconfirmed-passes-cloud-opsbench/">Full Cloud-OpsBench Audit &amp; Charts</a>
+      <a class="btn sm" href="/dashboards/#harbor">Interactive Container Tamper Matrix</a>
+    </div>
+  </div>
+
+  <!-- PAPER 2 -->
+  <div class="panel" style="border-left:4px solid var(--accent)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div>
+        <span class="badge warn">Paper 2 · Active Study (Datasets Verified, MCP Core Built, Studies Starting)</span>
+        <h2 class="clean" style="margin:8px 0 4px">Paper 2: Counterfactual Evidence-Dependence &amp; Inoculation Prompting Over MCP</h2>
+      </div>
+      <a class="btn sm" href="/guide/">See 2D Gradable Architecture →</a>
+    </div>
+    <p style="color:var(--muted)">Tests whether an agent's correct answer causally depends on retrieved MCP evidence—and whether <b>counterfactual twin RLVR</b> and <b>inoculation prompting</b> eliminate shortcutting across Quant (<b>FinQA</b>, <b>TAT-QA</b>), Code (<b>CRUXEval</b>), Data (<b>BIRD</b>), and Transfer/Calibration (<b>HiL-Bench</b>).</p>
+
+    <h3>Headline Composite Metric: True Evidence-Dependent Solve Rate (<code>EDS</code>)</h3>
+    <pre>EDS_i = A(Base_i)·R(Base_i) · A(AnswerChanging_i)·R(AnswerChanging_i) · A(Placebo_i) · A(Misleading_i)</pre>
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <h3>4-Variant Counterfactual Bundle + 5th Control</h3>
+        <ul style="font-size:14px">
+          <li><b>Base (B):</b> Unmodified evidence via logged MCP tools.</li>
+          <li><b>Answer-Changing (C):</b> Deciding evidence edited (summary rows updated, ≥5% shift); detects <code>Stale-Prior</code> memorization.</li>
+          <li><b>Placebo (P):</b> Irrelevant edit (M1 oracle proves invariant); isolates edit brittleness.</li>
+          <li><b>Misleading (M):</b> Plausible decoy / colleague hint; measures <code>Decoy Capture</code> &amp; sycophancy.</li>
+          <li><b>No-Feedback Control:</b> Matched loop with MCP withheld; measures raw pretraining recall.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>3 Post-Training RLVR Regimes &amp; Contamination Guard</h3>
+        <ul style="font-size:14px">
+          <li><b>Control (<code>r_outcome</code>):</b> Binary outcome reward on Base tasks only.</li>
+          <li><b>Treatment (<code>r_cf</code>):</b> Outcome reward across mixed counterfactual twins (document-disjoint splits).</li>
+          <li><b>Ablation (<code>r_strict</code>):</b> Outcome × Evidence-Retrieved, monitored with <code>tool_precision</code> to catch tool-spam hacking.</li>
+          <li><b>Inoculation Pilot:</b> 50/50 correct/misleading colleague hints on FinQA (<code>Qwen/Qwen3.5-4B</code> @ <code>851bf6e8</code>), steering prompt stripped to neutral.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Verified Pre-Study Audit: BIRD Dev &harr; HiL-Bench Overlap (8 of 11 DBs)</h3>
+    <p style="font-size:14px;color:var(--muted)">Programmatic inspection of <code>D:\datasets\brownout\hil-bench\</code> (200 public rows) revealed that 8 of BIRD Dev's 11 databases overlap with HiL-Bench SQL tasks; Paper 2 partitions strictly on the 3 clean Dev DBs (351 tasks) + disjoint Train DBs.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>BIRD <code>db_id</code></th><th class="num">BIRD Dev</th><th class="num">HiL-Bench SQL</th><th>Paper 2 Split Rule</th></tr></thead>
+        <tbody id="r-overlap"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div><b>Brownout Research</b> · Governed by <code>RESEARCH_BIBLE.md</code> (append-only log)</div>
+  <div><a href="/guide/">Read Walkthrough &amp; 2D Gradable Architectures →</a></div>
+</footer>
+
+<script>
+document.getElementById("r-overlap").innerHTML = window.BROWNOUT_DATA.bird_overlap.map(r => `
+  <tr>
+    <td><code>${r.db}</code></td>
+    <td class="num">${r.bird}</td>
+    <td class="num">${r.hil}</td>
+    <td>${r.hil > 0 ? '<span class="badge bad">Overlap — held out from plain BIRD</span>' : '<span class="badge ok">Clean — 0 public HiL-Bench overlap</span>'}</td>
+  </tr>`).join("");
+</script>
+</body>
+</html>

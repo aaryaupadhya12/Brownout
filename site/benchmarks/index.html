@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 Public Benchmarks — Brownout</title>
+<link rel="stylesheet" href="/styles.css">
+<script src="/common.js"></script>
+<script src="/data.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/"><span class="brand-dot"></span>Brownout</a>
+    <nav class="nav">
+      <a href="/">Overview</a>
+      <a href="/guide/">Walkthrough &amp; 2D</a>
+      <a class="active" href="/benchmarks/">10 Benchmarks</a>
+      <a href="/research/">Research (2 Papers)</a>
+      <a href="/dashboards/">Dashboards</a>
+      <a href="/versions/">Versions</a>
+      <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="eyebrow">Public Benchmark Suite · Drop-In MCP Environments</div>
+  <h1 class="title">The 10 Public Benchmarks</h1>
+  <p class="lead">
+    These 10 real, public environments plug directly into Brownout's 4-file drop-in MCP architecture
+    (<code>config.json</code>, <code>tasks.py</code>, <code>tools.py</code>, <code>verifier.py</code>).
+    Internal paper findings and counterfactual study results live separately under the
+    <a href="/research/">Research</a> tab.
+  </p>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="k">Total Public Envs</div><div class="v">10</div><div class="n">Quant · Code · Math · Retrieval · SQL · Tool-Use · HiL · Ops/SWE</div></div>
+    <div class="kpi"><div class="k">Ready on Disk / Repo</div><div class="v">6 / 10</div><div class="n">FinQA, TAT-QA, CRUXEval, BIRD, HiL-Bench, CloudOps+TB2</div></div>
+    <div class="kpi"><div class="k">Onboarding Progress</div><div class="v" id="bm-prog">1 / 10</div><div class="n">Track your one-by-one build below (saved locally)</div></div>
+    <div class="kpi"><div class="k">Offline Gate Command</div><div class="v" style="font-size:16px"><code>--model fake</code></div><div class="n">$0 plumbing + MCP verification before any API/GPU spend</div></div>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px" id="bm-filters">
+    <button class="btn sm active" onclick="filterBm('all', this)">All (10)</button>
+    <button class="btn sm" onclick="filterBm('weekend-onboarding', this)">Easy Weekend Start (4)</button>
+    <button class="btn sm" onclick="filterBm('on-disk', this)">On Disk Ready (5)</button>
+    <button class="btn sm" onclick="filterBm('live', this)">Live in Repo (1)</button>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:42px">Done</th>
+          <th># &amp; Environment</th>
+          <th>Family</th>
+          <th>Dataset Size &amp; License</th>
+          <th>Status</th>
+          <th>MCP Tool Surface &amp; Onboarding Focus</th>
+        </tr>
+      </thead>
+      <tbody id="bm-rows"></tbody>
+    </table>
+  </div>
+
+  <h2>Recommended One-by-One Onboarding Order</h2>
+  <div class="grid2">
+    <div class="panel">
+      <span class="badge ok">Start First · Zero Downloads Needed</span>
+      <h3>Step 1: <code>experiments/cruxeval/</code></h3>
+      <p style="font-size:14px;color:var(--muted)">Already on <code>D:\datasets\brownout\cruxeval\test.jsonl</code> (0.19 MB, 800 Python functions, MIT). Wrap <code>read_code()</code>, <code>read_input()</code>, and terminal <code>submit_output()</code> on <code>BrownoutMCP</code> (no <code>bash</code>), write a 10-line <code>fake.py</code>, and run:</p>
+      <pre>python -m src.run ./experiments/cruxeval --model fake</pre>
+    </div>
+    <div class="panel">
+      <span class="badge info">Next · Fastest End-to-End RLVR</span>
+      <h3>Step 2–5: <code>gsm8k-calc</code> → <code>faitheval</code> → <code>hotpotqa-wiki</code> → <code>bfcl</code></h3>
+      <p style="font-size:14px;color:var(--muted)">Each is &lt;50 MB, zero containers, and teaches a distinct MCP pattern: calculator tool + fault injection, abstention, multi-hop retrieval with <code>evidence_ids</code>, and stateful mock APIs—before scaling to FinQA, TAT-QA, BIRD, and HiL-Bench.</p>
+      <a class="btn sm" href="/guide/#walkthrough">Open Step-by-Step Drop-In Walkthrough →</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div><b>Brownout Public Benchmarks</b> · Separated from Paper 1 &amp; Paper 2 research results</div>
+  <div><a href="/research/">View Research Tab (2 Papers) →</a></div>
+</footer>
+
+<script>
+const SUITE = window.BROWNOUT_DATA.datasets_suite;
+const STORE_KEY = "brownout_public_10_done_v1";
+let curFilter = "all";
+
+function getDone() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{"Cloud-OpsBench + TB2": true}'); }
+  catch { return {"Cloud-OpsBench + TB2": true}; }
+}
+function setDone(obj) { try { localStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch {} }
+
+function renderBm() {
+  const doneMap = getDone();
+  const doneCount = SUITE.filter(s => doneMap[s.name]).length;
+  document.getElementById("bm-prog").textContent = `${doneCount} / ${SUITE.length}`;
+
+  const list = SUITE.filter(s => {
+    if (curFilter === "all") return true;
+    if (curFilter === "on-disk") return s.status.startsWith("on-disk");
+    return s.status === curFilter;
+  });
+
+  document.getElementById("bm-rows").innerHTML = list.map((s, idx) => {
+    const checked = !!doneMap[s.name];
+    const badgeCls = s.status === "live" ? "ok" : s.status.startsWith("on-disk") ? "info" : "warn";
+    return `<tr style="${checked ? 'opacity:.72' : ''}">
+      <td><input type="checkbox" ${checked ? "checked" : ""} onchange="toggleBm('${s.name.replace(/'/g, "\\'")}', this.checked)" style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer"></td>
+      <td><b>${idx + 1}. ${s.name}</b></td>
+      <td>${s.family}</td>
+      <td>${s.size}<br><code>${s.license}</code></td>
+      <td><span class="badge ${badgeCls}">${s.status}</span></td>
+      <td>${s.hook}</td>
+    </tr>`;
+  }).join("");
+}
+
+function toggleBm(name, val) {
+  const m = getDone(); m[name] = val; setDone(m); renderBm();
+}
+function filterBm(f, btn) {
+  curFilter = f;
+  document.querySelectorAll("#bm-filters .btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderBm();
+}
+renderBm();
+</script>
+</body>
+</html>
