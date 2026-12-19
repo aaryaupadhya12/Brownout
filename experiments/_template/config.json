@@ -1,0 +1,6 @@
+{
+  "name": "CHANGE-ME",
+  "transport": "inproc",
+  "system_prompt": "TODO: what the agent is told before every task. Say which tool ends the episode.",
+  "timeout": 30
+}

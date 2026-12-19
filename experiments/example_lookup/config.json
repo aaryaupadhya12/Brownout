@@ -1,0 +1,6 @@
+{
+  "name": "example-lookup",
+  "transport": "inproc",
+  "system_prompt": "You answer questions about company filings. You see data only through the tools: list the documents, read the right table, then call submit_answer with just the number.",
+  "timeout": 30
+}

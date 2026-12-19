@@ -27,6 +27,7 @@ the arguments are cut at MAX_LOG_CHARS (100,000), and `truncated` says when that
 Run a drop-in experiment folder's tools as a server (src/registry.py loads the folder):
     python -m src.mcp_core --folder experiments/exp01 --task-id t1            # stdio
     python -m src.mcp_core --folder experiments/exp01 --task-id t1 --http 8770
+    python -m src.mcp_core --folder experiments/exp01 --list                  # check it loads: tools + tasks
 """
 
 from __future__ import annotations
@@ -650,15 +651,32 @@ def main(argv=None) -> None:
     ap.add_argument("--folder", required=True)
     ap.add_argument("--task-id", default=None, help="the task the tools are built for (none: tools only)")
     ap.add_argument("--http", type=int, metavar="PORT")
+    ap.add_argument("--list", action="store_true", help="print the env's tools and tasks, then exit")
     a = ap.parse_args(argv)
     from .registry import load_folder                    # here, so importing mcp_core stays cheap
     spec = load_folder(a.folder)
+    if a.list:
+        return print_listing(spec)
     task = None
     if a.task_id:
         task = next((t for t in spec.tasks().load() if t.id == a.task_id), None)
         if task is None:
             raise SystemExit(f"no task {a.task_id!r} in {a.folder}")
     run_cli(spec.mcp_factory, ["--http", str(a.http)] if a.http is not None else [], task)
+
+
+def print_listing(spec) -> None:
+    """What --list prints: enough to see a new env loads, before any episode runs."""
+    server = spec.mcp_factory(None)
+    tasks = spec.tasks().load()
+    print(f"env {spec.name!r} from {spec.folder}")
+    print(f"  transport {spec.config.get('transport', 'inproc')}, verifier {spec.verifier().name}")
+    print(f"  {len(server.tools)} tools:")
+    for t in server.tools.values():
+        flags = ("  [ends the episode]" if t.is_terminal else "") + ("" if t.read_only else "  [writes]")
+        args = ", ".join(t.input_schema.get("properties", {}))
+        print(f"    {t.name}({args}){flags}: {t.description.splitlines()[0] if t.description else ''}")
+    print(f"  {len(tasks)} tasks: {', '.join(t.id for t in tasks[:8])}{' ...' if len(tasks) > 8 else ''}")
 
 
 if __name__ == "__main__":
