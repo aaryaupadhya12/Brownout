@@ -236,3 +236,23 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   user's OK. `python -m src.run <folder> --model fake` does not exist (no `fake` provider). Not run against a
   real model, Claude Code, Modal or verl.
 - **Next step:** The user's `exp01`-`exp10` folders exercise it; promote `mcp-core` to live after one real run.
+
+### [2026-12-19] Infra failures after Antigravity's audit of 934a127 (episode-loop 1.1.0, mcp-core 1.0.1)
+- **Type:** Release
+- **Author:** Antigravity (audit; approved the 5 departures in the mcp-core entry) and the user, built by Claude Code
+- **Summary:** (1) `env.reset()` now runs inside `run_episode`'s try, and `env.close()` runs in a finally, so a
+  tool server that is down at reset is an env error, not a crashed batch, and no port or child process leaks;
+  `McpEnv.reset()` also closes what it opened if connecting fails. (2) Antigravity asked for `grader.ok = False`
+  on infra errors. That breaks the frozen `trace_test.test_model_error_is_typed_and_still_scored`, where
+  `grader.ok` means "the scorer ran". The user chose to keep that meaning and fix the report instead:
+  `src/report.py:infra_failed` now counts episodes ended by an env or harness error, as well as model errors,
+  never averaging them in as 0. `--resume` re-runs env failures. (3) `python -m src.run <folder> --model fake`:
+  a FakeModel per task, scripted by the folder's optional `fake.py` (`script(task)` -> turns); without one it
+  is a $0 plumbing check that runs to `max_turns`.
+- **Evidence / Files:** `tests/episode_infra_test.py` (10), fake-run tests in `tests/mcp_core_test.py`.
+  `check --run-tests`: 197 tests OK. Full suite with Cloud-OpsBench data: the same 4 CloudOps failures and
+  `reverse_text` import error as the base commit.
+- **Still different:** the report counts a `ContextFull` model error as infra; verl_bridge trains on it (the
+  policy's doing). Left as it was. `plan_episode` calls `env.tool_schema()` before the try; for an `McpEnv` given
+  only a URL, an unreachable server still raises there.
+- **Next step:** The user's `exp01`-`exp10` folders, each with a `fake.py`, run with `--model fake`.

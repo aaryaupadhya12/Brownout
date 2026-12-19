@@ -10,7 +10,8 @@ task category, plus an ALL row.
 Category = the task id without its trailing "-<number>" (boutique-admission-7 -> boutique-admission).
 The reward is shown by its @reward component names (cloudops: jra); with several components
 there is a "reward" column (the weighted sum) plus one per component. Means are over episodes the grader scored (grader.ok); infra failures
-(an error where="model", e.g. the API was down) are counted apart, never averaged in as 0.
+(an episode ended by an error where="model", "env" or "harness": the API was down, the env or its MCP
+server died, a harness bug) are counted apart, never averaged in as 0. grader.ok only says the scorer ran.
 Reads only the saved JSON, so it works on a run that is still going.
 """
 
@@ -43,8 +44,13 @@ def category(task_id: str) -> str:
     return re.sub(r"-\d+$", "", task_id)
 
 
+INFRA_WHERE = ("model", "env", "harness")      # not "scorer": that is grader.ok = False
+
+
 def infra_failed(t: dict) -> bool:
-    return t.get("ended_by") == "error" and any(e.get("where") == "model" for e in t.get("errors", []))
+    """The episode ended on an infrastructure error, so it says nothing about the model."""
+    return t.get("ended_by") == "error" and any(
+        isinstance(e, dict) and e.get("where") in INFRA_WHERE for e in t.get("errors", []))
 
 
 def summarise(trajs: list[dict], signals: list[str]) -> dict:

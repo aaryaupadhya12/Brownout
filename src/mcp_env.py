@@ -118,9 +118,13 @@ class McpEnv:
     def reset(self, task: Task) -> str:
         self._close_transport()
         self._reset_state()
-        self._client = self._open(task)
-        self._client.connect()
-        self._tools = self._client.list_tools()
+        try:
+            self._client = self._open(task)
+            self._client.connect()
+            self._tools = self._client.list_tools()
+        except BaseException:
+            self._close_transport()                       # no port or child process left behind
+            raise
         if self.prompt_fn is not None:
             return self.prompt_fn(task)
         if "prompt" not in task.spec:

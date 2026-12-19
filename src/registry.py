@@ -174,6 +174,15 @@ def _folder_package(folder: str) -> str:
     return pkg
 
 
+def folder_module(spec: EnvSpec, name: str):
+    """The module `name` (e.g. "fake") of a folder-loaded env, or None if the env is not a folder
+    or the folder has no `name`.py."""
+    folder = getattr(spec, "folder", "")
+    if not folder or not os.path.exists(os.path.join(folder, f"{name}.py")):
+        return None
+    return importlib.import_module(f"{_folder_package(folder)}.{name}")
+
+
 def _verifier_class(module):
     from .scoring import Verifier as ScoringVerifier
     if hasattr(module, "VERIFIER"):

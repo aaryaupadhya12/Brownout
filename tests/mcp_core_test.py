@@ -377,6 +377,42 @@ class TestRegistry(Base):
         self.assertIn("tools.py", str(e.exception))
 
 
+FAKE = '''
+def script(task):
+    doc = task.spec["prompt"].split()[-1].rstrip("?")
+    return [{"tool": "get_table", "args": {"doc_id": doc}},
+            {"tool": "submit_answer", "args": {"answer": task.spec["gold"]}}]
+'''
+
+
+class TestFakeRun(Base):
+    """python -m src.run <folder> --model fake: $0, a script per task from the folder's fake.py."""
+
+    def test_scripted_by_fake_py(self):
+        from src.run import fake_models, run_benchmark
+        folder = write_folder(self.root, "exp_fake")
+        with open(os.path.join(folder, "fake.py"), "w", encoding="utf-8") as f:
+            f.write(FAKE)
+        trajs = run_benchmark(folder, fake_models(registry.get(folder)), out_dir=None)
+        self.assertEqual([(t.task_id, t.grader.reward, t.ended_by, t.model_id) for t in trajs],
+                         [("t1", 1.0, "submit", "fake"), ("t2", 1.0, "submit", "fake")])
+
+    def test_cli_without_a_script_is_a_plumbing_check(self):
+        from src import run
+        out = os.path.join(self.root, "runs-fake")
+        run.main([self.folder, "--model", "fake", "--max-turns", "2", "--out", out])
+        saved = sorted(os.listdir(out))
+        self.assertEqual(len(saved), 2)
+        with open(os.path.join(out, saved[0]), encoding="utf-8") as f:
+            t = json.load(f)
+        self.assertEqual((t["ended_by"], t["grader"]["reward"], t["grader"]["ok"]), ("max_turns", 0.0, True))
+
+    def test_real_provider_still_required_otherwise(self):
+        from src import run
+        with self.assertRaises(SystemExit):
+            run.main([self.folder, "--model", "some-model"])
+
+
 class TestSandboxLogCap(unittest.TestCase):
     """D6 in tools/sandbox_mcp.py: 100,000 characters instead of 4,000, plus a truncated flag."""
 
