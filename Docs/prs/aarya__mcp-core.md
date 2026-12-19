@@ -83,8 +83,9 @@ Commits:
 - sandbox-backends 1.1.0: D6, call log keeps 100,000 characters plus `truncated`; existing fields unchanged.
 - verl-bridge 1.1.0: de-hardcoded as above; env errors masked out of the gradient. Not yet run on Modal.
 - cicd-gate 1.0.2 (experimental): secret patterns as strict as preflight's; one-line monitor alerts.
-- preflight-gate 1.0.2: the pre-push hook feeds pushed refs to the gate and finds the main checkout's `.venv`;
-  test runs get no `GIT_*` variables, so tests can't write into the real repository.
+- preflight-gate 1.0.3: the pre-push hook feeds pushed refs to the gate and finds the main checkout's `.venv`;
+  test runs get no `GIT_*` variables, so tests can't write into the real repository; the hook runs preflight
+  once and exits with its status (it used to rerun it with the next Python and always fail).
 - prod-bible 1.5.1: registry, checker, dashboard and hooks; git-guard denies agents `git pull` and the waiver;
   `check --run-tests` drops `GIT_*` variables.
 Unchanged since `aarya/cicd-bible`: harbor-verifier 0.2.0, claude-code-agent 1.0.0, harbor-eval-runner 1.0.0,
@@ -94,7 +95,7 @@ model-precheck 1.0.0, support-matrix 1.0.0, gpu-ssh-adapter 1.0.0 (experimental)
 ## Tests
 `python tools/prod_bible.py check --run-tests` with the hook fix:
 
-    Ran 203 tests in 26.349s
+    Ran 204 tests in 28.482s
 
     OK (skipped=1)
     prod bible: 17 cases at working tree vs 5f7623aa: ok

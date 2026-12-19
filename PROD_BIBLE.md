@@ -292,3 +292,8 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   them on import. `tests/git_env_test.py` sets `GIT_DIR` to a victim worktree: the old code damages it
   (2 failures), the fixed code leaves it alone.
 - **Next step:** The user deletes `aarya/work` and `antigravity/research`, then pushes again.
+- **Follow-up [2026-12-20] (preflight-gate 1.0.3):** The next push passed preflight with the `.venv` (verdict ACK),
+  then failed anyway: since 1.0.1 the hook piped into `exec`, which in a pipeline only replaces a subshell, so the
+  loop ran preflight again with `C:\Python314` (no `openai`, so `client_test` broke) and then exited 1 with
+  "no Python 3.10+ found". No push could pass. Now it runs preflight once and exits with its status;
+  `TestPrePushHook` runs the hook with a stub Python (the old hook fails it). The user deleted the two fake branches.

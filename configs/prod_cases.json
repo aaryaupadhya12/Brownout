@@ -147,7 +147,7 @@
       "title": "Pre-push preflight and frozen tests",
       "why": "Blocks pushes that delete code, change tasks, leak secrets or break frozen tests.",
       "status": "live",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "entry": ["tools/preflight.py::child_env", "tools/preflight.py::check_range", "tools/preflight.py::removals", ".githooks/pre-push~tools/preflight.py",
                 "tools/frozen_tests.json"],
       "tests": ["tests/frozen_test.py", "tests/git_env_test.py"],
@@ -155,7 +155,8 @@
       "docs": "tools/preflight.py (docstring)",
       "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Registered as found at a76f547."},
                       {"version": "1.0.1", "date": "2026-12-17", "note": "pre-push hook: passes the pushed refs to the CI/CD gate before preflight, and from a git worktree also tries the main checkout's .venv (system Python lacked openai, so client_test failed to import). preflight.py itself unchanged."},
-                      {"version": "1.0.2", "date": "2026-12-19", "note": "child_env drops every GIT_* variable. A pre-push hook exports GIT_DIR, preflight passed it to the test suite, and the tests that build throwaway repos committed into the real one (core.bare=true, fake branches aarya/work and antigravity/research, a test commit on aarya/mcp-core). Repaired by hand; tests/git_env_test.py reproduces it on a victim repo."}]
+                      {"version": "1.0.2", "date": "2026-12-19", "note": "child_env drops every GIT_* variable. A pre-push hook exports GIT_DIR, preflight passed it to the test suite, and the tests that build throwaway repos committed into the real one (core.bare=true, fake branches aarya/work and antigravity/research, a test commit on aarya/mcp-core). Repaired by hand; tests/git_env_test.py reproduces it on a victim repo."},
+                      {"version": "1.0.3", "date": "2026-12-20", "note": "pre-push hook: preflight is no longer piped into `exec` (in a pipeline exec only replaces a subshell, so the loop ran preflight again with the next Python, C:\\Python314 without openai, then always exited 1). Since 1.0.1 the hook could not pass any push. It now exits with preflight's status after one run; tests/git_env_test.py runs the hook with a stub Python."}]
     },
     {
       "id": "prod-bible",

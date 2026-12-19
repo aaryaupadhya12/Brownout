@@ -49,5 +49,43 @@ class TestGitEnv(unittest.TestCase):
         self.assertEqual(git("-C", wt, "symbolic-ref", "--short", "HEAD"), "side")
 
 
+STUB = """#!/bin/sh
+echo "$*" >> "$STUB_LOG"
+case "$*" in *preflight.py*) cat >/dev/null; exit "$STUB_PREFLIGHT_EXIT";; esac
+exit 0
+"""
+
+
+@unittest.skipUnless(shutil.which("sh"), "needs sh (Git Bash) to run the hook")
+class TestPrePushHook(unittest.TestCase):
+    """The hook runs prod bible, gate, then preflight once, and exits with preflight's status. Until 2026-12-19 it
+    piped into `exec`, which in a pipeline only replaced a subshell: the loop ran preflight again with the next
+    Python on the list, then always exited 1 ("no Python 3.10+ found")."""
+
+    def run_hook(self, preflight_exit):
+        d = tempfile.mkdtemp(prefix="pre-push-hook-")
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        git("init", "-q", d)
+        hook, stub, log = os.path.join(d, "pre-push"), os.path.join(d, "fakepy"), os.path.join(d, "calls.log")
+        shutil.copy(os.path.join(ROOT, ".githooks", "pre-push"), hook)
+        with open(stub, "w", newline="\n") as f:
+            f.write(STUB)
+        os.chmod(stub, 0o755)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+        env.update(PREFLIGHT_PYTHON=stub.replace("\\", "/"), STUB_LOG=log, STUB_PREFLIGHT_EXIT=str(preflight_exit))
+        r = subprocess.run(["sh", hook, "origin", "https://example.invalid/x"], cwd=d, env=env, capture_output=True,
+                           text=True, input="refs/heads/a 1 refs/heads/a 0\n", timeout=60)
+        with open(log) as f:
+            calls = f.read().splitlines()
+        return r, calls
+
+    def test_exits_with_preflights_status_after_one_run(self):
+        for code in (0, 3):
+            r, calls = self.run_hook(code)
+            self.assertEqual(r.returncode, code, r.stderr)
+            self.assertEqual(sum("preflight.py" in c for c in calls), 1, calls)
+            self.assertNotIn("no Python", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

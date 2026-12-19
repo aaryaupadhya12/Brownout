@@ -14,7 +14,10 @@ for py in "$PREFLIGHT_PYTHON" "$root/.venv/Scripts/python.exe" "$root/.venv/bin/
     "$py" "$root/tools/prod_bible.py" check --pushed </dev/null || { echo "push blocked by the prod bible (see above)" >&2; exit 1; }
     # CI/CD gate (CICD_BIBLE.md): secrets, sensitive files, Antigravity sync and a valid PR description per branch
     printf '%s\n' "$refs" | "$py" "$root/tools/cicd_gate.py" pre-push || { echo "push blocked by the CI/CD gate (see above)" >&2; exit 1; }
-    printf '%s\n' "$refs" | exec "$py" "$root/tools/preflight.py" --hook pre-push "$@"
+    # Not `| exec`: in a pipeline exec only replaces a subshell, so the loop went on and ran preflight again
+    # with the next Python (2026-12-19). The pipeline's status is preflight's.
+    printf '%s\n' "$refs" | "$py" "$root/tools/preflight.py" --hook pre-push "$@"
+    exit $?
   fi
 done
 echo "preflight: no Python 3.10+ found; create .venv (see RUN.md) or set PREFLIGHT_PYTHON" >&2
