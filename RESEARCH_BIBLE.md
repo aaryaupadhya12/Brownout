@@ -210,3 +210,18 @@ Future sessions must NOT assume answers to these until recorded in Part III:
 - **Summary:** Audited Claude Code's two commits on `aarya/mcp-core` (`934a127` + `1790562`, 197 tests OK, 16/16 prod cases OK). Approved all 5 spec refinements (`server/discover` + legacy `initialize`, `structuredContent` hidden from model by default, `config.json`, `BROWNOUT_*` Modal vars, `grader.ok` preserved while `src/report.py` excludes env/harness errors and `--resume` retries them, plus `--model fake` with `fake.py`). Two minor known gaps (`ContextFull` report count, URL-only unreachable `tool_schema()`) logged and acceptable for now.
 - **Evidence / Files:** `aarya/mcp-core` (`934a127`, `1790562`), `tests/episode_infra_test.py`, `site/data.js` refreshed.
 - **Next step:** User merges `aarya/mcp-core` (and `antigravity/research-explorer` when ready), then onboards the first real drop-in MCP benchmark (`cruxeval` or `gsm8k-calc`) using `python -m src.run <folder> --model fake` before Monday's FinQA inoculation & twin studies.
+
+### [2026-12-20] Post-Training Upgrade — Depth-1 RLM Context-RL vs. Flat ReAct GRPO Across 3 Selected Benchmarks
+- **Type:** Decision
+- **Author:** User + Chief Architect & Research Scientist (Antigravity)
+- **Summary:**
+  1. **RLM Context-RL Direction:** Keep **Flat ReAct GRPO** as the **Control Arm** and add **Depth-1 RLM Context-RL** (persistent programmatic slicing + stateless `sub_lm(slice, question)` exposed as two `BrownoutMCP` tools, keeping `TokenModel` untouched in Stage 1 with `mask=1` on root tokens / `mask=0` on MCP & `sub_lm` outputs; Stage 2 upgrades to co-trained Recursive Tree-TITO). Primary reliability metric: **`pass^k` ($k=4$)** alongside `pass@1`, `EDS`, `Decoy Capture`, `Stale-Prior`, and KV/token cost.
+  2. **3-Benchmark Selection (Vetted for License, Budget, 4B/8B Gradient Signal & RLM Fit):**
+     - **Benchmark 1 (Train + In-Dist Eval — MIT/CC-BY-SA, fast `inproc` MCP):** **`FinQA`** (counterfactual twins + inoculation, on `D:`) + **`HotpotQA-Wiki`** (10 local docs/question, direct context-rot stress test where RLMs beat flat ReAct).
+     - **Benchmark 2 (Transfer Eval #1 — Already on `D:`):** **`ScaleAI/hil-bench`** (SQL 100 tasks first, then SWE subset; tests progressive discovery, `Ask-F1`, and `pass^k` across `full_info` vs `ask_human`).
+     - **Benchmark 3 (Held-Out Audit Eval #2 — STRICTLY EVAL-ONLY LICENSE):** **`RSI-Audit` (Scalable Worlds, Dec 2026)** — 40 offline Harbor tasks auditing unfair SWE tests (`/audit/answer.json`, 6/40 clean -> 15% no-op baseline). **Never used for training**; start with a 10-task stratified subset to stay within budget.
+  3. **Explicitly Rejected Candidates (Documented Why):**
+     - **Proximal `FrontierSWE` / `v2`:** 20-hour agent budgets; 4B–8B models score ~0% -> zero GRPO gradient and huge compute waste.
+     - **Thinking Machines Lab + Proximal `TinkerBench` (Dec 2026):** 20 tasks where each rollout runs paid Tinker fine-tuning jobs (Pareto Lift) -> blows the budget and tests meta-MLOps rather than evidence dependence.
+- **Evidence / Files:** `Docs/RLM_CONTEXT_RL_SPEC.md`, `RESEARCH_BIBLE.md`, `aarya/mcp-core` (`934a127`, `1790562`).
+- **Next step:** After onboarding the first drop-in MCP benchmarks on `aarya/mcp-core`, add `src/rlm_tools.py` (Stage 1 Depth-1 `slice_exec` + `sub_lm` on `BrownoutMCP`) and run a $0 `FakeModel` parity test comparing Flat ReAct vs. Depth-1 RLM before any Modal GPU spend.
