@@ -14,6 +14,11 @@ from contextlib import redirect_stdout
 
 from tools import prod_bible as pb
 
+# These tests build throwaway git repos. Under a git hook GIT_DIR and GIT_WORK_TREE are set, and every git call here
+# would then hit the real repository (it did, on 2026-12-19), so drop them before anything runs.
+for _name in [k for k in os.environ if k.startswith("GIT_")]:
+    del os.environ[_name]
+
 CASE = {"id": "adder", "title": "adds", "status": "live", "version": "1.0.0",
         "entry": ["lib.py::add", "lib.py::Box.size", "run.sh~python lib.py"], "tests": ["test_lib.py"],
         "run": "python -m unittest test_lib", "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "first"}]}

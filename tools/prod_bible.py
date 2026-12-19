@@ -237,7 +237,9 @@ def run_check(repo, head=None, base="HEAD", run_tests=False, quiet=False):
     if run_tests and not fails:
         mods = sorted({t[:-3].replace("/", ".") for c in reg["cases"] if c.get("status") != "retired"
                        for t in c.get("tests", []) if t.endswith(".py")})
-        res = subprocess.run([sys.executable, "-m", "unittest", *mods], cwd=repo.root, capture_output=True, text=True)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}     # as preflight.child_env
+        res = subprocess.run([sys.executable, "-m", "unittest", *mods], cwd=repo.root, capture_output=True, text=True,
+                             env=env)
         summary = [l for l in res.stderr.splitlines() if l.startswith(("Ran ", "OK", "FAILED"))]
         lines.append("  tests: " + " ".join(summary))
         if res.returncode:

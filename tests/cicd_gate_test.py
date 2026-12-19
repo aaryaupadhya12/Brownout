@@ -16,6 +16,11 @@ from unittest import mock
 
 from tools import cicd_gate as cg
 
+# These tests build throwaway git repos. Under a git hook GIT_DIR and GIT_WORK_TREE are set, and every git call here
+# would then hit the real repository (it did, on 2026-12-19), so drop them before anything runs.
+for _name in [k for k in os.environ if k.startswith("GIT_")]:
+    del os.environ[_name]
+
 TOKEN = "gh" + "p_" + "A1b2C3d4" * 5                      # looks like a GitHub token to the scanner
 REGISTRY = {"cases": [{"id": "core", "version": "1.0.0"}]}
 

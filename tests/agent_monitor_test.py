@@ -18,6 +18,11 @@ from http.server import ThreadingHTTPServer
 from tools import agent_monitor as am
 from tools import prod_bible as pb
 
+# These tests build throwaway git repos. Under a git hook GIT_DIR and GIT_WORK_TREE are set, and every git call here
+# would then hit the real repository (it did, on 2026-12-19), so drop them before anything runs.
+for _name in [k for k in os.environ if k.startswith("GIT_")]:
+    del os.environ[_name]
+
 REGISTRY = {"cases": [{"id": "core", "title": "t", "why": "w", "status": "live", "version": "1.0.0",
                        "entry": ["pkg/core.py::keep"], "tests": ["tests/core_test.py"], "run": "r", "docs": "d",
                        "changelog": [{"version": "1.0.0", "date": "2026-12-17", "note": "n"}]}]}

@@ -273,3 +273,22 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   a stub DOM in Node, which caught a duplicate `id="data"`, since fixed. Not verified: the page in a real browser.
 - **Next step:** The user opens the page, copies the template into `exp01`..`exp10`, and rebuilds the page after
   core changes.
+
+### [2026-12-19] Incident: tests run by the pre-push hook wrote into the real repository (preflight-gate 1.0.2, prod-bible 1.5.1)
+- **Type:** Fix
+- **Author:** Claude Code (the bug was in its own tests and tooling)
+- **Summary:** The user's first push of `aarya/mcp-core` ran preflight, which runs the test suite. Git exports
+  `GIT_DIR` to every hook (`git help githooks`), `preflight.child_env` passed it on, and the three tests that build
+  throwaway repos (`cicd_gate_test`, `prod_bible_test`, `agent_monitor_test`) ran `git init`, `commit` and
+  `switch -c` against the real repository instead. Damage, all local (GitHub's `dev` and `main` were checked and are
+  unchanged): `core.bare=true` in the shared config (Antigravity's checkout stopped working), test commit `e0baa29`
+  on `aarya/mcp-core`, fake branches `aarya/work` and `antigravity/research`, and Claude's worktree switched to
+  `aarya/work`. The second push was then blocked by the CI/CD gate, which read the fake `antigravity/research`
+  as Antigravity changing every file.
+- **Repair:** `core.bare=false`; `aarya/mcp-core` moved back to `5f7623a` (the worktree's files were first checked
+  identical to it); worktree back on `aarya/mcp-core`. The two fake branches are left for the user to delete
+  (branches are never deleted by agents).
+- **Fix:** `child_env` and `prod_bible check --run-tests` drop every `GIT_*` variable, and the three tests drop
+  them on import. `tests/git_env_test.py` sets `GIT_DIR` to a victim worktree: the old code damages it
+  (2 failures), the fixed code leaves it alone.
+- **Next step:** The user deletes `aarya/work` and `antigravity/research`, then pushes again.

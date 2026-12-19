@@ -150,7 +150,9 @@ SECRET_NAME = r"(?i)(api_?key|token|secret|password)"
 def child_env():
     """Environment for child processes. From .env it takes only dataset settings: CLOUDOPSBENCH_*
     and every variable an area lists in needs_env (e.g. MIMO_CODE_ROOT). Never API keys."""
-    env = {k: v for k, v in os.environ.items() if not re.search(SECRET_NAME, k)}
+    # No GIT_*: a git hook exports GIT_DIR and GIT_WORK_TREE (see `git help githooks`), and a test that builds a
+    # throwaway repo would then commit into the real one (it did, on 2026-12-19).
+    env = {k: v for k, v in os.environ.items() if not re.search(SECRET_NAME, k) and not k.startswith("GIT_")}
     cfg = load_json(AREAS_FILE, {"areas": {}})
     wanted = {v for a in cfg["areas"].values() for v in a.get("needs_env", [])}
     env_file = os.path.join(ROOT, ".env")
