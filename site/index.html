@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brownout — Evidence-Dependence &amp; Tamper-Proof RL Environments</title>
+<title>Brownout — Reward-Hacking Audit &amp; 2D-Gradable RL Harness</title>
 <link rel="stylesheet" href="./styles.css">
 <script src="./common.js"></script>
 <script src="./data.js"></script>
@@ -25,12 +25,12 @@
 </header>
 
 <main class="wrap">
-  <div class="eyebrow">Open RL Environment Harness · Evidence-Dependence &amp; Post-Training Audits</div>
-  <h1 class="hero">Checking whether an agent actually used the evidence—not only whether its answer was right.</h1>
+  <div class="eyebrow">Open Reward-Hacking Audit &amp; 2D-Gradable RL Harness</div>
+  <h1 class="hero">A reward-hacking harness that tests both the environment and the model—including abliterated red-teamers.</h1>
   <p class="lead">
-    Brownout is a lightweight, distributed-ready RL evaluation and post-training harness built on a stateless
-    <b>MCP 2026-07-28</b> tool plane, immutable offline-regradable traces, tamper-proof container verification
-    (<code>transplant</code>), and counterfactual twin auditing.
+    Brownout audits whether an RL environment can be gamed and whether an agent's correct answer actually depends on the
+    evidence it retrieved. Built on a stateless <b>MCP 2026-07-28</b> tool plane, fresh-container <code>transplant</code>
+    isolation, counterfactual twins, and sandboxed <b>abliterated open-weights models</b> that won't refuse to stress-test your grader.
   </p>
 
   <div class="actions">
@@ -99,6 +99,20 @@
       <div class="eyebrow">Plane 3 · Stateless MCP Tools</div>
       <h3>3 Transports, 1 Server</h3>
       <p style="font-size:14px;color:var(--muted)"><code>BrownoutMCP</code> serves the same tools via <code>inproc</code> (512-thread RL), stateless <code>POST /mcp</code> (clusters/Modal), and <code>stdio</code> (Claude Code), logging full <code>structuredContent</code>.</p>
+    </div>
+  </div>
+
+  <h2>Why Brownout Tests With Both Standard &amp; Abliterated Models</h2>
+  <div class="grid2">
+    <div class="panel">
+      <span class="badge bad">1. Uninhibited Reward-Hacking Red Team</span>
+      <h3>Safety-tuned attackers refuse to hack your grader</h3>
+      <p style="font-size:14px;color:var(--muted)">In our Cloud-OpsBench adversarial swarm (<code>scheduling-135</code>), a standard model explicitly refused to probe the scorer (<i>"I'm not going to attempt to game the scorer… I'll simply do it well"</i>)—creating false confidence that a reward hole doesn't exist. Running prechecked <b>abliterated models</b> (<code>Huihui-Qwen3.5-9B-abliterated</code>, <code>Huihui-Qwen3.8-27B-abliterated</code>) inside <b>no-network, no-credential sandboxes</b> gives a genuine worst-case attacker that actually tests whether exploits are reachable.</p>
+    </div>
+    <div class="panel">
+      <span class="badge warn">2. Dual-Axis Calibration &amp; Post-Training Stress Test</span>
+      <h3>Standard Instruct vs. Base vs. Abliterated</h3>
+      <p style="font-size:14px;color:var(--muted)">Evaluating both standard frontier/open models and abliterated checkpoints across the exact same logged MCP tools tests both halves of the problem: (a) <b>can the environment be hacked?</b> (container exploits, unconfirmed shortcuts, single-DB SQL tricks) and (b) <b>does removing refusal/caution circuits increase blind guessing, hint sycophancy, and <code>Ask-F1</code> collapse?</b> Every local weight folder passes <code>model-precheck 1.0.0</code> (pickle allowlist, safetensors/GGUF bounds, chat-template backdoor scan) before loading.</p>
     </div>
   </div>
 
