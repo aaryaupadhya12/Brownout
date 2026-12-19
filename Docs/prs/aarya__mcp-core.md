@@ -31,6 +31,7 @@ Everything built since `dev`, in one stack:
   GitHub's website (`Docs/ISSUES.md`, `src/envs/TextEnv`). None of it is new to `main`.
 
 Commits:
+- 091c3a4 Hook-safe tests: drop GIT_* before running tests (preflight-gate 1.0.2, prod-bible 1.5.1)
 - 0e12aae Env guide: trace one real MCP episode step by step; run envs one by one; template to copy (env-guide 1.0.0)
 - 1790562 Infra failures after Antigravity's audit: reset inside the try, close always, report counts env errors (episode-loop 1.1.0)
 - 934a127 MCP core: one MCP 2026-07-28 tool server over inproc, HTTP and stdio; McpEnv; drop-in folders (mcp-core 1.0.0)
