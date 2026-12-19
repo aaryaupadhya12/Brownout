@@ -147,8 +147,8 @@ Tests (fixtures and patterns under test):
 - `tests/prod_bible_test.py` lines 24 and 179: test that git-guard denies hook-skipping.
 
 ## Antigravity sync
-- `antigravity/research-explorer`: 5 commits not on this branch (research docs, the dataset explorer, the MCP
-  architecture spec and study guide). No files changed by both, so merging both is clean.
+- `antigravity/research-explorer`: 8 commits not on this branch (research docs, the dataset explorer, the MCP
+  architecture spec and study guide, the research site). No files changed by both, so merging both is clean.
 - Antigravity audited 934a127 and approved its departures from the spec; its 3 follow-ups are in 1790562.
 
 ## Not verified
