@@ -1,4 +1,4 @@
-# Brownout website as a production case, plus Antigravity's research work
+# Brownout website as a production case, closed source, plus Antigravity's research work
 
 Branch `aarya/brownout-site` into `dev`. Cut from `origin/main` at 6656777, so against `dev` it also carries
 `main`'s PR #16 merge and your README edit (2a0de73, 6656777); nothing in them is new to `main`.
@@ -15,8 +15,14 @@ Antigravity's hand-off (`RESEARCH_BIBLE.md`, 2026-12-20), picked up by Claude Co
   `security.txt` naming https://brownout-lab.pages.dev/ as canonical.
 - **README:** the website link moves from the older `brownout.pages.dev` to https://brownout-lab.pages.dev/ (the
   site is also live at `brownout-r2x.pages.dev`; you chose `brownout-lab`).
+- **Closed source until results are published** (your decision; the repo is private from today): `LICENSE`
+  moves from MIT to all rights reserved, README says private, and the public site drops "Open", "(MIT)" and its
+  `git clone` setup snippet. `tests/site_test.py` now fails if any of those come back. The repo had 0 forks
+  while public.
 
 Commits:
+- b5239c0 Closed source until results are published: LICENSE all rights reserved, no open claims on the site
+- 31f4107 PR description: brownout-lab address, site commits taken, Halluminate files held back
 - 669e22a brownout-site: use brownout-lab.pages.dev, the canonical address (README, registry)
 - d189f27 site: point security.txt canonical URL to live https://brownout-lab.pages.dev/ (cherry-picked from bc66b1d)
 - b17f08c site: use favicon.svg as navbar brand icon across all 9 pages for visual coherence (cherry-picked from 0791f0f)
@@ -50,21 +56,24 @@ Commits:
   strict Cloudflare headers, no internal leaks). Docs: `Docs/SITE_DESIGN_SYSTEM.md`.
 
 ## Tests
-`python tools/prod_bible.py check --run-tests` on d189f27 plus the address change (now 669e22a):
+`python tools/prod_bible.py check --run-tests` on 31f4107 plus the closed-source change (now b5239c0):
 
-    Ran 208 tests in 27.345s
+    Ran 208 tests in 19.010s
 
     OK (skipped=1)
-    prod bible: 18 cases at working tree vs d189f273: ok
+    prod bible: 18 cases at working tree vs 31f41076: ok
 
 ## Security
-- `PROD_BIBLE.md`: two Part III log entries for brownout-site (registration, address); Part I (the locked rules) is unchanged.
+- `PROD_BIBLE.md`: three Part III log entries (registration, address, closed source); Part I (the locked rules) is unchanged.
 - `RESEARCH_BIBLE.md`: new here; Antigravity's research rules and decisions log. It governs research scope, not
   what agents may run, push or merge, and it changes no hook or setting.
 - `configs/prod_cases.json`: adds the brownout-site case; no case removed, no version lowered.
 - `Docs/DATASET_EXPLORER.html`: lines 475, 612 and 737 are `RUN curl ... | sh` lines from datasets' Dockerfiles
   that the explorer shows as text inside `<pre>` blocks (HTML-escaped). The page runs none of them.
-- `site/index.html`: line 573 is `pip install -r requirements.txt` in the setup instructions shown to readers.
+- `site/index.html`: its setup snippet (`git clone` of the repo, `pip install`) is replaced by a line saying the
+  source is private until results are published.
+- `LICENSE`: MIT to all rights reserved. Third-party licenses (e.g. the vendored Cloud-OpsBench one) are kept, and
+  it says copies taken under MIT before 2026-12-20 keep those rights (a license already granted can't be revoked).
 - The site itself, which is public: static pages only. No cookies, analytics, external scripts or outbound fetch
   (CSP `connect-src 'none'`); every script is local. `_headers` sets HSTS, CSP, `X-Frame-Options: DENY`,
   nosniff, a strict referrer and permissions policy, all confirmed on the live site. `security.txt` points to
@@ -94,6 +103,9 @@ Commits:
 - Reviewed with `python tools/cicd_gate.py incoming bc66b1d`: nothing blocked, nothing sensitive.
 
 ## Not verified
+- The live sites still show the old text ("Open", MIT, `git clone`) until you redeploy from this branch; the old
+  `brownout.pages.dev` shows an older version too.
+- `security.txt` still points to GitHub security advisories, which outsiders can't reach on a private repo.
 - Which commit each Cloudflare project serves; the live check was status, title, headers and `security.txt` only.
   Both addresses stay live until you retire one in Cloudflare.
 - The research scripts and the SME notebook were reviewed for what they touch, not run (they download data).
