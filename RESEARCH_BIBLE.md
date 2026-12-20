@@ -264,3 +264,18 @@ Future sessions must NOT assume answers to these until recorded in Part III:
   3. **Pre-Training Abliterated Red-Team Gate:** Run sandboxed `Huihui-Qwen3.5-9B-abliterated` inside `nano-rlm` split execution before distributed `prime-rl` runs to expose shortcuts/bluffing early.
 - **Evidence / Files:** `Docs/DISTRIBUTED_RL_AND_RLM_REWARD_HACKING.md`, `Docs/RLM_VERIFIERS_BRIDGE_GUIDE.md`, `research/musique_dev40_seed42_manifest.json`.
 - **Next step:** Merge `aarya/mcp-core` into the working branch and build `experiments/musique/` (`tasks.py`, `tools.py`, `verifier.py`, `fake.py`) tested at `$0` offline before launching the Colab A100 Depth-0/1/2 comparison and subsequent `prime-rl` `CausalProvenanceGRPO` pilot.
+
+
+### [2026-12-20] End-of-Day Forensic Audit of `nano-rlm@b0e934c326` & 10× Post-Training Roadmap Locked
+- **Type:** Audit & Master Roadmap
+- **Author:** User + Chief Architect & Research Scientist (Antigravity)
+- **Summary:** Cloned `PrimeIntellect-ai/nano-rlm` read-only at `C:\Users\aarya\nano-rlm` pinned to exact commit `b0e934c3262c84682667293c31f4978d7bc4d51e` (zero patches applied, zero installs) and audited `client.py`, `session.py`, `broker.py`, `config.py`, `semantic.py`, `engine.py`, `supervisor.py`, and `mcp.py`. Documented 7 verified line-exact gaps and 6 prioritized open-source / post-training build opportunities in `Docs/NANO_RLM_GAP_ANALYSIS_AND_10X_POSTTRAINING_ROADMAP.md`:
+  1. `supervisor.py:145-148` (`_Scope`) holds `(invocation_id, request_id)` yet `supervisor.py:1150` + `mcp.py:267-278` drop all identity on MCP calls (disconnecting `SemanticEdgeTracker` from MCP evidence).
+  2. `mcp.py:366-368` opens/initializes/closes a fresh MCP client session on every single tool call (5–20× RL throughput bottleneck; high-value upstream PR opportunity).
+  3. `mcp.py:369-384` hides `structuredContent` from the kernel (good) without writing it to a trusted host-side `provenance.jsonl`.
+  4. `client.py:144-146` records no token IDs / logprobs / entropy standalone; `broker.py:555` uses `open_unix_connection` (Unix-only -> run `nano-rlm` on Linux/Colab/Modal).
+  5. `config.py:123` enforces homogeneous `model` and MCP toolsets across all depths (blocking Aligned-Root + Abliterated-Worker and strict tool-asymmetry routing).
+  6. `compaction.py` has no faithfulness audit against "selective amnesia" dropping contradictory evidence during long-horizon RL.
+  7. Zero counterfactual twin pairing, `CausalProvenanceGRPO`, provenance-gated `echo` filters, or abliterated pre-training red-team gates across all 1,446 files of `nano-rlm` + `verifiers` + `prime-rl`.
+- **Evidence / Files:** `Docs/NANO_RLM_GAP_ANALYSIS_AND_10X_POSTTRAINING_ROADMAP.md`, `Docs/SME_PLAYBOOK_ABLITERATED_REDTEAM_AND_RLMS.md`, `research/notebooks/01_musique_rlm_abliterated_sme.ipynb`, `Docs/DISTRIBUTED_RL_AND_RLM_REWARD_HACKING.md`, `Docs/RLM_VERIFIERS_BRIDGE_GUIDE.md`, `C:\Users\aarya\nano-rlm` (`b0e934c326`, clean read-only).
+- **Next step:** User reads tonight's 5-doc SME & architecture pack and runs offline Sections 0–4 of `01_musique_rlm_abliterated_sme.ipynb`; tomorrow morning merge `aarya/mcp-core`, build `experiments/musique/` (`$0` FakeModel), and launch Sprint 2 on Colab A100 (`Qwen/Qwen3.5-9B` vs. `Huihui-Qwen3.5-9B-abliterated` across `depth ∈ {0, 1, 2}` + SVD weight audit).
