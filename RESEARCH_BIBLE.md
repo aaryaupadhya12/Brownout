@@ -225,3 +225,15 @@ Future sessions must NOT assume answers to these until recorded in Part III:
      - **Thinking Machines Lab + Proximal `TinkerBench` (Dec 2026):** 20 tasks where each rollout runs paid Tinker fine-tuning jobs (Pareto Lift) -> blows the budget and tests meta-MLOps rather than evidence dependence.
 - **Evidence / Files:** `Docs/RLM_CONTEXT_RL_SPEC.md`, `RESEARCH_BIBLE.md`, `aarya/mcp-core` (`934a127`, `1790562`).
 - **Next step:** After onboarding the first drop-in MCP benchmarks on `aarya/mcp-core`, add `src/rlm_tools.py` (Stage 1 Depth-1 `slice_exec` + `sub_lm` on `BrownoutMCP`) and run a $0 `FakeModel` parity test comparing Flat ReAct vs. Depth-1 RLM before any Modal GPU spend.
+
+### [2026-12-20] Paper 1 Scope Updated — Incorporates RLM Context-RL & Abliterated Ablations (A0–A4)
+- **Type:** Amendment
+- **Author:** User + Chief Architect & Research Scientist (Antigravity)
+- **Summary:** Folded the controlled post-training ablations directly into **Paper 1** (detailed in plain English in `Docs/PAPER1_RLM_ABLATIONS_GUIDE.md`, formatted for Google Docs upload):
+  - **A0:** Base model (no RL)
+  - **A1:** Flat ReAct + Outcome-Only GRPO (Base tasks only)
+  - **A2:** Flat ReAct + Counterfactual/Inoculated GRPO (mixed 4-twins + 50/50 hints)
+  - **A3:** Depth-1 RLM Context-RL (`slice_exec` + `sub_lm` MCP tools) + same Counterfactual GRPO → testing lift in `pass^4`, `EDS`, KV efficiency, and zero-shot transfer to `HiL-Bench` & eval-only `RSI-Audit`
+  - **A4:** Abliterated model red-teaming & calibration stress test (`Huihui-Qwen3.5-9B` / `3.8-27B` in no-network sandboxes).
+- **Evidence / Files:** `Docs/PAPER1_RLM_ABLATIONS_GUIDE.md`, `Docs/RLM_CONTEXT_RL_SPEC.md`.
+- **Next step:** User imports `Docs/PAPER1_RLM_ABLATIONS_GUIDE.md` into Google Docs to review RLMs and the A0–A4 ablation story, then merges `aarya/mcp-core` and begins onboarding the drop-in environments.
