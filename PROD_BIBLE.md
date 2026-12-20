@@ -322,3 +322,15 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
 - **Evidence / Files:** `README.md`, `configs/prod_cases.json`, `site/.well-known/security.txt`; both addresses
   answered 200 with the same site.
 - **Next step:** None here. Retire whichever Cloudflare project is not wanted (the user's call).
+
+### [2026-12-20] Brownout is closed source until results are published
+- **Type:** Decision
+- **Author:** User (made the GitHub repo private today; "a closed thing until results are out"); Claude Code
+- **Summary:** `LICENSE` changes from MIT to all rights reserved (third-party licenses kept; copies taken under
+  MIT before today keep those rights). README says private. The public site drops "Open" and "(MIT)", and its
+  `git clone` setup snippet; `tests/site_test.py` now fails if a clone line, the repo link or an open-source
+  claim comes back. The repo had 0 forks while public.
+- **Evidence / Files:** `LICENSE`, `README.md`, `site/index.html`, `site/security/index.html`,
+  `Docs/SITE_DESIGN_SYSTEM.md`, `tests/site_test.py`.
+- **Next step:** The user redeploys the site (the live copies still show the old text) and decides what research
+  detail the public site keeps, and gives `security.txt` a contact outsiders can reach.

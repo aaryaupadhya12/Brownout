@@ -38,7 +38,7 @@
   <!-- ASYMMETRIC HERO + 3D EXPLODED VIEW -->
   <section class="hero-grid">
     <div>
-      <div class="status-line"><i></i>Open RLM Red-Teaming &amp; 2D RL Harness · MCP 2026-07-28</div>
+      <div class="status-line"><i></i>RLM Red-Teaming &amp; 2D RL Harness · MCP 2026-07-28</div>
       <h1 class="hero">Test <em>both</em> the environment and the model before RL.</h1>
       <p class="lead">
         Drop any 4-file task folder into Brownout to audit recursive RLM provenance, run sandboxed abliterated red-teamers, isolate container grading via <code>transplant</code>, and launch lossless TITO GRPO over one stateless MCP plane.
@@ -442,7 +442,7 @@
 </main>
 
 <footer>
-  <div><b>Brownout</b> · Open RLM Red-Teaming &amp; 2D RL Infrastructure (MIT)</div>
+  <div><b>Brownout</b> · RLM Red-Teaming &amp; 2D RL Infrastructure · Private research preview</div>
   <div><a href="./security/index.html">Security &amp; Privacy</a> · <a href="./.well-known/security.txt">security.txt</a> · <a href="./versions/index.html">Versions</a></div>
 </footer>
 
@@ -566,14 +566,9 @@ class AuditVerifier(Verifier):
   document.getElementById("pt-desc").textContent = modeDesc;
   document.getElementById("pt-notes").innerHTML = notes.map(n => `<li>${escHtml(n)}</li>`).join("");
 
-  const installSh = `# Clone and set up Brownout locally (zero external runtime deps for MCP core)
-git clone https://github.com/aaryaupadhya12/Brownout.git
-cd Brownout
-python -m venv .venv
-pip install -r requirements.txt
-
-# Verify installation offline at $0
-python -m src.run ${b.folder} --model fake`;
+  const installSh = `# Brownout is private research in progress.
+# The source code is not public; results will be published first.
+# Benchmark: ${b.label}`;
 
   const mount = () => {
     if (window.BrownoutEffects && window.BrownoutEffects.mountEditor) {

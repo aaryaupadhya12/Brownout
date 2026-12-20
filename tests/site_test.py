@@ -52,6 +52,12 @@ FORBIDDEN_PUBLIC_STRINGS = [
     "ledger.jsonl",
     "on-disk",
     "SynthID",
+    "git clone",                     # closed source since 2026-12-20: no code links or open claims
+    "github.com/aaryaupadhya12/Brownout.git",
+    "Open RLM",
+    "open-source",
+    "open source",
+    "Infrastructure (MIT)",
     "c2pa",
     "trainedAlgorithmic",
     "AGENTS.md",

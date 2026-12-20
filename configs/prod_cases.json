@@ -329,7 +329,7 @@
         {
           "version": "1.0.0",
           "date": "2026-12-20",
-          "note": "Registered on Antigravity's hand-off (RESEARCH_BIBLE.md, 2026-12-20) as found at 7fd1bc6: 10 pages, static, no cookies, analytics or outbound fetch; strict CSP/HSTS in _headers, checked live on brownout-r2x.pages.dev; before release Antigravity made brownout-lab.pages.dev canonical (bc66b1d), so the case and README use it. Built by Antigravity; deployed by the user."
+          "note": "Registered on Antigravity's hand-off (RESEARCH_BIBLE.md, 2026-12-20) as found at 7fd1bc6: 10 pages, static, no cookies, analytics or outbound fetch; strict CSP/HSTS in _headers, checked live on brownout-r2x.pages.dev; before release Antigravity made brownout-lab.pages.dev canonical (bc66b1d), so the case and README use it. Closed source from 2026-12-20 (user's decision): no clone instructions, repo links or open-source claims on the site; site_test.py enforces it. Built by Antigravity; deployed by the user."
         }
       ]
     }

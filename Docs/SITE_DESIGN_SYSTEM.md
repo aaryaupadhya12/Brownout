@@ -3,7 +3,7 @@
 > Extracted and unified using **Taste Skill** (anti-slop editorial discipline) and **UI/UX Pro Max** (accessibility, 8px spatial rhythm, stepped dark-mode luminance, desaturated semantic colors), preserving zero-latency static delivery.
 
 ## 1. Selected Direction: Precision Industrial Research Lab
-- **Why this fits Brownout:** Brownout is an open RLM reward-hacking, red-teaming, and 2D-gradable RL harness. Generic SaaS templates (centered heroes, uniform 3-card feature grids, eyebrow badges above every heading, pure-black neon palettes) undercut scientific credibility. The site instead adopts an **asymmetric Swiss editorial + precision lab instrument** system:
+- **Why this fits Brownout:** Brownout is a private (closed until results are published) RLM reward-hacking, red-teaming, and 2D-gradable RL harness. Generic SaaS templates (centered heroes, uniform 3-card feature grids, eyebrow badges above every heading, pure-black neon palettes) undercut scientific credibility. The site instead adopts an **asymmetric Swiss editorial + precision lab instrument** system:
   - **Primary Product Surface (Dark-to-Lighter-Grey Stepped Luminance):** No pure `#000000` (prevents halation) and no neon saturation. Deep slate base (`#0F1116`) lifting smoothly to lighter cool graphite (`#2A2F3B`), with stepped solid surfaces (`#151821` → `#1C202B` → `#242937`).
   - **Editorial Blog Surface (High-Key Studio):** Luminous gallery white-to-silver backdrop (`#FAFBFD` → `#EEF1F6`) with pure-white elevated exhibit cards (`#FFFFFF`) and crisp charcoal ink (`#14171F`).
 
