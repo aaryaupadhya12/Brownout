@@ -311,3 +311,14 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   check: 200, CSP, HSTS and X-Frame-Options served. No cookies, analytics, external scripts or outbound fetch.
 - **Next step:** `research/build_site.py` reads the registry from the `aarya/mcp-core` branch; point it at `HEAD`
   now that branch is merged (Antigravity's file). Deploys stay with the user.
+
+### [2026-12-20] brownout-site address: brownout-lab.pages.dev
+- **Type:** Fix
+- **Author:** Antigravity (moved the canonical address in `security.txt`, bc66b1d); the user (chose it); Claude Code
+- **Summary:** The site is live at both `brownout-r2x.pages.dev` and `brownout-lab.pages.dev`; the newer deploy
+  names `brownout-lab` canonical, so README and the case now use https://brownout-lab.pages.dev/. Antigravity's
+  navbar icon commit is in too. Its Halluminate proposal files (ae1677d) were held back on the user's call: the
+  repo is public.
+- **Evidence / Files:** `README.md`, `configs/prod_cases.json`, `site/.well-known/security.txt`; both addresses
+  answered 200 with the same site.
+- **Next step:** None here. Retire whichever Cloudflare project is not wanted (the user's call).
