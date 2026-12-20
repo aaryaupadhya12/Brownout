@@ -251,6 +251,15 @@ body[data-surface="high-key"] .topbar {
   min-height: 36px;
 }
 
+.brand-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: block;
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+.brand:hover .brand-icon { transform: rotate(-6deg) scale(1.06); }
 .brand-mark {
   display: inline-flex;
   align-items: center;
