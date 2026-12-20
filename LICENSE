@@ -1,21 +1,12 @@
-MIT License
+Copyright (c) 2026 Aarya Upadhya. All rights reserved.
 
-Copyright (c) 2026 Aarya Upadhya 
+This repository and everything in it (source code, environments, verifiers, datasets prepared for it,
+documents, figures and results) is proprietary and confidential. No license is granted. You may not copy,
+modify, distribute, publish, sublicense, train models on, or otherwise use any part of it without the
+copyright holder's prior written permission.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Third-party components keep their own licenses, which are included alongside them (for example
+src/envs/SystemEnv/cloudops/vendor/LICENSE).
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Until 2026-12-20 this repository was published under the MIT License. That change does not affect rights
+in copies obtained under the MIT License before that date.

@@ -297,3 +297,40 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   loop ran preflight again with `C:\Python314` (no `openai`, so `client_test` broke) and then exited 1 with
   "no Python 3.10+ found". No push could pass. Now it runs preflight once and exits with its status;
   `TestPrePushHook` runs the hook with a stub Python (the old hook fails it). The user deleted the two fake branches.
+
+### [2026-12-20] Brownout website registered (brownout-site 1.0.0, live)
+- **Type:** Release
+- **Author:** Antigravity (built the site, asked for this in `RESEARCH_BIBLE.md` 2026-12-20); the user (deployed it,
+  relayed the hand-off); registered by Claude Code
+- **Summary:** The public site in `site/` (10 static pages, live at https://brownout-r2x.pages.dev/) is now a case,
+  guarded by `tests/site_test.py`: required pages and assets, every relative link, strict Cloudflare headers, and
+  no internal leaks. It starts `live`, not `experimental`, because it is already public and the user asked for it.
+  README's website link moves from the older `brownout.pages.dev` to it.
+- **Evidence / Files:** merged `antigravity/research-explorer` at 7fd1bc6 after `cicd_gate.py incoming` (no
+  blocks; flagged lines were Dockerfile text in the dataset explorer and a `pip` line in setup instructions). Live
+  check: 200, CSP, HSTS and X-Frame-Options served. No cookies, analytics, external scripts or outbound fetch.
+- **Next step:** `research/build_site.py` reads the registry from the `aarya/mcp-core` branch; point it at `HEAD`
+  now that branch is merged (Antigravity's file). Deploys stay with the user.
+
+### [2026-12-20] brownout-site address: brownout-lab.pages.dev
+- **Type:** Fix
+- **Author:** Antigravity (moved the canonical address in `security.txt`, bc66b1d); the user (chose it); Claude Code
+- **Summary:** The site is live at both `brownout-r2x.pages.dev` and `brownout-lab.pages.dev`; the newer deploy
+  names `brownout-lab` canonical, so README and the case now use https://brownout-lab.pages.dev/. Antigravity's
+  navbar icon commit is in too. Its Halluminate proposal files (ae1677d) were held back on the user's call: the
+  repo is public.
+- **Evidence / Files:** `README.md`, `configs/prod_cases.json`, `site/.well-known/security.txt`; both addresses
+  answered 200 with the same site.
+- **Next step:** None here. Retire whichever Cloudflare project is not wanted (the user's call).
+
+### [2026-12-20] Brownout is closed source until results are published
+- **Type:** Decision
+- **Author:** User (made the GitHub repo private today; "a closed thing until results are out"); Claude Code
+- **Summary:** `LICENSE` changes from MIT to all rights reserved (third-party licenses kept; copies taken under
+  MIT before today keep those rights). README says private. The public site drops "Open" and "(MIT)", and its
+  `git clone` setup snippet; `tests/site_test.py` now fails if a clone line, the repo link or an open-source
+  claim comes back. The repo had 0 forks while public.
+- **Evidence / Files:** `LICENSE`, `README.md`, `site/index.html`, `site/security/index.html`,
+  `Docs/SITE_DESIGN_SYSTEM.md`, `tests/site_test.py`.
+- **Next step:** The user redeploys the site (the live copies still show the old text) and decides what research
+  detail the public site keeps, and gives `security.txt` a contact outsiders can reach.
