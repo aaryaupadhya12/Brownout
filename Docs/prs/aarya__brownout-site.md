@@ -1,0 +1,93 @@
+# Brownout website as a production case, plus Antigravity's research work
+
+Branch `aarya/brownout-site` into `dev`. Cut from `origin/main` at 6656777, so against `dev` it also carries
+`main`'s PR #16 merge and your README edit (2a0de73, 6656777); nothing in them is new to `main`.
+
+## Summary
+Antigravity's hand-off (`RESEARCH_BIBLE.md`, 2026-12-20), picked up by Claude Code:
+- **Merged `antigravity/research-explorer` at 7fd1bc6** (18 commits) after `python tools/cicd_gate.py incoming
+  7fd1bc6`. It brings the public website (`site/`, 10 static pages), `RESEARCH_BIBLE.md`, the Week-1 FinQA spec,
+  the research docs and pages (dataset explorer, MCP architecture, RLM guides, SME notebook) and six scripts in
+  `research/`.
+- **Registered `brownout-site` 1.0.0, live**, backed by `tests/site_test.py`, so a page, the security headers or
+  the favicon can't be lost silently. Live, not experimental: the site is already public and you asked for it.
+- **README:** the website link moves from the older `brownout.pages.dev` to https://brownout-r2x.pages.dev/.
+
+Commits:
+- d614042 Register brownout-site 1.0.0 (live) and point README at brownout-r2x.pages.dev
+- 73b9478 Merge Antigravity's research-explorer at 7fd1bc6: Brownout site, research bible and docs
+- 7fd1bc6 site: add brownout side-eye lightbulb favicon, offline site_test.py, .gitignore hygiene & Claude Code prod-bible handoff
+- cbeae61 site: launch-ready Taste+UIUX Pro Max redesign, 3D exploded view, ripples, high-key blog gallery, security headers & Miles/Nebius RLM roadmap
+- dd9c4fd docs: add forensic nano-rlm gap analysis and 10x RLM post-training roadmap
+- 83e3f3b research: add DeepMind-grade SME monograph and verified runnable MuSiQue RLM/abliterated recipe notebook
+- 96ba924 docs: add Distributed RL under-the-hood and CausalProvenanceGRPO RLM reward-hacking blueprint
+- 27aa52d research: add SHA-verified MuSiQue fetcher and frozen dev40 seed42 twin manifest
+- 3ffcb22 docs: pin Prime Intellect nano-rlm/verifiers/prime-rl + MuSiQue + Qwen3.5-9B and add REPL/RLM bridge guide
+- 045a252 research: add read-only secret and public-exposure audit script
+- 6656777 Update README.md
+- 2a0de73 Merge pull request #16 from aaryaupadhya12/dev
+- 41b6f28 docs: add plain-English Google-Docs-ready Paper 1 + RLM ablations guide (A0-A4)
+- b2bec4d research: lock Depth-1 RLM Context-RL vs Flat GRPO spec across FinQA/HotpotQA, HiL-Bench, and RSI-Audit (eval-only)
+- 22ea7dd site: spotlight Brownout as a reward-hacking harness testing with both standard and abliterated models
+- fc1ebcd site: switch all assets and links to relative paths (works on file://, localhost, and Cloudflare)
+- 193a520 site: split 10 public benchmarks vs 2-paper research tab + add 2D Gradable Architecture walkthrough
+- 16177c5 research: sign off aarya/mcp-core 1790562 audit and refresh site/data.js
+- c1aa43b site: add Cloudflare-ready Brownout research website, findings post, versions & dashboards
+- bfbfddb docs: add interactive MCP 2026 & 3-plane RL architecture dashboard
+- 0978452 research: add 3-transport MCP 2026 architecture spec and inoculation study guide
+- 7873187 research: add Research Bible, Week-1 FinQA spec, and reproducible Dataset Explorer
+
+## Production cases
+- brownout-site 1.0.0 (new, live): `site/` (10 pages, assets, `_headers`, `robots.txt`, `.well-known/security.txt`)
+  and `research/build_site.py::main`, tested by `tests/site_test.py` (required files, every relative link,
+  strict Cloudflare headers, no internal leaks). Docs: `Docs/SITE_DESIGN_SYSTEM.md`.
+
+## Tests
+`python tools/prod_bible.py check --run-tests` on d614042:
+
+    Ran 208 tests in 22.723s
+
+    OK (skipped=1)
+    prod bible: 18 cases at working tree vs 73b9478f: ok
+
+## Security
+- `PROD_BIBLE.md`: one Part III log entry for brownout-site; Part I (the locked rules) is unchanged.
+- `RESEARCH_BIBLE.md`: new here; Antigravity's research rules and decisions log. It governs research scope, not
+  what agents may run, push or merge, and it changes no hook or setting.
+- `configs/prod_cases.json`: adds the brownout-site case; no case removed, no version lowered.
+- `Docs/DATASET_EXPLORER.html`: lines 475, 612 and 737 are `RUN curl ... | sh` lines from datasets' Dockerfiles
+  that the explorer shows as text inside `<pre>` blocks (HTML-escaped). The page runs none of them.
+- `site/index.html`: line 573 is `pip install -r requirements.txt` in the setup instructions shown to readers.
+- The site itself, which is public: static pages only. No cookies, analytics, external scripts or outbound fetch
+  (CSP `connect-src 'none'`); every script is local. `_headers` sets HSTS, CSP, `X-Frame-Options: DENY`,
+  nosniff, a strict referrer and permissions policy, all confirmed on the live site. `security.txt` points to
+  GitHub security advisories, not an email. No email addresses, local paths or keys in `site/`.
+- `research/*.py` (by Antigravity): `fetch_musique.py` and `pin_upstream_rlm.py` download from Hugging Face and
+  GitHub at pinned commits when run by hand; `audit_exposure.py` only reads tracked files; `build_site.py` runs
+  `git show` read-only and writes `site/data.js`. No test, hook or launcher runs them.
+- `.gitignore`: ignores `.wrangler/` (Cloudflare's local folder) and `site_backup/`.
+
+## Antigravity sync
+- `antigravity/research-explorer`: 1 commit not on this branch, 0791f0f (after the hand-off): the favicon becomes
+  the navbar icon on all 9 pages (18 lines in 10 files). Not merged here because the hand-off named 7fd1bc6. This
+  branch does not change any of those files itself, so it merges on top cleanly. The 10 files:
+- `site/benchmarks/index.html`: navbar icon swap only (0791f0f).
+- `site/blog/index.html`: navbar icon swap only (0791f0f).
+- `site/blog/unconfirmed-passes-cloud-opsbench/index.html`: navbar icon swap only (0791f0f).
+- `site/dashboards/index.html`: navbar icon swap only (0791f0f).
+- `site/guide/index.html`: navbar icon swap only (0791f0f).
+- `site/index.html`: navbar icon swap only (0791f0f).
+- `site/research/index.html`: navbar icon swap only (0791f0f).
+- `site/security/index.html`: navbar icon swap only (0791f0f).
+- `site/styles.css`: 9 lines of navbar icon styling (0791f0f).
+- `site/versions/index.html`: navbar icon swap only (0791f0f).
+
+## Not verified
+- Whether the live site is deployed from 7fd1bc6 or from 0791f0f; the live check was status, title and headers only.
+- The research scripts and the SME notebook were reviewed for what they touch, not run (they download data).
+- `research/build_site.py` reads the registry from the `aarya/mcp-core` branch; now that it is merged it should read
+  `HEAD`. Left for Antigravity (its file); the case's test does not depend on it.
+
+## Rollback
+Revert the merge commit on `dev` (`git revert -m 1 <merge-sha>`). The site on Cloudflare Pages is deployed
+separately and is unaffected by a revert in git.
