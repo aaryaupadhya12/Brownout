@@ -14,7 +14,11 @@ Runs only on the GPU machine (imports verl). Written against verl main as of 202
 verl/experimental/agent_loop/agent_loop.py and tool_parser.py. verl changes this API
 often: pin one version and re-check the names marked VERIFY against it.
 
-Env knobs (set them in the launch script):
+The env is the dataset row's extra_info["env"], else BROWNOUT_ENV: a registered name
+(cloudops-boutique) or a drop-in folder path (./pilots/inoculation), see src/registry.py:get.
+
+Env knobs (set them in the launch script; read by settings()):
+    BROWNOUT_ENV               env for rows that don't name one
     BROWNOUT_TOOL_PARSER       verl tool parser name: qwen3_coder (Nemotron-3 / Qwen3-Coder),
                                hermes (Qwen3, Qwen2.5)
     BROWNOUT_MAX_TURNS         20 (Cloud-OpsBench's upstream step budget)
@@ -49,6 +53,32 @@ _TASKS: dict[str, dict] = {}     # env name -> {task_id: Task}, loaded once per 
 _EPISODES = ThreadPoolExecutor(max_workers=512)
 
 
+def settings(environ=None) -> dict:
+    """The BROWNOUT_* knobs, with the defaults this loop always had."""
+    e = os.environ if environ is None else environ
+    return {"env": e.get("BROWNOUT_ENV") or None,
+            "tool_parser": e.get("BROWNOUT_TOOL_PARSER", "qwen3_coder"),
+            "max_turns": int(e.get("BROWNOUT_MAX_TURNS", 20)),
+            "tokens_per_turn": int(e.get("BROWNOUT_TOKENS_PER_TURN", 4096)),
+            "model_id": e.get("BROWNOUT_MODEL_ID", "policy"),
+            "save_dir": e.get("BROWNOUT_SAVE_DIR") or None}
+
+
+def env_name(info: dict, knobs: dict) -> str:
+    """The row's env (name or folder path), else BROWNOUT_ENV."""
+    name = info.get("env") or knobs["env"]
+    if not name:
+        raise KeyError("dataset row has no extra_info['env'] and BROWNOUT_ENV is not set")
+    return name
+
+
+def is_infra_failure(traj) -> bool:
+    """A sample that must not train: the grader failed, the model server failed (not a full
+    context, which is the policy's doing), or the env broke (e.g. an MCP transport error)."""
+    return (not traj.grader.ok) or any(
+        (e.where == "model" and e.type != ContextFull.__name__) or e.where == "env" for e in traj.errors)
+
+
 def find_task(env_name: str, task_id: str):
     if env_name not in _TASKS:
         _TASKS[env_name] = {t.id: t for t in get(env_name).tasks().load()}
@@ -60,14 +90,15 @@ class BrownoutAgentLoop(AgentLoopBase):
 
     async def run(self, sampling_params, **kwargs) -> AgentLoopOutput:
         info = kwargs["extra_info"]
-        spec = get(info["env"])
-        task = find_task(info["env"], info["task_id"])
+        knobs = settings()
+        name = env_name(info, knobs)
+        spec = get(name)
+        task = find_task(name, info["task_id"])
         env, verifier = spec.env(), spec.verifier()
 
         loop = asyncio.get_running_loop()
         request_id = uuid.uuid4().hex              # same id every turn: sticky server, prefix cache hits
-        parser = ToolParser.get_tool_parser(os.environ.get("BROWNOUT_TOOL_PARSER", "qwen3_coder"),
-                                            self.tokenizer)
+        parser = ToolParser.get_tool_parser(knobs["tool_parser"], self.tokenizer)
 
         def on_loop(coro):
             """Run a verl coroutine from the harness's worker thread and wait for it."""
@@ -94,19 +125,19 @@ class BrownoutAgentLoop(AgentLoopBase):
         render_prompt, render_delta = make_renderers(self.tokenizer)
         response_length = self.rollout_config.response_length    # VERIFY: config path
         model = TokenModel(
-            model_id=f"verl:{os.environ.get('BROWNOUT_MODEL_ID', 'policy')}",
+            model_id=f"verl:{knobs['model_id']}",
             render_prompt=render_prompt, render_delta=render_delta,
             generate=generate, parse=parse, sampling=sampling_params,
             max_response_tokens=response_length,
-            max_tokens_per_turn=int(os.environ.get("BROWNOUT_TOKENS_PER_TURN", 4096)))
+            max_tokens_per_turn=knobs["tokens_per_turn"])
 
-        max_turns = int(os.environ.get("BROWNOUT_MAX_TURNS", 20))
+        max_turns = knobs["max_turns"]
         traj = await loop.run_in_executor(_EPISODES, functools.partial(
             run_episode, env, task, model, max_turns=max_turns, verifier=verifier,
             temperature=sampling_params.get("temperature", 1.0),
             limits=RolloutLimits(max_turns=max_turns)))
 
-        save_dir = os.environ.get("BROWNOUT_SAVE_DIR")
+        save_dir = knobs["save_dir"]
         if save_dir:
             # named by trace_id: the n samples of one task share task, model and group_id.
             # train/ and val/ apart (the dataset row says which), so run_report can tell them apart
@@ -122,7 +153,7 @@ class BrownoutAgentLoop(AgentLoopBase):
     def to_output(self, model: TokenModel, traj, response_length: int, gen_fields: dict) -> AgentLoopOutput:
         out = model.output() # we get prompt_ids, response_ids, response_masj, respose_logprobfs, reward_Score, num_turns, extra_fiels 
         context_full = any(e.type == ContextFull.__name__ for e in traj.errors)
-        infra_failure = (not traj.grader.ok) or any(e.where == "model" and e.type != ContextFull.__name__ for e in traj.errors)
+        infra_failure = is_infra_failure(traj)
 
         mask = out["response_mask"]
         if infra_failure:
@@ -142,7 +173,8 @@ class BrownoutAgentLoop(AgentLoopBase):
             metrics = AgentLoopMetrics(),
             extra_fields= {
                 **gen_fields,                       # min/max_global_steps (and spec-decode stats)
-                "jra": reward,
+                "reward": reward,                   # any env
+                "jra": reward,                      # same value, the name CloudOps runs report under
                 "ended_by": traj.ended_by,
                 "submitted": bool(traj.final_state.get("submitted", False)),
                 "infra_failure": infra_failure,

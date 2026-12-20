@@ -1,0 +1,122 @@
+{
+  "_doc": [
+    "Which checks run for which files. Read by tools/preflight.py.",
+    "A changed file belongs to every area whose 'paths' match it: '*' stays in one folder, '**' crosses folders.",
+    "'tests' is \"all\" (whole suite) or a list of test-file globs under tests/.",
+    "A file that matches no area runs the whole suite: unknown code is treated as shared code.",
+    "To add an area (a Daytona sandbox, a Modal app, a new env): add an entry here. No code change needed."
+  ],
+  "areas": {
+    "docs": {
+      "paths": [
+        "**/*.md",
+        "Docs/**",
+        "LICENSE",
+        ".env.example",
+        ".gitignore",
+        ".gitattributes",
+        ".claude/**"
+      ],
+      "tests": []
+    },
+    "cloudops": {
+      "paths": [
+        "src/envs/SystemEnv/cloudops/**",
+        "splits/cloudops-*",
+        "findings/cloudops-*/**"
+      ],
+      "tests": [
+        "tests/cloudops_*.py",
+        "tests/splits_test.py",
+        "tests/swarm_*.py"
+      ],
+      "needs_env": [
+        "CLOUDOPSBENCH_ROOT"
+      ]
+    },
+    "audit-swarm": {
+      "paths": [
+        "src/audit/**"
+      ],
+      "tests": [
+        "tests/audit_*.py",
+        "tests/swarm_*.py",
+        "tests/frontier_*.py",
+        "tests/cloudops_audit_judge_test.py",
+        "tests/cloudops_strict_test.py"
+      ],
+      "needs_env": [
+        "CLOUDOPSBENCH_ROOT"
+      ]
+    },
+    "modal-training": {
+      "paths": [
+        "train/**",
+        "**/*modal*"
+      ],
+      "tests": [
+        "tests/token_model_test.py",
+        "tests/*modal*.py",
+        "tests/*verl*.py"
+      ]
+    },
+    "daytona": {
+      "paths": [
+        "**/*daytona*",
+        "**/*daytona*/**",
+        "**/*Daytona*",
+        "**/*Daytona*/**",
+        "src/sandboxes/**"
+      ],
+      "tests": [
+        "tests/*daytona*.py",
+        "tests/*sandbox*.py"
+      ]
+    },
+    "tests": {
+      "paths": [
+        "tests/*_test*.py"
+      ],
+      "tests": [],
+      "_doc": "a changed test file runs by itself"
+    },
+    "core": {
+      "paths": [
+        "src/*.py",
+        "src/dist/**",
+        "src/envs/_template/**",
+        "src/envs/SystemEnv/brownout/**",
+        "Clients/**",
+        "configs/**",
+        "requirements.txt",
+        "tools/**",
+        "tests/__init__.py",
+        ".githooks/**"
+      ],
+      "tests": "all"
+    },
+    "versions": {
+      "paths": [
+        "versions/**",
+        "tools/versions.py",
+        "tools/board.py",
+        "tools/board.html",
+        "tests/board_selftest.js"
+      ],
+      "tests": [
+        "tests/versions_test.py",
+        "tests/board_test.py",
+        "tests/board_ui_test.py"
+      ]
+    }
+  },
+  "protected": {
+    "_doc": "Any change here is shown and needs PREFLIGHT_ACK=1: these are records or third-party code.",
+    "paths": [
+      "src/envs/SystemEnv/cloudops/vendor/**",
+      "splits/**",
+      "findings/**",
+      "runs/**"
+    ]
+  }
+}

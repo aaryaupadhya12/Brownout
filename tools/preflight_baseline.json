@@ -1,0 +1,11 @@
+{
+  "_doc": "Tests already failing on main. Preflight blocks only on failures NOT listed here. Refresh with: python tools/preflight.py --update-baseline",
+  "recorded_at": "d22f623 (2026-12-09, Cloud-OpsBench a38ef39)",
+  "known_failures": {
+    "unittest.loader._FailedTest.reverse_text_test": "src/envs/TextEnv was deleted in 86ae6c8; the test was left behind",
+    "cloudops_strict_test.StrictVerifierTest.test_right_answer_with_evidence_earns": "strict verifier vs current Cloud-OpsBench data: reward 0 not 1 (not yet investigated)",
+    "cloudops_strict_test.StrictVerifierTest.test_full_evidence_wrong_answer_earns_nothing": "strict verifier vs current Cloud-OpsBench data: ecr 0 not 1 (not yet investigated)",
+    "cloudops_golden_control_test.GoldenPathTest.test_expert_pod_describe_is_rejected_raw_accepted_by_v020": "golden control raw=True vs current Cloud-OpsBench data (not yet investigated)",
+    "cloudops_golden_control_test.GoldenPathTest.test_expert_quota_path_skips_the_quota_object": "golden control raw=True vs current Cloud-OpsBench data (not yet investigated)"
+  }
+}

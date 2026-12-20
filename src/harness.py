@@ -103,21 +103,37 @@ def run_episode(env, scenario, model, max_turns=8, ctx=None, run_index=0,
     limits = limits or RolloutLimits(max_turns=max_turns)
     verifier = verifier or EnvGradeVerifier()
     plan = plan_episode(env, scenario, model, verifier, limits, temperature, ctx)
-    task_id, tools, system_prompt = plan["task_id"], plan["tools"], plan["system_prompt"]
-    config, tracking = plan["config"], plan["tracking"]
     started_at = time.time()
-    first_observation = env.reset(scenario)
-    pool = [Event(0, "system", {"role": "system", "content": system_prompt}),
-            Event(0, "task", {"role": "user", "content": first_observation})]
-    steps = []
-    calls = []
-    errors = []
+    pool = [Event(0, "system", {"role": "system", "content": plan["system_prompt"]})]
+    steps, calls, errors = [], [], []
+    try:
+        return _run(env, scenario, model, verifier, limits, ctx, plan, started_at, pool, steps, calls, errors,
+                    temperature, run_index)
+    finally:
+        # always, so a server or process reset() opened is freed even if the episode failed;
+        # a failing close() is recorded on the trajectory, not raised
+        if hasattr(env, "close"):
+            try:
+                env.close()
+            except Exception as e:
+                errors.append(ErrorRecord("env", type(e).__name__, f"close: {e}"))
+
+
+def _run(env, scenario, model, verifier, limits, ctx, plan, started_at, pool, steps, calls, errors,
+         temperature, run_index):
+    """The episode itself; run_episode wraps it so env.close() always runs."""
+    task_id, tools = plan["task_id"], plan["tools"]
+    config, tracking = plan["config"], plan["tracking"]
     ended_by = "max_turns"
     error = None
     where = "harness"   # which part was running if something raises: model | env | scorer | harness
     progress = Progress()
 
     try:
+        where = "env"
+        first_observation = env.reset(scenario)        # inside the try: a failed reset is an env error
+        where = "harness"
+        pool.append(Event(0, "task", {"role": "user", "content": first_observation}))
         turn = 0
         while True:
             # before every model call: framework limits first, then the verifier's @stop rules
@@ -234,8 +250,6 @@ def run_episode(env, scenario, model, max_turns=8, ctx=None, run_index=0,
     traj.errors.extend(scoring_errors)
     traj.timing = {"started_at": started_at, "finished_at": time.time(),
                    "scoring_ms": (time.perf_counter() - scoring_start) * 1000}
-    if hasattr(env, "close"):
-        env.close()
     add_cost(traj)
     return traj
 

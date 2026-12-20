@@ -35,11 +35,15 @@ VAL_ONLY=$([ "$STAGE" = eval ] && echo True || echo False)
 
 export PYTHONPATH=$PWD:${PYTHONPATH:-}        # so verl's workers can import src/ and train/
 export BROWNOUT_TOOL_PARSER=${BROWNOUT_TOOL_PARSER:-qwen3_coder}   # hermes for Qwen3-8B
-export BROWNOUT_MAX_TURNS=20
+export BROWNOUT_MAX_TURNS=${BROWNOUT_MAX_TURNS:-20}
 export BROWNOUT_TOKENS_PER_TURN=4096
 export BROWNOUT_MODEL_ID=${BROWNOUT_MODEL_ID:-nemotron-nano-lora-$STAGE}
 export BROWNOUT_SAVE_DIR=${BROWNOUT_SAVE_DIR:-runs/train-$STAGE}    # python -m src.report runs/train-$STAGE
 # CLOUDOPSBENCH_ROOT must point at the Cloud-OpsBench clone on this machine (.env works)
+
+# A local model folder is read before verl loads it (trust_remote_code=True below would run repo code;
+# the precheck fails on auto_map, code files, unsafe pickles, appended data, bad chat templates).
+if [ -d "$MODEL" ]; then python -m tools.model_precheck "$MODEL"; fi
 
 python -m verl.trainer.main_ppo \
   algorithm.adv_estimator=grpo \
