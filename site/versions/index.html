@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Versions &amp; SHA Ledger — Brownout</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../styles.css">
+<script src="../common.js"></script>
+<script src="../data.js"></script>
+<script src="../effects.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span class="brand-dot"></span></span>
+      Brownout
+      <span class="brand-tag">2D RL Harness</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">Overview</a>
+      <a href="../blog/index.html">Blog Gallery</a>
+      <a href="../guide/index.html">Walkthrough &amp; 2D</a>
+      <a href="../benchmarks/index.html">Benchmarks</a>
+      <a href="../research/index.html">Research (2 Papers)</a>
+      <a href="../dashboards/index.html">Dashboards</a>
+      <a class="active" href="../versions/index.html">Versions</a>
+      <button class="theme-btn" onclick="toggleTheme()">◐ Slate Light</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="eyebrow">Reproducibility &amp; Pinning</div>
+  <h1 class="title">Supported Versions, Prechecked Models &amp; SHA-Chained Ledger</h1>
+  <p class="lead">Every result in Brownout is anchored to exact component versions, SHA-verified local model weights, and an append-only hash-chained run ledger.</p>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="k">Support Matrix</div><div class="v" id="v-date">—</div><div class="n">Pinned component verification matrix</div></div>
+    <div class="kpi"><div class="k">Pinned Components</div><div class="v" id="v-comp">—</div><div class="n">Checked via <code>brownout support-check</code></div></div>
+    <div class="kpi"><div class="k">Local Models Tracked</div><div class="v" id="v-models">—</div><div class="n">Audited with <code>model-precheck 1.0.0</code></div></div>
+    <div class="kpi"><div class="k">Ledger Entries</div><div class="v" id="v-ledger">—</div><div class="n">Append-only SHA-chained run ledger</div></div>
+  </div>
+
+  <h2 class="clean">Pinned Stack Components (Matrix 1)</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Area</th><th>Component</th><th>Operated At</th><th>Verification &amp; Evidence</th></tr></thead>
+      <tbody id="comp-rows"></tbody>
+    </table>
+    <div class="pager" id="comp-pager"></div>
+  </div>
+
+  <h2>Local &amp; Training Model Weights (Prechecked Before Loading)</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Model Repo</th><th>Pinned Commit</th><th>Precheck 1.0.0 Verdict</th></tr></thead>
+      <tbody id="model-rows"></tbody>
+    </table>
+  </div>
+
+  <h2>Recent SHA-Chained Ledger Runs</h2>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Seq</th><th>Time</th><th>Env</th><th>Model / Agent</th><th>Verifier</th><th class="num">N</th><th class="num">Mean Reward</th><th>Commit</th></tr></thead>
+      <tbody id="ledger-rows"></tbody>
+    </table>
+    <div class="pager" id="ledger-pager"></div>
+  </div>
+</main>
+
+<footer>
+  <div><b>Brownout Versions</b> · Pinned Stack Matrix &amp; SHA-Chained Run Ledger</div>
+  <div><a href="../index.html">← Back to Overview</a> · <a href="../security/index.html">Security &amp; Privacy</a></div>
+</footer>
+
+<script>
+const S = window.BROWNOUT_DATA.support_matrix;
+const L = window.BROWNOUT_DATA.ledger;
+
+document.getElementById("v-date").textContent = S.matrix_date;
+document.getElementById("v-comp").textContent = S.components.length;
+document.getElementById("v-models").textContent = S.models.length;
+document.getElementById("v-ledger").textContent = L.count;
+
+let compPage = 1, ledgerPage = 1;
+
+function renderComps() {
+  const slice = window.BrownoutEffects.createPager({
+    items: S.components,
+    pageSize: 5,
+    page: compPage,
+    onPage: (p) => { compPage = p; renderComps(); },
+    container: document.getElementById("comp-pager"),
+  });
+  document.getElementById("comp-rows").innerHTML = slice.map(c => `
+    <tr>
+      <td><span class="badge info">${escHtml(c.area)}</span></td>
+      <td><b>${escHtml(c.name)}</b></td>
+      <td><code>${escHtml(c.operated)}</code></td>
+      <td>${escHtml(c.evidence)}${c.limits ? `<br><span style="color:var(--warn-ink);font-size:12.5px"><b>Limit:</b> ${escHtml(c.limits)}</span>` : ""}</td>
+    </tr>`).join("");
+}
+
+function renderLedger() {
+  const slice = window.BrownoutEffects.createPager({
+    items: L.recent,
+    pageSize: 6,
+    page: ledgerPage,
+    onPage: (p) => { ledgerPage = p; renderLedger(); },
+    container: document.getElementById("ledger-pager"),
+  });
+  document.getElementById("ledger-rows").innerHTML = slice.map(r => `
+    <tr>
+      <td><code>#${escHtml(r.seq)}</code></td>
+      <td>${escHtml((r.time || "").replace("T", " ").slice(0, 16))}</td>
+      <td><code>${escHtml(r.env || "—")}</code></td>
+      <td><code>${escHtml(r.model || "—")}</code></td>
+      <td><code>${escHtml(r.verifier || "—")}</code></td>
+      <td class="num">${r.n ?? "—"}</td>
+      <td class="num"><b>${r.mean_reward != null ? r.mean_reward.toFixed(2) : "—"}</b></td>
+      <td><code>${escHtml(r.commit || "—")}</code></td>
+    </tr>`).join("");
+}
+
+document.getElementById("model-rows").innerHTML = S.models.map(m => `
+  <tr>
+    <td><b>${escHtml(m.repo)}</b></td>
+    <td>${m.commit ? `<code>${escHtml(m.commit.slice(0,12))}</code>` : '<span class="badge bad">unpinned</span>'}</td>
+    <td><span class="badge ${m.precheck.includes('passed') ? 'ok' : 'warn'}">${escHtml(m.precheck)}</span></td>
+  </tr>`).join("");
+
+window.addEventListener("DOMContentLoaded", () => {
+  renderComps();
+  renderLedger();
+});
+</script>
+</body>
+</html>

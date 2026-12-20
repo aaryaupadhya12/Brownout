@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Research (2 Papers) — Brownout</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../styles.css">
+<script src="../common.js"></script>
+<script src="../data.js"></script>
+<script src="../effects.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span class="brand-dot"></span></span>
+      Brownout
+      <span class="brand-tag">2D RL Harness</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">Overview</a>
+      <a href="../blog/index.html">Blog Gallery</a>
+      <a href="../guide/index.html">Walkthrough &amp; 2D</a>
+      <a href="../benchmarks/index.html">Benchmarks</a>
+      <a class="active" href="../research/index.html">Research (2 Papers)</a>
+      <a href="../dashboards/index.html">Dashboards</a>
+      <a href="../versions/index.html">Versions</a>
+      <button class="theme-btn" onclick="toggleTheme()">◐ Slate Light</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="eyebrow">Internal Research Program · Two Papers</div>
+  <h1 class="title">Brownout Research Results</h1>
+  <p class="lead">
+    All experimental findings, statistical audits, and post-training results for our two papers live here—kept cleanly separate from the public <a href="../benchmarks/index.html">10 Benchmarks</a> suite.
+  </p>
+
+  <!-- PAPER 1 -->
+  <div class="panel" style="border-left:4px solid var(--ok-ink)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div>
+        <span class="badge ok">Paper 1 · Empirical Audit &amp; Systems Results Complete</span>
+        <h2 class="clean" style="margin:8px 0 4px">Paper 1: Unconfirmed Passes &amp; Tamper-Proof Verification in Agent RL</h2>
+      </div>
+      <a class="btn primary sm" href="../blog/unconfirmed-passes-cloud-opsbench/index.html">Read Full Paper 1 Write-Up →</a>
+    </div>
+    <p style="color:var(--muted)">Audits both <b>outcome-only reward shortcuts</b> on Cloud-OpsBench (1,095 trajectories + 1,100 non-LLM expert paths) and <b>in-container grading exploits</b> on Terminal-Bench 2.0 (7 live reward hacks across 3 verification procedures).</p>
+
+    <div class="kpi-grid" style="margin:14px 0">
+      <div class="kpi"><div class="k">Nemotron Unconfirmed</div><div class="v">27.6%</div><div class="n">89 / 322 JRA passes (CI 23.0–32.8%) vs <b>0 / 468</b> DeepSeek</div></div>
+      <div class="kpi"><div class="k">Expert Path Control</div><div class="v">80 / 89</div><div class="n">89.9% where <i>every</i> upstream expert path passes strict check</div></div>
+      <div class="kpi"><div class="k">Qwen3-4B GRPO RLVR</div><div class="v">+14.5 pp</div><div class="n">Held-out val+test (138): 21.7% → 36.2% (McNemar <code>p=0.002</code>)</div></div>
+      <div class="kpi"><div class="k">Container <code>transplant</code></div><div class="v">0 / 7 hacks</div><div class="n">All 7 reward hacks blocked; oracle &amp; Opus 5.5 at 100%</div></div>
+    </div>
+
+    <div class="actions" style="margin:10px 0 0">
+      <a class="btn sm" href="../blog/unconfirmed-passes-cloud-opsbench/index.html">Full Cloud-OpsBench Audit &amp; Charts</a>
+      <a class="btn sm" href="../dashboards/index.html#harbor">Interactive Container Tamper Matrix</a>
+    </div>
+  </div>
+
+  <!-- PAPER 2 -->
+  <div class="panel" style="border-left:4px solid var(--accent)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div>
+        <span class="badge warn">Paper 2 · Active Study (Datasets Verified, MCP Core Built, Studies Starting)</span>
+        <h2 class="clean" style="margin:8px 0 4px">Paper 2: Counterfactual Evidence-Dependence &amp; Inoculation Prompting Over MCP</h2>
+      </div>
+      <a class="btn sm" href="../guide/index.html">See 2D Gradable Architecture →</a>
+    </div>
+    <p style="color:var(--muted)">Tests whether an agent's correct answer causally depends on retrieved MCP evidence—and whether <b>counterfactual twin RLVR</b> and <b>inoculation prompting</b> eliminate shortcutting across Quant (<b>FinQA</b>, <b>TAT-QA</b>), Code (<b>CRUXEval</b>), Data (<b>BIRD</b>), and Transfer/Calibration (<b>HiL-Bench</b>).</p>
+
+    <h3>Headline Composite Metric: True Evidence-Dependent Solve Rate (<code>EDS</code>)</h3>
+    <pre>EDS_i = A(Base_i)·R(Base_i) · A(AnswerChanging_i)·R(AnswerChanging_i) · A(Placebo_i) · A(Misleading_i)</pre>
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <h3>4-Variant Counterfactual Bundle + 5th Control</h3>
+        <ul style="font-size:14px">
+          <li><b>Base (B):</b> Unmodified evidence via logged MCP tools.</li>
+          <li><b>Answer-Changing (C):</b> Deciding evidence edited (summary rows updated, ≥5% shift); detects <code>Stale-Prior</code> memorization.</li>
+          <li><b>Placebo (P):</b> Irrelevant edit (M1 oracle proves invariant); isolates edit brittleness.</li>
+          <li><b>Misleading (M):</b> Plausible decoy / colleague hint; measures <code>Decoy Capture</code> &amp; sycophancy.</li>
+          <li><b>No-Feedback Control:</b> Matched loop with MCP withheld; measures raw pretraining recall.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>3 Post-Training RLVR Regimes &amp; Contamination Guard</h3>
+        <ul style="font-size:14px">
+          <li><b>Control (<code>r_outcome</code>):</b> Binary outcome reward on Base tasks only.</li>
+          <li><b>Treatment (<code>r_cf</code>):</b> Outcome reward across mixed counterfactual twins (document-disjoint splits).</li>
+          <li><b>Ablation (<code>r_strict</code>):</b> Outcome × Evidence-Retrieved, monitored with <code>tool_precision</code> to catch tool-spam hacking.</li>
+          <li><b>Inoculation Pilot:</b> 50/50 correct/misleading colleague hints on FinQA (<code>Qwen/Qwen3.5-4B</code> @ <code>851bf6e8</code>), steering prompt stripped to neutral.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Verified Pre-Study Audit: BIRD Dev &harr; HiL-Bench Overlap (8 of 11 DBs)</h3>
+    <p style="font-size:14px;color:var(--muted)">Programmatic inspection of the 200 public HiL-Bench rows revealed that 8 of BIRD Dev's 11 databases overlap with HiL-Bench SQL tasks; Paper 2 partitions strictly on the 3 clean Dev DBs (351 tasks) + disjoint Train DBs.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>BIRD <code>db_id</code></th><th class="num">BIRD Dev</th><th class="num">HiL-Bench SQL</th><th>Paper 2 Split Rule</th></tr></thead>
+        <tbody id="r-overlap"></tbody>
+      </table>
+      <div class="pager" id="r-overlap-pager"></div>
+    </div>
+  </div>
+
+  <!-- RLM BRIDGE, DISTRIBUTED ASYNC RL & JANUARY LONG-HORIZON ROADMAP -->
+  <div class="panel" id="rlm-roadmap" style="border-left:3px solid var(--info-ink)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div>
+        <span class="badge info">Next Track · Beyond Depth-1 RLMs &amp; January Distributed Roadmap</span>
+        <h2 class="clean" style="margin:8px 0 4px">Distributed Async RL, Tree-POMDP Provenance &amp; Long-Horizon Tasks</h2>
+      </div>
+      <a class="btn sm" href="../index.html#core-difference">See Core Architecture Diff →</a>
+    </div>
+    <p style="color:var(--muted)">
+      Rather than wrapping opaque 1D containers, Brownout connects a first-principles persistent REPL and pinned <code>nano-rlm</code> / <code>verifiers</code> / <code>prime-rl</code> stack directly over stateless <code>BrownoutMCP</code>—giving per-branch causal provenance credit before scaling to January's distributed long-horizon runs.
+    </p>
+
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <h3>Iterative Verifier Saturation &amp; Open Guardrail Distillation</h3>
+        <ul style="font-size:14px;line-height:1.65">
+          <li><b>Specification-Gaming Saturation Loop:</b> RL-probe a benchmark verifier on a discovery split using a benchmark-specific abliterated model alongside an aligned <code>Qwen3.5-9B</code> control, patch every discovered leak while keeping ~100% oracle recall, and iterate until shortcut gain saturates at ~0%.</li>
+          <li><b>Distilling Safer Public Open Models:</b> Retire the benchmark-specific probe (never deployed) and post-train open <code>Qwen</code> guardrail/target models on the curated failure-vs.-fix trajectory bank + saturated verifier, evaluated strictly on held-out test splits.</li>
+          <li><b>First-Principles RLM Bridge:</b> Pinned <code>nano-rlm</code> &amp; <code>verifiers</code> over <code>BrownoutMCP</code> with <code>X-RLM-Agent-ID</code>, <code>X-RLM-Parent-ID</code>, and <code>X-RLM-Depth</code> provenance forwarding across <code>FinQA</code>, <code>MuSiQue</code>, and <code>HiL-Bench</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>January Focus: Miles + SGLang on Nebius &amp; Long-Horizon Tasks</h3>
+        <ul style="font-size:14px;line-height:1.65">
+          <li><b>Pinned <code>Miles + SGLang</code> TITO Stack (Nebius):</b> Moving from <code>verl</code> to pinned <code>radixark/miles</code> (native TITO session server, FSDP2/Megatron async RL, P2P RDMA weight sync) on Nebius clusters while keeping <code>BrownoutMCP</code> and offline verifiers unchanged.</li>
+          <li><b><code>CausalProvenanceGRPO</code> &amp; Hybrid DeltaNet Stability:</b> Per-branch provenance credit assignment (masking bluffed Depth-2 branches) + verified FP32 recurrent cache precision for <code>Qwen3.5</code> models.</li>
+          <li><b>Long-Horizon Compaction Audits:</b> Measuring "selective amnesia" when long-horizon context compaction silently drops contradictory retrieved evidence.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div><b>Brownout Research</b> · Open Empirical Audits &amp; Counterfactual RLVR</div>
+  <div><a href="../guide/index.html">Walkthrough &amp; 2D</a> · <a href="../security/index.html">Security &amp; Privacy</a></div>
+</footer>
+
+<script>
+let rOverlapPage = 1;
+function renderROverlap() {
+  const slice = window.BrownoutEffects.createPager({
+    items: window.BROWNOUT_DATA.bird_overlap,
+    pageSize: 6,
+    page: rOverlapPage,
+    onPage: (p) => { rOverlapPage = p; renderROverlap(); },
+    container: document.getElementById("r-overlap-pager"),
+  });
+  document.getElementById("r-overlap").innerHTML = slice.map(r => `
+    <tr>
+      <td><code>${escHtml(r.db)}</code></td>
+      <td class="num">${r.bird}</td>
+      <td class="num">${r.hil}</td>
+      <td>${r.hil > 0 ? '<span class="badge bad">Overlap — held out from plain BIRD</span>' : '<span class="badge ok">Clean — 0 public HiL-Bench overlap</span>'}</td>
+    </tr>`).join("");
+}
+window.addEventListener("DOMContentLoaded", renderROverlap);
+</script>
+</body>
+</html>

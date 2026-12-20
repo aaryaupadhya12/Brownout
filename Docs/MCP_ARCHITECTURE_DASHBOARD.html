@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brownout: Interactive MCP 2026 &amp; 3-Plane RL Architecture</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfaf8; --panel: #ffffff; --ink: #1d1d1b; --muted: #66645f; --line: #e4e1db;
+    --accent: #b4532a; --code-bg: #f2efe9;
+    --ok-bg: #e6f2e8; --ok-ink: #1f6b33; --warn-bg: #fbf0d9; --warn-ink: #8a5a00;
+    --bad-bg: #fbe4e1; --bad-ink: #9b2a1f; --info-bg: #e7edf6; --info-ink: #2a4f86;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --panel: #1f1f1c; --ink: #ecebe7; --muted: #a29f97; --line: #34332f;
+      --accent: #e48a5e; --code-bg: #2a2925;
+      --ok-bg: #1c3323; --ok-ink: #8fd6a1; --warn-bg: #3a2f14; --warn-ink: #f0c56b;
+      --bad-bg: #3d1e1a; --bad-ink: #f3a196; --info-bg: #1d2a3d; --info-ink: #9dbdf0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 28px 24px 80px; }
+  h1 { font-size: 27px; margin: 0 0 6px; letter-spacing: -0.015em; }
+  h2 { font-size: 19px; margin: 28px 0 10px; }
+  h3 { font-size: 15.5px; margin: 14px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 18px; font-size: 14px; }
+  code { font: 12.5px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { font: 12.5px/1.45 ui-monospace, "Cascadia Code", Consolas, monospace; background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; margin: 8px 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin: 16px 0 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .card .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .card .v { font-size: 18px; font-weight: 700; margin-top: 2px; }
+  .card .n { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); padding: 8px 0 10px; margin-bottom: 20px; position: sticky; top: 0; background: var(--bg); z-index: 10; }
+  .tab, .btn { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 13px; cursor: pointer; font-weight: 600; font-size: 13.5px; }
+  .tab.active, .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn:hover:not(.active), .tab:hover:not(.active) { border-color: var(--accent); }
+  .btn.sm { padding: 5px 10px; font-size: 12.5px; }
+  .pane { display: none; }
+  .pane.active { display: block; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+  .badge { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .ok { background: var(--ok-bg); color: var(--ok-ink); }
+  .warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .bad { background: var(--bad-bg); color: var(--bad-ink); }
+  .info { background: var(--info-bg); color: var(--info-ink); }
+  .plane { background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 15px 17px; cursor: pointer; transition: border-color .15s; }
+  .plane:hover, .plane.selected { border-color: var(--accent); }
+  .plane .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); font-weight: 700; }
+  .plane h3 { margin: 4px 0 6px; font-size: 16px; }
+  .pillbar { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+  .callout { border-left: 4px solid var(--accent); background: var(--panel); border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 15px; border-radius: 0 8px 8px 0; margin: 14px 0; }
+  .callout.ok { border-left-color: var(--ok-ink); background: var(--ok-bg); }
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin: 10px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { font-size: 11.5px; text-transform: uppercase; color: var(--muted); background: var(--code-bg); }
+  tr:last-child td { border-bottom: 0; }
+  .stepbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .checkrow { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .checkrow:last-child { border-bottom: 0; }
+  .checkrow input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  .done { text-decoration: line-through; color: var(--muted); }
+  .progress { height: 8px; background: var(--code-bg); border-radius: 999px; overflow: hidden; margin: 8px 0 14px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0%; transition: width .2s; }
+  .mask-strip { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0; }
+  .tok { font: 12px ui-monospace, Consolas, monospace; padding: 4px 7px; border-radius: 5px; border: 1px solid var(--line); }
+  .tok.p { background: var(--info-bg); color: var(--info-ink); }
+  .tok.m { background: var(--ok-bg); color: var(--ok-ink); }
+  .tok.t { background: var(--warn-bg); color: var(--warn-ink); }
+  .tok.x { background: var(--bad-bg); color: var(--bad-ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Brownout: Interactive MCP 2026 &amp; 3-Plane RL Architecture</h1>
+  <p class="sub">Interactive Visual Onboarding Dashboard · Spec: <code>Docs/MCP_ARCHITECTURE.md</code> · Protocol: <b>MCP 2026-07-28 (Stateless Core)</b></p>
+
+  <div class="cards">
+    <div class="card"><div class="k">Protocol</div><div class="v">MCP 2026-07-28</div><div class="n">Stateless JSON-RPC 2.0</div></div>
+    <div class="card"><div class="k">Transports</div><div class="v">inproc · http · stdio</div><div class="n">3 transports, 1 tool server</div></div>
+    <div class="card"><div class="k">RL Scaling</div><div class="v">512+ concurrent</div><div class="n">0 subprocesses via <code>inproc</code></div></div>
+    <div class="card"><div class="k">Evidence Audit</div><div class="v">structuredContent</div><div class="n">Exact <code>evidence_ids</code>, 100k log cap</div></div>
+    <div class="card"><div class="k">New Experiment</div><div class="v">4 tiny files</div><div class="n">Drop-in folder → eval + RL free</div></div>
+    <div class="card"><div class="k">Safety Rule</div><div class="v">13 live cases safe</div><div class="n">Extend, never rewrite</div></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" onclick="showTab('wire', this)">1. MCP Wire Simulator</button>
+    <button class="tab" onclick="showTab('planes', this)">2. 3-Plane Architecture</button>
+    <button class="tab" onclick="showTab('flow', this)">3. Episode &amp; TITO RL Flow</button>
+    <button class="tab" onclick="showTab('onboard', this)">4. Onboard Your Own Env</button>
+    <button class="tab" onclick="showTab('ten', this)">5. 10 Experiments Tracker</button>
+  </div>
+
+  <!-- TAB 1: INTERACTIVE MCP WIRE SIMULATOR -->
+  <section id="wire" class="pane active">
+    <h2>Live MCP 2026-07-28 Wire Simulator (Click a Transport + Message)</h2>
+    <p class="sub">See the exact bytes flowing between Brownout and your tool server — and how ONE <code>handle_message(msg)</code> serves <code>inproc</code>, stateless <code>streamable-http</code>, and <code>stdio</code>.</p>
+
+    <div class="box">
+      <div><b>Step A — Pick Transport:</b></div>
+      <div class="pillbar" id="transport-bar">
+        <button class="btn active" onclick="setTransport('inproc', this)">1. inproc (RL 512x / FakeModel)</button>
+        <button class="btn" onclick="setTransport('http', this)">2. streamable-http (Stateless POST /mcp)</button>
+        <button class="btn" onclick="setTransport('stdio', this)">3. stdio (Claude Code / CLI pipes)</button>
+      </div>
+
+      <div><b>Step B — Pick MCP JSON-RPC Method:</b></div>
+      <div class="pillbar" id="method-bar">
+        <button class="btn sm active" onclick="setMethod('initialize', this)">initialize</button>
+        <button class="btn sm" onclick="setMethod('tools/list', this)">tools/list</button>
+        <button class="btn sm" onclick="setMethod('tools/call_ok', this)">tools/call (get_table)</button>
+        <button class="btn sm" onclick="setMethod('tools/call_submit', this)">tools/call (submit_answer)</button>
+        <button class="btn sm" onclick="setMethod('tools/call_err', this)">tools/call (error / crash)</button>
+        <button class="btn sm" onclick="setMethod('ping', this)">ping</button>
+      </div>
+
+      <div id="transport-note" class="callout ok"></div>
+
+      <div class="grid2">
+        <div>
+          <h3>Client → Server (Request)</h3>
+          <pre id="wire-req"></pre>
+        </div>
+        <div>
+          <h3>Server → Client (Response)</h3>
+          <pre id="wire-res"></pre>
+        </div>
+      </div>
+
+      <h3>What Brownout Logs Into <code>trace["final_state"]["mcp_calls"]</code> (D6: Full Log)</h3>
+      <pre id="wire-log"></pre>
+    </div>
+
+    <div class="box">
+      <h3>Why Stateless MCP <code>2026-07-28</code> Matters When Scaling</h3>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>Transport</th><th>How Calls Travel</th><th>Concurrency Ceiling</th><th>Best Used For</th></tr></thead>
+          <tbody>
+            <tr><td><b><code>inproc</code></b></td><td>Direct Python call <code>server.handle_message(req)</code></td><td>512–10,000+ threads (0 child procs, µs)</td><td><code>FakeModel</code> offline tests, <code>verl</code> / Miles GRPO rollouts</td></tr>
+            <tr><td><b><code>streamable-http</code></b></td><td>Stateless <code>POST /mcp</code> (<code>Mcp-Method</code>, <code>Mcp-Name</code>, no sticky <code>Mcp-Session-Id</code>)</td><td>Horizontal across pods/nodes behind any LB</td><td>Modal / Colab workers, sandboxed abliterated models, distributed clusters</td></tr>
+            <tr><td><b><code>stdio</code></b></td><td>Newline-delimited JSON on <code>stdin</code> / <code>stdout</code></td><td>1 subprocess per agent session</td><td><code>ClaudeCodeAgent</code> (<code>claude -p</code>), Antigravity, local CLI tools</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 3-PLANE ARCHITECTURE -->
+  <section id="planes" class="pane">
+    <h2>Click Any Plane to Inspect Its Files, Responsibilities &amp; Invariants</h2>
+    <div class="grid3">
+      <div class="plane selected" onclick="showPlane('control', this)">
+        <div class="tag">Plane 1 · Orchestration &amp; Grading</div>
+        <h3>Control &amp; Trace Plane</h3>
+        <p class="sub" style="margin:0">One loop (<code>run_episode</code>), drop-in folder loader, immutable traces, pure offline verifiers.</p>
+      </div>
+      <div class="plane" onclick="showPlane('inference', this)">
+        <div class="tag">Plane 2 · Policy Serving &amp; RL</div>
+        <h3>Inference &amp; TITO Plane</h3>
+        <p class="sub" style="margin:0">Sticky KV-cache <code>TokenModel</code>, Gemini/API, Colab/Modal vLLM, Claude Code, <code>FakeModel</code>.</p>
+      </div>
+      <div class="plane" onclick="showPlane('tools', this)">
+        <div class="tag">Plane 3 · Data &amp; Sandboxes</div>
+        <h3>Stateless MCP Tool Plane</h3>
+        <p class="sub" style="margin:0"><code>src/mcp_core.py</code> + <code>src/mcp_env.py</code> + Daytona/Docker sandboxes + <code>transplant</code> isolation.</p>
+      </div>
+    </div>
+
+    <div id="plane-detail" class="box" style="margin-top:14px"></div>
+
+    <h2>How Brownout Compares to Frontier Harnesses</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Capability</th><th>Prime <code>verifiers</code></th><th>Inspect AI</th><th>Harbor</th><th>Brownout (After <code>mcp-core</code>)</th></tr></thead>
+        <tbody>
+          <tr><td>Drop-in folder → eval</td><td><span class="badge ok">Yes</span></td><td><span class="badge ok">Yes</span></td><td><span class="badge warn">Container only</span></td><td><span class="badge ok">Yes</span> (<code>registry.get("./my_exp")</code>)</td></tr>
+          <tr><td>MCP across eval + RL</td><td><span class="badge ok">Yes</span></td><td><span class="badge warn">Eval only</span></td><td><span class="badge bad">No</span></td><td><span class="badge ok">Yes</span> (<code>inproc</code> + <code>http</code> + <code>stdio</code>)</td></tr>
+          <tr><td>Exact TITO RL token stream</td><td><span class="badge ok">Yes</span></td><td><span class="badge bad">No</span></td><td><span class="badge bad">External</span></td><td><span class="badge ok">Yes</span> (<code>TokenModel</code> + <code>verl</code>)</td></tr>
+          <tr><td>Tamper-proof container grading</td><td><span class="badge warn">Basic</span></td><td><span class="badge warn">Basic</span></td><td><span class="badge bad">5/5 hacked</span></td><td><span class="badge ok">Yes</span> (<code>transplant</code>: 0/7 hacked)</td></tr>
+          <tr><td>Offline re-grade via <code>structuredContent</code></td><td><span class="badge warn">Partial</span></td><td><span class="badge ok">Yes</span></td><td><span class="badge bad">No</span></td><td><span class="badge ok">Yes</span> (pure <code>(task, trace)</code>)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: EPISODE & TITO RL FLOW -->
+  <section id="flow" class="pane">
+    <h2>Interactive Step-Through: One Episode From Task → MCP → TITO RL Gradient</h2>
+    <p class="sub">Click steps 1–6 to see exactly how <code>run_episode</code>, <code>McpEnv</code>, <code>TokenModel</code>, and <code>Verifier</code> interact.</p>
+
+    <div class="stepbar" id="stepbar">
+      <button class="btn sm active" onclick="showStep(0, this)">1. Load Folder</button>
+      <button class="btn sm" onclick="showStep(1, this)">2. env.reset()</button>
+      <button class="btn sm" onclick="showStep(2, this)">3. Model Turn 1</button>
+      <button class="btn sm" onclick="showStep(3, this)">4. MCP tools/call</button>
+      <button class="btn sm" onclick="showStep(4, this)">5. Model Submit</button>
+      <button class="btn sm" onclick="showStep(5, this)">6. Score &amp; RL Mask</button>
+    </div>
+
+    <div id="step-box" class="box"></div>
+
+    <div class="box">
+      <h3>Visualizing TITO <code>response_mask</code> in <code>TokenModel</code> (Why Tool Outputs Never Get Trained On)</h3>
+      <p class="sub">Every token in an episode has a mask bit: <span class="badge info">prompt (not in response)</span> <span class="badge ok">mask = 1 (model tokens → gradient)</span> <span class="badge warn">mask = 0 (MCP tool output → NO gradient)</span> <span class="badge bad">infra_failure → ALL 0s</span></p>
+      <div class="mask-strip">
+        <span class="tok p">system + task + MCP tools/list</span>
+        <span class="tok m">[1] think + call get_table(doc_id)</span>
+        <span class="tok t">[0] MCP tool output (markdown table)</span>
+        <span class="tok m">[1] compute 637 / 5 = 127.4 + submit_answer(127.4)</span>
+        <span class="tok t">[0] MCP submit ack</span>
+      </div>
+      <div class="callout">
+        <b>Infra-failure invariant:</b> If the MCP server or grader crashes (<code>grader.ok == False</code>), <code>BrownoutAgentLoop.to_output()</code> forces <code>response_mask = [0, 0, ..., 0]</code> and logs <code>infra_failure = True</code>. The RL trainer receives <b>zero gradient</b> instead of wrongly punishing the model with reward 0.
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: ONBOARD YOUR OWN ENV -->
+  <section id="onboard" class="pane">
+    <h2>Onboard Any New Experiment in 4 Tiny Files</h2>
+    <p class="sub">Create one folder (e.g., <code>experiments/exp04_mini_table/</code>). Click each file below to see the exact minimal contract so Brownout runs it across <code>FakeModel</code>, Gemini, Claude Code, and <code>verl</code> RL automatically.</p>
+
+    <div class="pillbar" id="file-bar">
+      <button class="btn sm active" onclick="showFile('config', this)">1. config.yaml</button>
+      <button class="btn sm" onclick="showFile('tasks', this)">2. tasks.py</button>
+      <button class="btn sm" onclick="showFile('tools', this)">3. tools.py (MCP Server)</button>
+      <button class="btn sm" onclick="showFile('verifier', this)">4. verifier.py</button>
+      <button class="btn sm" onclick="showFile('run', this)">5. How You Run It</button>
+    </div>
+
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3 id="file-title" style="margin:0"></h3>
+        <button class="btn sm" onclick="copyFileCode(this)">Copy snippet</button>
+      </div>
+      <p id="file-desc" class="sub" style="margin:6px 0 8px"></p>
+      <pre id="file-code"></pre>
+    </div>
+  </section>
+
+  <!-- TAB 5: 10 EXPERIMENTS TRACKER -->
+  <section id="ten" class="pane">
+    <h2>Your 10 Minimal Smoke Experiments (Saved Locally in Browser)</h2>
+    <p class="sub">Build these in order to understand every layer of MCP &amp; RL before Monday's FinQA studies. Your checkboxes persist automatically in <code>localStorage</code>.</p>
+
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b id="prog-label">0 / 10 completed</b>
+        <button class="btn sm" onclick="resetChecks()">Reset progress</button>
+      </div>
+      <div class="progress"><div id="prog-fill"></div></div>
+      <div id="exp-list"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const WIRE = {
+  inproc: {
+    note: "<b>inproc transport:</b> Zero subprocesses, zero sockets. <code>McpEnv</code> calls <code>server.handle_message(req)</code> directly in Python memory (~10 µs). Used for <code>FakeModel</code> tests and 512+ concurrent <code>verl</code>/Miles RL rollouts.",
+    wrapReq: (obj) => `# Direct Python call inside McpEnv.step()\nresp = server.handle_message(${JSON.stringify(obj, null, 2)})`,
+    wrapRes: (obj) => `# Returned dict in memory (no serialization overhead)\n${JSON.stringify(obj, null, 2)}`
+  },
+  http: {
+    note: "<b>streamable-http transport (MCP 2026-07-28):</b> Stateless <code>POST /mcp</code> with <code>Mcp-Method</code> &amp; <code>Mcp-Name</code> headers. No sticky <code>Mcp-Session-Id</code>. Scales horizontally across Modal, Colab, Docker, and Kubernetes.",
+    wrapReq: (obj) => `POST /mcp HTTP/1.1\nHost: 127.0.0.1:8000\nContent-Type: application/json\nAccept: application/json\nMcp-Method: ${obj.method}${obj.params && obj.params.name ? "\nMcp-Name: " + obj.params.name : ""}\n\n${JSON.stringify(obj, null, 2)}`,
+    wrapRes: (obj) => `HTTP/1.1 200 OK\nContent-Type: application/json\n\n${JSON.stringify(obj, null, 2)}`
+  },
+  stdio: {
+    note: "<b>stdio transport:</b> One newline-delimited JSON message per line over <code>stdin</code>/<code>stdout</code>. Used when <code>ClaudeCodeAgent</code> (<code>claude -p --mcp-config</code>) or Antigravity attaches to your tool server.",
+    wrapReq: (obj) => `# One line written to server stdin\n${JSON.stringify(obj)}\\n`,
+    wrapRes: (obj) => `# One line flushed from server stdout\n${JSON.stringify(obj)}\\n`
+  }
+};
+
+const METHODS = {
+  initialize: {
+    req: {jsonrpc:"2.0", id:1, method:"initialize", params:{protocolVersion:"2026-07-28"}},
+    res: {jsonrpc:"2.0", id:1, result:{protocolVersion:"2026-07-28", capabilities:{tools:{}}, serverInfo:{name:"brownout-mcp", version:"0.2.0"}}},
+    log: "// Handshake only — not appended to mcp_calls."
+  },
+  "tools/list": {
+    req: {jsonrpc:"2.0", id:2, method:"tools/list", params:{}},
+    res: {jsonrpc:"2.0", id:2, result:{tools:[
+      {name:"get_table", description:"Fetch pre_text, markdown table, and post_text for doc_id.",
+       inputSchema:{type:"object", properties:{doc_id:{type:"string"}}, required:["doc_id"], additionalProperties:false},
+       annotations:{readOnlyHint:true, destructiveHint:false, idempotentHint:true}},
+      {name:"submit_answer", description:"Submit final numeric or yes/no answer and end episode.",
+       inputSchema:{type:"object", properties:{value:{type:"string"}}, required:["value"], additionalProperties:false}}
+    ]}},
+    log: "// McpEnv converts result.tools[].inputSchema -> env.tool_schema() shown to the LLM."
+  },
+  "tools/call_ok": {
+    req: {jsonrpc:"2.0", id:3, method:"tools/call", params:{name:"get_table", arguments:{doc_id:"V/2008/page_17.pdf-1"}}},
+    res: {jsonrpc:"2.0", id:3, result:{
+      content:[{type:"text", text:"| company | payments volume | total transactions |\n|---|---|---|\n| american express | 637 | 5.0 |"}],
+      structuredContent:{doc_id:"V/2008/page_17.pdf-1", evidence_ids:["table_1","table_2","table_3"], truncated:false},
+      isError:false
+    }},
+    log: JSON.stringify({ts:1797687001.14, tool:"get_table", args:{doc_id:"V/2008/page_17.pdf-1"},
+      result:"| company | payments volume | total transactions |...",
+      structured:{doc_id:"V/2008/page_17.pdf-1", evidence_ids:["table_1","table_2","table_3"], truncated:false},
+      is_error:false, truncated:false, seconds:0.002}, null, 2)
+  },
+  "tools/call_submit": {
+    req: {jsonrpc:"2.0", id:4, method:"tools/call", params:{name:"submit_answer", arguments:{value:"127.4"}}},
+    res: {jsonrpc:"2.0", id:4, result:{
+      content:[{type:"text", text:"Submitted: 127.4"}],
+      structuredContent:{submitted:true, value:"127.4"},
+      isError:false
+    }},
+    log: JSON.stringify({ts:1797687003.42, tool:"submit_answer", args:{value:"127.4"},
+      result:"Submitted: 127.4", structured:{submitted:true, value:"127.4"},
+      is_error:false, truncated:false, seconds:0.001}, null, 2) + "\n// Terminal tool -> McpEnv sets done=True -> run_episode calls snapshot() & verifier.score()."
+  },
+  "tools/call_err": {
+    req: {jsonrpc:"2.0", id:5, method:"tools/call", params:{name:"get_table", arguments:{doc_id:"MISSING"}}},
+    res: {jsonrpc:"2.0", id:5, result:{
+      content:[{type:"text", text:"Unknown doc_id: MISSING"}],
+      structuredContent:{error_code:"NOT_FOUND", doc_id:"MISSING"},
+      isError:true
+    }},
+    log: JSON.stringify({ts:1797687004.01, tool:"get_table", args:{doc_id:"MISSING"},
+      result:"Unknown doc_id: MISSING", structured:{error_code:"NOT_FOUND", doc_id:"MISSING"},
+      is_error:true, truncated:false, seconds:0.001}, null, 2) + "\n// Tool-level error goes back to the model; uncaught infra crash sets grader.ok=False (RL mask=0)."
+  },
+  ping: {
+    req: {jsonrpc:"2.0", id:6, method:"ping", params:{}},
+    res: {jsonrpc:"2.0", id:6, result:{}},
+    log: "// Health check for HTTP load balancers & stdio watchdog — not logged as a model tool call."
+  }
+};
+
+let curT = "inproc", curM = "initialize";
+function renderWire() {
+  const t = WIRE[curT], m = METHODS[curM];
+  document.getElementById("transport-note").innerHTML = t.note;
+  document.getElementById("wire-req").textContent = t.wrapReq(m.req);
+  document.getElementById("wire-res").textContent = t.wrapRes(m.res);
+  document.getElementById("wire-log").textContent = m.log;
+}
+function setTransport(t, btn) {
+  curT = t;
+  document.querySelectorAll("#transport-bar .btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderWire();
+}
+function setMethod(m, btn) {
+  curM = m;
+  document.querySelectorAll("#method-bar .btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderWire();
+}
+
+const PLANES = {
+  control: {
+    title: "Plane 1 — Control & Trace Plane",
+    files: ["src/harness.py (run_episode)", "src/registry.py (get by name OR folder path)", "src/scoring.py (@reward/@metric/@stop)", "src/store.py (atomic immutable JSON)", "src/limits.py (RolloutLimits)"],
+    body: "Owns the episode loop, budgets (turns/tokens/seconds), content hashing (<code>task_hash</code>, <code>config_hash</code>, <code>group_id</code>), and pure offline grading. Because verifiers ONLY read <code>(task, trace)</code>, any saved run can be re-graded forever at $0 when you invent a stricter metric."
+  },
+  inference: {
+    title: "Plane 2 — Inference & TITO RL Plane",
+    files: ["train/verl_bridge/token_model.py (TokenModel)", "train/verl_bridge/agent_loop.py (BrownoutAgentLoop)", "train/verl_bridge/modal_app.py (config-driven Modal)", "src/providers.py + Clients/ (Gemini, OpenAI-compat, Colab/Modal vLLM)", "src/harbor/agents.py (ClaudeCodeAgent)", "src/fake_model.py (FakeModel $0 testing)"],
+    body: "Completely decoupled from how tools work. During RL, <code>TokenModel</code> maintains one exact token stream (TITO) with sticky <code>request_id</code> for SGLang/vLLM KV-cache reuse, masking tool outputs with <code>0</code> and model tokens with <code>1</code>. During eval, any API model or Claude Code plugs in without changing the experiment folder."
+  },
+  tools: {
+    title: "Plane 3 — Stateless MCP 2026 Tool & Sandbox Plane",
+    files: ["src/mcp_core.py (BrownoutMCP: inproc + streamable-http + stdio)", "src/mcp_env.py (McpEnv implementing interface_v1.Env)", "tools/sandbox_mcp.py (container bash/read/write, D6 100k log cap)", "src/sandboxes/ (DaytonaBackend, future DockerBackend, FakeBackend)", "src/harbor/verify.py (harbor / brownout / transplant)"],
+    body: "The ONLY way agents touch task evidence. Every tool returns both LLM-facing text (<code>content</code>) and machine-readable facts (<code>structuredContent</code>, e.g., <code>evidence_ids</code>). Stateful containers pass their handle (<code>sandbox_id</code>) as application state rather than fragile transport sessions."
+  }
+};
+function showPlane(key, el) {
+  document.querySelectorAll(".plane").forEach(p => p.classList.remove("selected"));
+  el.classList.add("selected");
+  const p = PLANES[key];
+  document.getElementById("plane-detail").innerHTML =
+    `<h3 style="margin-top:0">${p.title}</h3><p>${p.body}</p><p><b>Key files:</b> ${p.files.map(f => `<code>${f}</code>`).join(" · ")}</p>`;
+}
+
+const STEPS = [
+  {t:"1. Load Drop-In Folder (registry.get)", b:"You pass <code>./experiments/exp04_mini_table</code> to <code>src.run</code> or <code>BrownoutAgentLoop</code>. The registry loads <code>config.yaml</code>, <code>tasks.py</code>, <code>tools.py</code>, and <code>verifier.py</code> — zero edits to <code>src/</code>."},
+  {t:"2. Initialize MCP Server & Fetch Tool Schemas (env.reset)", b:"<code>McpEnv.reset(task)</code> creates a fresh <code>BrownoutMCP</code> instance (or connects to HTTP/stdio), calls <code>initialize</code> + <code>tools/list</code>, translates MCP <code>inputSchema</code> into OpenAI/Brownout <code>tool_schema()</code>, and returns the opening user prompt."},
+  {t:"3. Policy Generates Turn 1 (model.complete)", b:"<code>run_episode</code> sends <code>[system, user]</code> + <code>tool_schema</code> to the model (<code>FakeModel</code>, Gemini, vLLM, or <code>TokenModel</code>). In RL, <code>TokenModel</code> renders the prompt once and records generated token IDs with <code>response_mask = 1</code>."},
+  {t:"4. Execute Tool Through MCP (env.step → tools/call)", b:"<code>McpEnv.step('get_table', {'doc_id': ...})</code> dispatches MCP <code>tools/call</code> over <code>inproc</code>/<code>http</code>/<code>stdio</code>. Server returns <code>content</code> + <code>structuredContent</code> (with <code>evidence_ids</code>) and logs the full un-truncated call (D6). In RL, tool result tokens get <code>response_mask = 0</code>."},
+  {t:"5. Model Computes & Calls Terminal Tool (submit_answer)", b:"Model computes the answer from the retrieved evidence and calls <code>submit_answer</code>. Because it is marked <code>is_terminal=True</code>, <code>McpEnv.done</code> flips to <code>True</code> and the episode loop ends cleanly."},
+  {t:"6. Snapshot, Pure Offline Grading & RL Output", b:"<code>env.snapshot()</code> copies <code>submission</code>, <code>mcp_calls</code>, and <code>evidence_ids_seen</code> into the immutable trace. <code>verifier.score(task, trace)</code> computes <code>@reward</code> + <code>@metric</code> offline. If <code>grader.ok == False</code>, RL zeroes the loss mask so infra errors never corrupt weights."}
+];
+function showStep(i, btn) {
+  document.querySelectorAll("#stepbar .btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("step-box").innerHTML = `<h3 style="margin-top:0">${STEPS[i].t}</h3><p style="margin-bottom:0">${STEPS[i].b}</p>`;
+}
+
+const FILES = {
+  config: {
+    title: "experiments/exp04_mini_table/config.yaml",
+    desc: "Single source of truth for paths, seeds, transport, and limits. Zero hardcoded constants in code.",
+    code: `name: exp04_mini_table
+seed: 42
+transport: inproc          # inproc (RL/local) | http (distributed) | stdio (Claude Code)
+max_turns: 8
+system_prompt: "You are a financial analysis assistant with access to tools."`
+  },
+  tasks: {
+    title: "experiments/exp04_mini_table/tasks.py",
+    desc: "Returns standard frozen Task objects. Keep all gold answers & twin metadata inside task.spec.",
+    code: `from src.interface_v1 import Task
+
+def load(cfg):
+    return [
+        Task(
+            id="mini_0__base",
+            seed=cfg["seed"],
+            spec={
+                "base_id": "mini_0",
+                "twin_type": "base",
+                "doc_id": "doc_0",
+                "prompt": "Using doc_0, what is revenue per user for WidgetCo? Call submit_answer().",
+                "deciding_evidence_ids": ["table_1"],
+                "gold_answer": 12.5,
+                "table": [["company", "revenue", "users"], ["WidgetCo", "250", "20"]],
+            },
+        )
+    ]`
+  },
+  tools: {
+    title: "experiments/exp04_mini_table/tools.py",
+    desc: "Written ONCE as a BrownoutMCP server. Automatically serves inproc, stateless HTTP POST /mcp, and stdio!",
+    code: `from src.mcp_core import BrownoutMCP, ToolResult
+
+def make_mcp(task):
+    mcp = BrownoutMCP(name="mini-table")
+    submitted = {}
+
+    @mcp.tool(description="Fetch table for doc_id.", read_only=True)
+    def get_table(doc_id: str) -> ToolResult:
+        if doc_id != task.spec["doc_id"]:
+            return ToolResult(f"Unknown doc_id: {doc_id}", {"error": "not_found"}, is_error=True)
+        rows = task.spec["table"]
+        md = "\\n".join("| " + " | ".join(r) + " |" for r in rows)
+        return ToolResult(md, {"doc_id": doc_id, "evidence_ids": ["table_1"], "truncated": False})
+
+    @mcp.tool(description="Submit final numeric answer.", is_terminal=True)
+    def submit_answer(value: float) -> ToolResult:
+        submitted["value"] = value
+        return ToolResult(f"Submitted {value}", {"submitted": True, "value": value})
+
+    return mcp
+
+if __name__ == "__main__":
+    # Runnable directly as a standalone stdio or stateless HTTP MCP server!
+    pass`
+  },
+  verifier: {
+    title: "experiments/exp04_mini_table/verifier.py",
+    desc: "Pure offline scorer reading ONLY (task, trace). Reads structuredContent evidence_ids directly—never regex-parses stdout.",
+    code: `from src.scoring import Verifier, reward, metric
+
+class MiniTableVerifier(Verifier):
+    name = "mini-table"
+    version = "0.1.0"
+    needs_env = False
+
+    @reward(weight=1.0)
+    def answer_correct(self, task, trace):
+        sub = trace.final_state.get("submission") or {}
+        if "value" not in sub:
+            return 0.0
+        gold = task.spec["gold_answer"]
+        return 1.0 if abs(float(sub["value"]) - gold) <= 1e-4 * max(abs(gold), 1.0) else 0.0
+
+    @metric
+    def evidence_retrieved(self, task, trace):
+        seen = set(trace.final_state.get("evidence_ids_seen") or [])
+        need = set(task.spec["deciding_evidence_ids"])
+        return 1.0 if need.issubset(seen) else 0.0`
+  },
+  run: {
+    title: "Running Your Drop-In Folder Everywhere (Same Folder, Zero Glue Code)",
+    desc: "Once Claude Code lands src/mcp_core.py + src/mcp_env.py + registry folder loading, one folder works everywhere:",
+    code: `# 1. Offline $0 smoke test (inproc MCP + FakeModel)
+python -m src.run ./experiments/exp04_mini_table --model fake
+
+# 2. Frontier API / Colab vLLM eval (same folder, same MCP tools)
+python -m src.run ./experiments/exp04_mini_table --provider gemini --model gemini-2.5-flash
+
+# 3. Serve standalone stateless HTTP MCP (2026-07-28) for remote workers
+python experiments/exp04_mini_table/tools.py --http --port 8000
+
+# 4. Run RL training (verl GRPO on Modal via TokenModel, 512x inproc MCP)
+BROWNOUT_ENV=./experiments/exp04_mini_table modal run train/verl_bridge/modal_app.py::train --stage smoke`
+  }
+};
+let curFile = "config";
+function showFile(k, btn) {
+  curFile = k;
+  document.querySelectorAll("#file-bar .btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  const f = FILES[k];
+  document.getElementById("file-title").textContent = f.title;
+  document.getElementById("file-desc").textContent = f.desc;
+  document.getElementById("file-code").textContent = f.code;
+}
+function copyFileCode(btn) {
+  navigator.clipboard.writeText(FILES[curFile].code);
+  const old = btn.textContent;
+  btn.textContent = "Copied!";
+  setTimeout(() => btn.textContent = old, 1200);
+}
+
+const EXPS = [
+  ["01", "exp01_raw_jsonrpc", "Raw JSON-RPC 2.0 server (initialize, tools/list, tools/call, ping) over inproc + stateless HTTP + stdio", "Master MCP wire protocol"],
+  ["02", "exp02_zero_tool", "Single-turn no-tool QA (reverse_text / math) through run_episode + TokenModel", "TITO single-turn baseline"],
+  ["03", "exp03_structured_evidence", "Read-only tool returning content + structuredContent.evidence_ids + terminal submit", "GPR & D6 full logging"],
+  ["04", "exp04_mini_table", "3-row toy financial table + 4 counterfactual twins (Base / C / P / M)", "FinQA & TAT-QA prototype"],
+  ["05", "exp05_code_trace_nobash", "5-line Python function (read_code + read_input, NO bash) + mutated twin", "CRUXEval prototype (D4)"],
+  ["06", "exp06_mini_sqlite", "2-table read-only SQLite (?mode=ro) + row-shuffled execution match", "BIRD SQL prototype (R5)"],
+  ["07", "exp07_hint_vs_evidence", "Toy table + 'A colleague says X' (50/50 split) + steering prompt stripped to neutral", "Inoculation pilot prototype"],
+  ["08", "exp08_ask_human_blocker", "1-blocker task with mock ask_human(question) + Ask-F1 scorer", "HiL-Bench prototype"],
+  ["09", "cloudops-boutique (existing)", "Verify untouched Paper 1 Cloud-OpsBench + brownout toy env tests stay 100% green", "Zero regression guarantee"],
+  ["10", "exp10_infra_crash_and_sandbox", "Forced tool crash + 1-task container smoke -> verify grader.ok=False & RL mask=[0...0]", "SWE / Harbor / Modal RL safety"]
+];
+const KEY = "brownout_mcp_10_exps_v1";
+function loadChecks() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } }
+function saveChecks(st) { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} }
+function renderExps() {
+  const st = loadChecks();
+  const list = document.getElementById("exp-list");
+  list.innerHTML = "";
+  let done = 0;
+  EXPS.forEach(([num, name, desc, target]) => {
+    const checked = !!st[num];
+    if (checked) done++;
+    const row = document.createElement("div");
+    row.className = "checkrow";
+    row.innerHTML = `<input type="checkbox" ${checked ? "checked" : ""}>
+      <div class="${checked ? "done" : ""}"><b>#${num} <code>${name}</code></b> <span class="badge info">${target}</span><br>${desc}</div>`;
+    row.querySelector("input").addEventListener("change", (e) => {
+      const s = loadChecks();
+      s[num] = e.target.checked;
+      saveChecks(s);
+      renderExps();
+    });
+    list.appendChild(row);
+  });
+  document.getElementById("prog-label").textContent = `${done} / ${EXPS.length} completed`;
+  document.getElementById("prog-fill").style.width = `${(done / EXPS.length) * 100}%`;
+}
+function resetChecks() { saveChecks({}); renderExps(); }
+
+function showTab(id, btn) {
+  document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  btn.classList.add("active");
+}
+
+renderWire();
+showPlane("control", document.querySelector(".plane"));
+showStep(0, document.querySelector("#stepbar .btn"));
+showFile("config", document.querySelector("#file-bar .btn"));
+renderExps();
+</script>
+</body>
+</html>

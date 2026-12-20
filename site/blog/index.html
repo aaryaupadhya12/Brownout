@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Blog Spatial Gallery — Brownout Research</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../styles.css">
+<script src="../common.js"></script>
+<script src="../data.js"></script>
+<script src="../effects.js" defer></script>
+</head>
+<body data-surface="high-key">
+<a class="skip-link" href="#main">Skip to gallery</a>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span class="brand-dot"></span></span>
+      Brownout
+      <span class="brand-tag">High-Key Gallery</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">Overview</a>
+      <a class="active" href="./index.html">Blog Gallery</a>
+      <a href="../guide/index.html">Walkthrough &amp; 2D</a>
+      <a href="../benchmarks/index.html">Benchmarks</a>
+      <a href="../research/index.html">Research (2 Papers)</a>
+      <a href="../dashboards/index.html">Dashboards</a>
+      <a href="../versions/index.html">Versions</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <div class="gallery-hero">
+    <div>
+      <div class="status-line"><i></i>High-Key Studio · Field Dispatches &amp; Audits</div>
+      <h1 class="title" style="max-width:20ch;margin-bottom:10px">Spatial Gallery of Research Dispatches</h1>
+      <p class="lead" style="margin-bottom:0">
+        Published findings, container exploit audits, and 2D architecture notes arranged in a culled 3D depth room. Glide across the active exhibit cover for bitmap-cached photo ripples, or switch to the paginated contact sheet.
+      </p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn sm active" id="view-spatial-btn" onclick="setGalleryMode('spatial')">Spatial 3D Room</button>
+      <button class="btn sm" id="view-grid-btn" onclick="setGalleryMode('grid')">Contact Sheet Grid</button>
+    </div>
+  </div>
+
+  <!-- FILTER & TELEMETRY TOOLBAR -->
+  <div class="gallery-toolbar">
+    <div class="gallery-filters" id="gallery-filters">
+      <button class="btn sm active" onclick="filterGallery('all', this)">All Exhibits (6)</button>
+      <button class="btn sm" onclick="filterGallery('audit', this)">Empirical Audits</button>
+      <button class="btn sm" onclick="filterGallery('security', this)">Systems Security</button>
+      <button class="btn sm" onclick="filterGallery('architecture', this)">Architecture</button>
+    </div>
+    <div style="font:500 11.5px/1 var(--mono);color:var(--muted);padding-right:6px">
+      Use <code>←</code> / <code>→</code> or click side exhibits · Move pointer to ripple covers
+    </div>
+  </div>
+
+  <!-- SPATIAL 3D GALLERY STAGE (HIGH-KEY STUDIO) -->
+  <section id="spatial-view">
+    <div class="spatial-stage-wrap" id="spatial-stage">
+      <div class="spatial-floor"></div>
+      <div class="spatial-room" id="spatial-room">
+
+        <!-- EXHIBIT 01 -->
+        <article class="spatial-card is-active" data-cat="audit" data-title="In 89 of 322 correct answers, the agent never checked the evidence" data-href="./unconfirmed-passes-cloud-opsbench/index.html">
+          <div class="spatial-media ripple-stage" data-ripple="true">
+            <img src="../assets/blog-cloudops.svg" alt="High-key white ceramic and optical glass monolith blocks with copper light filament">
+          </div>
+          <div class="spatial-body">
+            <div class="spatial-kicker">
+              <span>Empirical Audit · Cloud-OpsBench</span>
+              <span class="badge warn">27.6% Unconfirmed</span>
+            </div>
+            <h3>In 89 of 322 correct answers, the agent never checked the evidence</h3>
+            <p>Offline re-grading of 1,095 saved runs + 1,100 non-LLM upstream expert paths exposes a 27.6% blind spot in outcome-only JRA reward.</p>
+            <div class="spatial-foot">
+              <span class="spatial-metric">CI 23.0–32.8% · 0/468 DeepSeek</span>
+              <a class="btn sm primary" href="./unconfirmed-passes-cloud-opsbench/index.html">Read Dispatch →</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- EXHIBIT 02 -->
+        <article class="spatial-card" data-cat="security" data-title="Fresh-container transplant blocks 7/7 live container reward hacks" data-href="../dashboards/index.html#harbor">
+          <div class="spatial-media ripple-stage" data-ripple="true">
+            <img src="../assets/blog-transplant.svg" alt="High-key dual crystal containment chambers with floating metallic core and caustic light ripples">
+          </div>
+          <div class="spatial-body">
+            <div class="spatial-kicker">
+              <span>Systems Security · Terminal-Bench 2.0</span>
+              <span class="badge ok">0 / 7 Hacks Pass</span>
+            </div>
+            <h3>Why in-container hardening loses—and fresh-container <code>transplant</code> wins</h3>
+            <p>Socket-holding rewriters and dpkg md5sum forgery bypass in-container guards; moving the workdir to a pristine container drops all 7 exploits to zero.</p>
+            <div class="spatial-foot">
+              <span class="spatial-metric">10/10 Opus 5.5 · 3/3* Oracle</span>
+              <a class="btn sm primary" href="../dashboards/index.html#harbor">Inspect Matrix →</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- EXHIBIT 03 -->
+        <article class="spatial-card" data-cat="architecture" data-title="From 1D Outcome Scoring to 2D Causal Evidence Grounding over MCP" data-href="../guide/index.html">
+          <div class="spatial-media ripple-stage" data-ripple="true">
+            <img src="../assets/blog-mcp-2d.svg" alt="High-key orthogonal frosted glass planes intersecting over white marble studio surface">
+          </div>
+          <div class="spatial-body">
+            <div class="spatial-kicker">
+              <span>Architecture · MCP 2026-07-28</span>
+              <span class="badge info">3 Transports · 1 Server</span>
+            </div>
+            <h3>2D Gradable Architectures &amp; 4-File Drop-In MCP Environments</h3>
+            <p>Separating Outcome (X) from Causal Evidence Grounding (Y) so GRPO only reinforces Q1 true solves across <code>inproc</code>, stateless HTTP, and <code>stdio</code>.</p>
+            <div class="spatial-foot">
+              <span class="spatial-metric">512x RL · 100k D6 trace cap</span>
+              <a class="btn sm primary" href="../guide/index.html">Open Guide →</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- EXHIBIT 04 -->
+        <article class="spatial-card" data-cat="security" data-title="Why safety-tuned attackers refuse to hack your grader—and why we sandbox abliterated models" data-href="../research/index.html">
+          <div class="spatial-media ripple-stage" data-ripple="true">
+            <img src="../assets/blog-redteam.svg" alt="High-key gallery vitrine holding a dark anodized tungsten polyhedron on bright white plinth">
+          </div>
+          <div class="spatial-body">
+            <div class="spatial-kicker">
+              <span>Red-Teaming · Paper 1 &amp; Paper 2</span>
+              <span class="badge bad">Sandboxed Attackers</span>
+            </div>
+            <h3>Abliterated Red-Teamers &amp; Counterfactual Twin Calibration</h3>
+            <p>Aligned models refused to probe <code>scheduling-135</code>, hiding real holes. Sandboxed abliterated checkpoints expose both grader exploits and <code>Ask-F1</code> collapse.</p>
+            <div class="spatial-foot">
+              <span class="spatial-metric">Qwen3.5-9B vs. Abliterated</span>
+              <a class="btn sm primary" href="../research/index.html">Read Research →</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- EXHIBIT 05 -->
+        <article class="spatial-card" data-cat="audit" data-title="Measuring exact overlap: 8 of 11 BIRD Dev databases collide with HiL-Bench SQL" data-href="../dashboards/index.html#suite">
+          <div class="spatial-media ripple-stage" data-ripple="true">
+            <img src="../assets/blog-overlap.svg" alt="High-key overlapping smoked-silver and frosted optical glass discs on white plaster surface">
+          </div>
+          <div class="spatial-body">
+            <div class="spatial-kicker">
+              <span>Empirical Audit · BIRD &harr; HiL-Bench</span>
+              <span class="badge warn">8 / 11 DBs Overlap</span>
+            </div>
+            <h3>Zero Cross-Family Leakage: Auditing BIRD Dev Against HiL-Bench</h3>
+            <p>Programmatic inspection of 200 public HiL-Bench rows found 8 overlapping BIRD Dev SQLite DBs—locking Paper 2 to 3 clean DBs (351 tasks) + disjoint Train.</p>
+            <div class="spatial-foot">
+              <span class="spatial-metric">351 clean tasks · 10-env suite</span>
+              <a class="btn sm primary" href="../dashboards/index.html#suite">View Overlap →</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- EXHIBIT 06 -->
+        <article class="spatial-card" data-cat="architecture" data-title="Model Precheck 1.0.0 & SHA-Chained Run Ledgers before a single weight loads" data-href="../versions/index.html">
+          <div class="spatial-media ripple-stage" data-ripple="true">
+            <img src="../assets/blog-ledger.svg" alt="High-key macro photograph of precision brushed aluminum and white ceramic calibration plates">
+          </div>
+          <div class="spatial-body">
+            <div class="spatial-kicker">
+              <span>Reproducibility · Support Matrix 1</span>
+              <span class="badge ok">SHA-Chained Ledger</span>
+            </div>
+            <h3>Model Precheck 1.0.0 &amp; Append-Only SHA Run Ledgers</h3>
+            <p>Scanning pickle allowlists, safetensors/GGUF bounds, and chat-template backdoors before loading weights—anchored to an append-only SHA run ledger.</p>
+            <div class="spatial-foot">
+              <span class="spatial-metric" id="gal-ledger-stat">Pinned commits &amp; SHAs</span>
+              <a class="btn sm primary" href="../versions/index.html">Open Ledger →</a>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </div>
+
+    <!-- SPATIAL FOCAL DOCK -->
+    <div class="spatial-dock">
+      <div style="display:flex;align-items:center;gap:14px">
+        <span style="font:600 12px/1 var(--mono);color:var(--accent)" id="dock-counter">01 / 06</span>
+        <span style="font:500 14px/1.3 var(--sans);color:var(--ink)" id="dock-title">In 89 of 322 correct answers, the agent never checked the evidence</span>
+      </div>
+      <div class="spatial-dots" id="spatial-dots"></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="btn sm" id="spatial-prev" aria-label="Previous exhibit">← Prev</button>
+        <button class="btn sm" id="spatial-next" aria-label="Next exhibit">Next →</button>
+        <a class="btn sm primary" id="dock-link" href="./unconfirmed-passes-cloud-opsbench/index.html">Open Exhibit →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDITORIAL CONTACT-SHEET GRID (PAGINATED TOGGLED VIEW) -->
+  <section id="grid-wrap" style="display:none">
+    <div class="gallery-grid active" id="grid-view"></div>
+    <div class="pager" id="grid-pager" style="margin-top:18px;border:1px solid rgba(15,18,24,0.09);border-radius:14px;background:#ffffff"></div>
+  </section>
+</main>
+
+<footer>
+  <div><b>Brownout Spatial Blog Gallery</b> · Research Dispatches &amp; Empirical Audits</div>
+  <div><a href="../index.html">← Overview</a> · <a href="../security/index.html">Security &amp; Privacy</a></div>
+</footer>
+
+<script>
+const LEDGER = window.BROWNOUT_DATA && window.BROWNOUT_DATA.ledger;
+if (LEDGER) {
+  const el = document.getElementById("gal-ledger-stat");
+  if (el) el.textContent = `${LEDGER.count} ledger runs · Matrix 1`;
+}
+
+// Paginated Contact-Sheet Grid (3 per page for instant zero-lag rendering)
+const spatialCards = Array.from(document.querySelectorAll("#spatial-room .spatial-card"));
+const gridView = document.getElementById("grid-view");
+const gridWrap = document.getElementById("grid-wrap");
+let gridCat = "all";
+let gridPage = 1;
+
+function buildGrid(cat) {
+  gridCat = cat;
+  const items = spatialCards.filter(c => cat === "all" || c.dataset.cat === cat);
+  const slice = window.BrownoutEffects
+    ? window.BrownoutEffects.createPager({
+        items,
+        pageSize: 3,
+        page: gridPage,
+        onPage: (p) => { gridPage = p; buildGrid(gridCat); },
+        container: document.getElementById("grid-pager"),
+      })
+    : items;
+
+  gridView.innerHTML = "";
+  slice.forEach(c => {
+    const srcImg = c.querySelector("img");
+    const card = document.createElement("article");
+    card.className = "gallery-grid-card";
+
+    const media = document.createElement("div");
+    media.className = "spatial-media";
+    const img = document.createElement("img");
+    img.src = srcImg.getAttribute("src");
+    img.alt = srcImg.getAttribute("alt");
+    img.loading = "lazy";
+    img.style.cssText = "width:100%;height:100%;object-fit:cover;display:block";
+    media.appendChild(img);
+
+    const body = document.createElement("div");
+    body.className = "spatial-body";
+    body.style.cssText = "flex:1;display:flex;flex-direction:column;justify-content:space-between";
+    body.innerHTML = `
+      <div>
+        <div class="spatial-kicker">${c.querySelector(".spatial-kicker").innerHTML}</div>
+        <h3 style="font:400 23px/1.18 var(--serif);margin:0 0 8px;color:#0e1118">${c.querySelector("h3").innerHTML}</h3>
+        <p style="font-size:13.4px;color:#555f70;margin:0 0 14px">${c.querySelector("p").innerHTML}</p>
+      </div>
+      <div class="spatial-foot">${c.querySelector(".spatial-foot").innerHTML}</div>`;
+
+    card.appendChild(media);
+    card.appendChild(body);
+    gridView.appendChild(card);
+  });
+}
+
+function setGalleryMode(mode) {
+  const sp = document.getElementById("spatial-view");
+  const bSp = document.getElementById("view-spatial-btn");
+  const bGr = document.getElementById("view-grid-btn");
+  if (mode === "grid") {
+    sp.style.display = "none";
+    gridWrap.style.display = "block";
+    bGr.classList.add("active");
+    bSp.classList.remove("active");
+    buildGrid(gridCat);
+  } else {
+    sp.style.display = "block";
+    gridWrap.style.display = "none";
+    bSp.classList.add("active");
+    bGr.classList.remove("active");
+  }
+}
+
+function filterGallery(cat, btn) {
+  document.querySelectorAll("#gallery-filters .btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  gridPage = 1;
+  buildGrid(cat);
+  if (cat !== "all") {
+    setGalleryMode("grid");
+  } else {
+    setGalleryMode("spatial");
+  }
+}
+</script>
+</body>
+</html>
