@@ -1,5 +1,5 @@
 Contact: https://github.com/aaryaupadhya12/Brownout/security/advisories/new
 Expires: 2027-12-31T23:59:59.000Z
 Preferred-Languages: en
-Canonical: https://brownout-r2x.pages.dev/.well-known/security.txt
-Policy: https://brownout-r2x.pages.dev/security/
+Canonical: https://brownout-lab.pages.dev/.well-known/security.txt
+Policy: https://brownout-lab.pages.dev/security/
