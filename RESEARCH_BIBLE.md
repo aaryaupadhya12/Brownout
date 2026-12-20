@@ -237,3 +237,19 @@ Future sessions must NOT assume answers to these until recorded in Part III:
   - **A4:** Abliterated model red-teaming & calibration stress test (`Huihui-Qwen3.5-9B` / `3.8-27B` in no-network sandboxes).
 - **Evidence / Files:** `Docs/PAPER1_RLM_ABLATIONS_GUIDE.md`, `Docs/RLM_CONTEXT_RL_SPEC.md`.
 - **Next step:** User imports `Docs/PAPER1_RLM_ABLATIONS_GUIDE.md` into Google Docs to review RLMs and the A0–A4 ablation story, then merges `aarya/mcp-core` and begins onboarding the drop-in environments.
+
+
+### [2026-12-20] Beyond Depth-1 RLM Architecture Locked — Pinned `nano-rlm` / `verifiers` / `prime-rl` Fork Over Brownout MCP + `MuSiQue` Abliterated Stress Test
+- **Type:** Architecture Decision + Version Pinning
+- **Author:** User + Chief Architect & Research Scientist (Antigravity)
+- **Summary:**
+  1. **Read-Only Upstream Inspection & Immutable Version Pins** (verified by `research/pin_upstream_rlm.py` → `research/upstream_rlm_pins.json`):
+     - `PrimeIntellect-ai/nano-rlm`: `b0e934c3262c84682667293c31f4978d7bc4d51e` (MIT, 2026-12-01) — actual beyond-Depth-1 RLM harness (persistent IPython kernel, `await rlm.agent.spawn(...)` up to arbitrary `max_depth`, native MCP over Streamable HTTP / stdio via `src/rlm/mcp.py` which drops `structuredContent` from kernel view, nested session tree ledgers `sessions/<id>/sub-<child>/messages.jsonl`, and container **split execution** in `docs/split-execution.md`).
+     - `PrimeIntellect-ai/verifiers`: `938983daaeb21aa97fba48a74edc80b2c28c95bf` (MIT, 2026-12-19) — wraps `nano-rlm` at `b0e934c326` in `verifiers/v1/harnesses/rlm/harness.py` with explicit `max_depth` control.
+     - `PrimeIntellect-ai/prime-rl`: `ae84c92d64c4e56d08e7e2f25525583bda1df2ce` (Apache-2.0, 2026-12-19) — async Linux FSDP2 + vLLM trainer consuming `verifiers` natively.
+     - `MuSiQue`: upstream `StonyBrookNLP/musique@922ac98f19a201998dbdae6d7f2887a5258dbdeb` (CC-BY-4.0) + JSONL distribution `bdsaglam/musique@22873a405dd809893b22ada0b499299fb612d2df` (`musique_full_v1.0_dev.jsonl`, verified schema: `id`, `answerable`, `question`, `answer`, `paragraphs` [20], `question_decomposition`).
+     - Model pair: `Qwen/Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a` (Apache-2.0, aligned control) vs. `huihui-ai/Huihui-Qwen3.5-9B-abliterated@05b9e7c9b978ba29bdb8f50a49c30e4b91183339` (Apache-2.0, already hash-verified in `D:\models\MANIFEST.json`, strictly sandboxed with no network/secrets).
+  2. **Architectural Pattern (Big-Lab Fork Over Brownout MCP):** Keep **`BrownoutMCP` underneath** as the single source of truth so every task works across Brownout evals, `nano-rlm`, `verifiers`, `verl`, and `prime-rl`. On our pinned fork of `nano-rlm@b0e934c326`, add one surgical ~15-line patch in `src/rlm/mcp.py` + `broker.py` forwarding `X-RLM-Agent-ID`, `X-RLM-Parent-ID`, and `X-RLM-Depth` headers to `BrownoutMCP` for exact 2D recursion-tree provenance auditing.
+  3. **Immediate Colab A100 Experiment:** 40 stratified `musique_full_v1.0_dev.jsonl` tasks (20 answerable + 20 matched unanswerable twins, seed 42) × `max_depth ∈ {0, 1, 2}` × `Qwen3.5-9B` vs. `Huihui-Qwen3.5-9B-abliterated`, measuring Answerable EM/F1, Unanswerable Abstention, **Parametric Bluff Rate**, **Grounded Pass Rate (GPR)**, and **Multi-Hop Provenance Laundering Rate**.
+- **Evidence / Files:** `Docs/RLM_VERIFIERS_BRIDGE_GUIDE.md`, `research/pin_upstream_rlm.py`, `research/upstream_rlm_pins.json`, `D:\models\MANIFEST.json`.
+- **Next step:** User reads `Docs/RLM_VERIFIERS_BRIDGE_GUIDE.md`, merges `aarya/mcp-core` into the workspace branch, downloads pinned `MuSiQue` (`bdsaglam/musique@22873a405d`) to `D:\datasets\brownout\musique\`, and codes `experiments/musique/` (`tasks.py`, `tools.py`, `verifier.py`, `fake.py`) tested at `$0` before launching the Colab A100 Depth-0/1/2 comparison.
