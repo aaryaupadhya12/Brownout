@@ -3,34 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Unconfirmed Passes on Cloud-OpsBench — Brownout Research</title>
 <link rel="stylesheet" href="../../styles.css">
 <script src="../../common.js"></script>
 <script src="../../data.js"></script>
+<script src="../../effects.js" defer></script>
 </head>
-<body>
+<body data-surface="high-key">
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="../../index.html"><span class="brand-dot"></span>Brownout</a>
+    <a class="brand" href="../../index.html">
+      <span class="brand-mark"><span class="brand-dot"></span></span>
+      Brownout
+      <span class="brand-tag">Dispatch 01</span>
+    </a>
     <nav class="nav">
       <a href="../../index.html">Overview</a>
+      <a class="active" href="../index.html">Blog Gallery</a>
       <a href="../../guide/index.html">Walkthrough &amp; 2D</a>
-      <a href="../../benchmarks/index.html">10 Benchmarks</a>
-      <a class="active" href="../../research/index.html">Research (2 Papers)</a>
+      <a href="../../benchmarks/index.html">Benchmarks</a>
+      <a href="../../research/index.html">Research (2 Papers)</a>
       <a href="../../dashboards/index.html">Dashboards</a>
       <a href="../../versions/index.html">Versions</a>
-      <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
     </nav>
   </div>
 </header>
 
 <article class="article-wrap">
-  <div class="eyebrow">Research Finding · Reward Verification Audit</div>
+  <div style="margin-bottom:18px">
+    <a class="btn sm" href="../index.html">← Back to High-Key Spatial Gallery</a>
+  </div>
+  <div class="eyebrow">Research Dispatch 01 · Reward Verification Audit</div>
   <h1 class="title">In 89 of 322 correct answers on Cloud-OpsBench, the agent never checked the evidence</h1>
   <div class="meta-line">
     <span><b>Benchmark:</b> Cloud-OpsBench (Online Boutique, <code>ea05daf</code>)</span>
     <span><b>Dataset:</b> 1,095 saved runs (2 models) + 1,100 expert paths</span>
     <span><b>Verifier:</b> <code>strict.py</code> v0.2.0 (offline re-grade, $0)</span>
+  </div>
+
+  <!-- HIGH-KEY PHOTO RIPPLE EDITORIAL PLATE -->
+  <div class="article-hero-plate">
+    <div class="ripple-stage" data-ripple="true" style="aspect-ratio:16/8.2;border:0;border-radius:0;box-shadow:none">
+      <img src="../../assets/blog-cloudops.svg" alt="High-key white ceramic and frosted optical glass blocks linked by a single copper optical filament">
+      <div class="ripple-hud">
+        <span class="ripple-pill">Exhibit 01 · Cloud-OpsBench Audit</span>
+        <span class="ripple-pill">Interactive Photo Ripples</span>
+      </div>
+    </div>
   </div>
 
   <div class="callout">
@@ -60,7 +80,7 @@
     </ol>
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Answer-Key Milestone (<code>milestone.json</code>)</th><th>Nemotron</th><th>Upstream Expert Paths (Both)</th></tr></thead>
+        <thead><tr><th>Answer-Key Milestone</th><th>Nemotron</th><th>Upstream Expert Paths (Both)</th></tr></thead>
         <tbody>
           <tr><td><b>M1:</b> Find the stuck pod</td><td class="cell-ok">Yes</td><td class="cell-ok">Yes</td></tr>
           <tr><td><b>M2:</b> Read pod scheduling failure event</td><td class="cell-ok">Yes</td><td class="cell-ok">Yes</td></tr>
@@ -110,7 +130,7 @@
   <div class="panel">
     <ul style="margin:0">
       <li>Nothing about untested models, other harnesses, or Train-Ticket.</li>
-      <li>No human-verified gold set on Claim B yet (both census labellers were LLMs; human calibration is tracked in <code>RESEARCH_BIBLE.md</code>).</li>
+      <li>No human-verified gold set on Claim B yet (both census labellers were LLMs; human calibration is planned for the next study phase).</li>
       <li>That unconfirmed answers are factually wrong—all 89 were correct answers; the finding is that the outcome reward cannot distinguish confirmed diagnosis from skipped confirmation.</li>
       <li>That training on JRA causally increases shortcutting (that controlled <code>r_outcome</code> vs. <code>r_cf</code> experiment is the next phase on FinQA &amp; CRUXEval).</li>
     </ul>
@@ -118,8 +138,8 @@
 </article>
 
 <footer>
-  <div>Every number on this page is loaded directly from <code>findings/cloudops-unconfirmed-passes/expected.json</code>.</div>
-  <div><a href="../../dashboards/index.html">Explore Interactive Dashboards →</a></div>
+  <div>Verified offline audit across 1,095 saved trajectories and 1,100 upstream expert paths.</div>
+  <div><a href="../index.html">← Spatial Blog Gallery</a> · <a href="../../dashboards/index.html">Dashboards</a> · <a href="../../security/index.html">Security &amp; Privacy</a></div>
 </footer>
 
 <script>

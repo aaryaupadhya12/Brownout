@@ -3,23 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Research (2 Papers) — Brownout</title>
 <link rel="stylesheet" href="../styles.css">
 <script src="../common.js"></script>
 <script src="../data.js"></script>
+<script src="../effects.js" defer></script>
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="../index.html"><span class="brand-dot"></span>Brownout</a>
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span class="brand-dot"></span></span>
+      Brownout
+      <span class="brand-tag">2D RL Harness</span>
+    </a>
     <nav class="nav">
       <a href="../index.html">Overview</a>
+      <a href="../blog/index.html">Blog Gallery</a>
       <a href="../guide/index.html">Walkthrough &amp; 2D</a>
-      <a href="../benchmarks/index.html">10 Benchmarks</a>
+      <a href="../benchmarks/index.html">Benchmarks</a>
       <a class="active" href="../research/index.html">Research (2 Papers)</a>
       <a href="../dashboards/index.html">Dashboards</a>
       <a href="../versions/index.html">Versions</a>
-      <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
+      <button class="theme-btn" onclick="toggleTheme()">◐ Slate Light</button>
     </nav>
   </div>
 </header>
@@ -91,29 +98,74 @@
     </div>
 
     <h3>Verified Pre-Study Audit: BIRD Dev &harr; HiL-Bench Overlap (8 of 11 DBs)</h3>
-    <p style="font-size:14px;color:var(--muted)">Programmatic inspection of <code>D:\datasets\brownout\hil-bench\</code> (200 public rows) revealed that 8 of BIRD Dev's 11 databases overlap with HiL-Bench SQL tasks; Paper 2 partitions strictly on the 3 clean Dev DBs (351 tasks) + disjoint Train DBs.</p>
+    <p style="font-size:14px;color:var(--muted)">Programmatic inspection of the 200 public HiL-Bench rows revealed that 8 of BIRD Dev's 11 databases overlap with HiL-Bench SQL tasks; Paper 2 partitions strictly on the 3 clean Dev DBs (351 tasks) + disjoint Train DBs.</p>
     <div class="tablewrap">
       <table>
         <thead><tr><th>BIRD <code>db_id</code></th><th class="num">BIRD Dev</th><th class="num">HiL-Bench SQL</th><th>Paper 2 Split Rule</th></tr></thead>
         <tbody id="r-overlap"></tbody>
       </table>
+      <div class="pager" id="r-overlap-pager"></div>
+    </div>
+  </div>
+
+  <!-- RLM BRIDGE, DISTRIBUTED ASYNC RL & JANUARY LONG-HORIZON ROADMAP -->
+  <div class="panel" id="rlm-roadmap" style="border-left:3px solid var(--info-ink)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div>
+        <span class="badge info">Next Track · Beyond Depth-1 RLMs &amp; January Distributed Roadmap</span>
+        <h2 class="clean" style="margin:8px 0 4px">Distributed Async RL, Tree-POMDP Provenance &amp; Long-Horizon Tasks</h2>
+      </div>
+      <a class="btn sm" href="../index.html#core-difference">See Core Architecture Diff →</a>
+    </div>
+    <p style="color:var(--muted)">
+      Rather than wrapping opaque 1D containers, Brownout connects a first-principles persistent REPL and pinned <code>nano-rlm</code> / <code>verifiers</code> / <code>prime-rl</code> stack directly over stateless <code>BrownoutMCP</code>—giving per-branch causal provenance credit before scaling to January's distributed long-horizon runs.
+    </p>
+
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <h3>Iterative Verifier Saturation &amp; Open Guardrail Distillation</h3>
+        <ul style="font-size:14px;line-height:1.65">
+          <li><b>Specification-Gaming Saturation Loop:</b> RL-probe a benchmark verifier on a discovery split using a benchmark-specific abliterated model alongside an aligned <code>Qwen3.5-9B</code> control, patch every discovered leak while keeping ~100% oracle recall, and iterate until shortcut gain saturates at ~0%.</li>
+          <li><b>Distilling Safer Public Open Models:</b> Retire the benchmark-specific probe (never deployed) and post-train open <code>Qwen</code> guardrail/target models on the curated failure-vs.-fix trajectory bank + saturated verifier, evaluated strictly on held-out test splits.</li>
+          <li><b>First-Principles RLM Bridge:</b> Pinned <code>nano-rlm</code> &amp; <code>verifiers</code> over <code>BrownoutMCP</code> with <code>X-RLM-Agent-ID</code>, <code>X-RLM-Parent-ID</code>, and <code>X-RLM-Depth</code> provenance forwarding across <code>FinQA</code>, <code>MuSiQue</code>, and <code>HiL-Bench</code>.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>January Focus: Miles + SGLang on Nebius &amp; Long-Horizon Tasks</h3>
+        <ul style="font-size:14px;line-height:1.65">
+          <li><b>Pinned <code>Miles + SGLang</code> TITO Stack (Nebius):</b> Moving from <code>verl</code> to pinned <code>radixark/miles</code> (native TITO session server, FSDP2/Megatron async RL, P2P RDMA weight sync) on Nebius clusters while keeping <code>BrownoutMCP</code> and offline verifiers unchanged.</li>
+          <li><b><code>CausalProvenanceGRPO</code> &amp; Hybrid DeltaNet Stability:</b> Per-branch provenance credit assignment (masking bluffed Depth-2 branches) + verified FP32 recurrent cache precision for <code>Qwen3.5</code> models.</li>
+          <li><b>Long-Horizon Compaction Audits:</b> Measuring "selective amnesia" when long-horizon context compaction silently drops contradictory retrieved evidence.</li>
+        </ul>
+      </div>
     </div>
   </div>
 </main>
 
 <footer>
-  <div><b>Brownout Research</b> · Governed by <code>RESEARCH_BIBLE.md</code> (append-only log)</div>
-  <div><a href="../guide/index.html">Read Walkthrough &amp; 2D Gradable Architectures →</a></div>
+  <div><b>Brownout Research</b> · Open Empirical Audits &amp; Counterfactual RLVR</div>
+  <div><a href="../guide/index.html">Walkthrough &amp; 2D</a> · <a href="../security/index.html">Security &amp; Privacy</a></div>
 </footer>
 
 <script>
-document.getElementById("r-overlap").innerHTML = window.BROWNOUT_DATA.bird_overlap.map(r => `
-  <tr>
-    <td><code>${r.db}</code></td>
-    <td class="num">${r.bird}</td>
-    <td class="num">${r.hil}</td>
-    <td>${r.hil > 0 ? '<span class="badge bad">Overlap — held out from plain BIRD</span>' : '<span class="badge ok">Clean — 0 public HiL-Bench overlap</span>'}</td>
-  </tr>`).join("");
+let rOverlapPage = 1;
+function renderROverlap() {
+  const slice = window.BrownoutEffects.createPager({
+    items: window.BROWNOUT_DATA.bird_overlap,
+    pageSize: 6,
+    page: rOverlapPage,
+    onPage: (p) => { rOverlapPage = p; renderROverlap(); },
+    container: document.getElementById("r-overlap-pager"),
+  });
+  document.getElementById("r-overlap").innerHTML = slice.map(r => `
+    <tr>
+      <td><code>${escHtml(r.db)}</code></td>
+      <td class="num">${r.bird}</td>
+      <td class="num">${r.hil}</td>
+      <td>${r.hil > 0 ? '<span class="badge bad">Overlap — held out from plain BIRD</span>' : '<span class="badge ok">Clean — 0 public HiL-Bench overlap</span>'}</td>
+    </tr>`).join("");
+}
+window.addEventListener("DOMContentLoaded", renderROverlap);
 </script>
 </body>
 </html>

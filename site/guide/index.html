@@ -3,30 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Walkthrough &amp; 2D Gradable Architectures — Brownout</title>
 <link rel="stylesheet" href="../styles.css">
 <script src="../common.js"></script>
 <script src="../data.js"></script>
+<script src="../effects.js" defer></script>
 <style>
-  .svg-card { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 12px; padding: 18px; box-shadow: var(--shadow); margin: 16px 0; overflow-x: auto; }
+  .svg-card { background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow), var(--specular); margin: 16px 0; overflow-x: auto; }
   .quad { cursor: pointer; transition: opacity .15s, stroke-width .15s; }
   .quad:hover { opacity: .92; }
   .quad.active { stroke-width: 3; }
-  svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  svg text { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
 </style>
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="../index.html"><span class="brand-dot"></span>Brownout</a>
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span class="brand-dot"></span></span>
+      Brownout
+      <span class="brand-tag">2D RL Harness</span>
+    </a>
     <nav class="nav">
       <a href="../index.html">Overview</a>
+      <a href="../blog/index.html">Blog Gallery</a>
       <a class="active" href="../guide/index.html">Walkthrough &amp; 2D</a>
-      <a href="../benchmarks/index.html">10 Benchmarks</a>
+      <a href="../benchmarks/index.html">Benchmarks</a>
       <a href="../research/index.html">Research (2 Papers)</a>
       <a href="../dashboards/index.html">Dashboards</a>
       <a href="../versions/index.html">Versions</a>
-      <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
+      <button class="theme-btn" onclick="toggleTheme()">◐ Slate Light</button>
     </nav>
   </div>
 </header>
@@ -163,53 +170,52 @@
     </svg>
   </div>
 
-  <!-- SECTION 4: WALKTHROUGH -->
+  <!-- SECTION 4: WALKTHROUGH (IDE CODE EDITORS) -->
   <h2 id="walkthrough">4. Walkthrough: Create &amp; Run Any Task in 4 Steps</h2>
   <div class="grid2">
     <div class="panel">
       <span class="badge info">Step 1</span>
-      <h3>Create Your 4-File Folder (+ Optional <code>fake.py</code>)</h3>
-      <pre>experiments/cruxeval/
-  config.json    # {"seed": 42, "transport": "inproc", "max_turns": 6}
-  tasks.py       # load(cfg) -> list[Task] from D:\datasets\brownout\...
-  tools.py       # make_mcp(task) -> BrownoutMCP (read_code, read_input, submit)
-  verifier.py    # Verifier subclass (needs_env=False) scoring Outcome + Evidence
-  fake.py        # optional script(task) -> scripted tool calls for $0 testing</pre>
+      <h3>Write Your Drop-In Task &amp; Verifier</h3>
+      <p style="font-size:13.6px;color:var(--muted);margin-bottom:8px">Each benchmark is a self-contained folder under <code>experiments/&lt;name&gt;/</code>. Switch tabs to inspect the exact minimal Python contract:</p>
+      <div id="ed-step1"></div>
     </div>
     <div class="panel">
       <span class="badge ok">Step 2</span>
       <h3>Verify Plumbing Offline at $0</h3>
-      <p style="font-size:14px;color:var(--muted)">Run your new folder with Brownout's built-in <code>fake</code> model (committed in <code>1790562</code>) before spending a cent:</p>
-      <pre>python -m src.run ./experiments/cruxeval --model fake
-python -m src.report runs --filter cruxeval</pre>
+      <p style="font-size:13.6px;color:var(--muted);margin-bottom:8px">Run your folder with Brownout's built-in <code>fake</code> model before spending a cent on APIs or GPUs:</p>
+      <div id="ed-step2"></div>
     </div>
     <div class="panel">
       <span class="badge warn">Step 3</span>
       <h3>Serve Over Stateless HTTP or Stdio</h3>
-      <p style="font-size:14px;color:var(--muted)">The exact same <code>tools.py</code> runs standalone for Claude Code, Antigravity, or remote Colab/Modal workers:</p>
-      <pre># Stateless HTTP (MCP 2026-07-28, POST /mcp)
-python -m src.mcp_core --folder ./experiments/cruxeval --task-id sample_0 --http 8770
-
-# Stdio (Claude Code / CLI)
-python -m src.mcp_core --folder ./experiments/cruxeval --task-id sample_0</pre>
+      <p style="font-size:13.6px;color:var(--muted);margin-bottom:8px">The exact same <code>tools.py</code> runs standalone for Claude Code, MCP hosts, or remote Colab/Modal workers:</p>
+      <div id="ed-step3"></div>
     </div>
     <div class="panel">
       <span class="badge ok">Step 4</span>
       <h3>Run Real Models &amp; TITO GRPO RL on Modal</h3>
-      <p style="font-size:14px;color:var(--muted)">Switch from <code>fake</code> to Gemini/Colab vLLM or launch <code>verl</code> GRPO via <code>BROWNOUT_*</code> env vars—zero edits to <code>src/</code>:</p>
-      <pre># Real eval
-python -m src.run ./experiments/cruxeval --provider gemini --model gemini-2.5-flash --resume
-
-# Modal GRPO (verl-bridge 1.1.0)
-$env:BROWNOUT_ENV="./experiments/cruxeval"
-modal run train/verl_bridge/modal_app.py::train --stage smoke</pre>
+      <p style="font-size:13.6px;color:var(--muted);margin-bottom:8px">Switch from <code>fake</code> to Gemini/Colab vLLM or launch <code>verl</code> GRPO via <code>BROWNOUT_*</code> env vars—zero edits to <code>src/</code>:</p>
+      <div id="ed-step4"></div>
+    </div>
+  </div>
+  <!-- SECTION 5: CONNECT RLMs & INCOMING BENCHMARKS -->
+  <h2 id="connect-rlm">5. Plug In an RLM or Incoming Benchmark (Zero Core Edits)</h2>
+  <div class="panel">
+    <div class="eyebrow" style="margin-bottom:10px">RLM Red-Teaming &amp; Full Infra Bridge</div>
+    <p style="margin-top:0;color:var(--muted)">
+      Any recursive harness (<code>nano-rlm</code>, <code>verifiers</code>, <code>prime-rl</code>, Claude Code, or custom agent loops) connects to the exact same <code>BrownoutMCP</code> server over stateless <code>POST /mcp</code> or <code>stdio</code>. Sub-agents forward provenance headers (<code>X-RLM-Agent-ID</code>, <code>X-RLM-Parent-ID</code>, <code>X-RLM-Depth</code>) while the server keeps <code>structuredContent.evidence_ids</code> hidden from the model for 2D provenance auditing.
+    </p>
+    <div class="actions" style="margin:12px 0 0">
+      <a class="btn sm primary" href="../index.html#connect">Open Interactive Connect Switcher →</a>
+      <a class="btn sm" href="../benchmarks/index.html">View MuSiQue · FinQA · HiL-Bench Slots →</a>
+      <a class="btn sm" href="../dashboards/index.html#mcp">Simulate MCP 2026-07-28 Wire →</a>
     </div>
   </div>
 </main>
 
 <footer>
   <div><b>Brownout Walkthrough</b> · 2D Gradable Architectures + Drop-In MCP Guide</div>
-  <div><a href="../benchmarks/index.html">Start Onboarding the 10 Public Benchmarks →</a></div>
+  <div><a href="../benchmarks/index.html">Benchmarks</a> · <a href="../security/index.html">Security &amp; Privacy</a></div>
 </footer>
 
 <script>
@@ -260,6 +266,93 @@ function selectQuad(k) {
   `;
 }
 selectQuad("tr");
+
+window.addEventListener("DOMContentLoaded", () => {
+  const E = window.BrownoutEffects;
+  if (!E || !E.mountEditor) return;
+
+  E.mountEditor(document.getElementById("ed-step1"), [
+    {
+      name: "tools.py",
+      lang: "python",
+      code: `from src.mcp_core import BrownoutMCP, ToolResult
+
+def make_mcp(task) -> BrownoutMCP:
+    mcp = BrownoutMCP(name="cruxeval")
+
+    @mcp.tool(read_only=True)
+    def read_code() -> ToolResult:
+        return ToolResult(text=task.code, structured={"evidence_ids": ["code"]})
+
+    @mcp.tool(terminal=True)
+    def submit(output: str) -> ToolResult:
+        return ToolResult(text="ok", structured={"output": output})
+
+    return mcp`
+    },
+    {
+      name: "verifier.py",
+      lang: "python",
+      code: `from src.scoring import Verifier, reward
+
+class CruxVerifier(Verifier):
+    needs_env = False
+
+    @reward
+    def score(self, task, trace) -> float:
+        ok = trace.submission == task.expected_output
+        grounded = "code" in trace.evidence_ids_seen
+        return 1.0 if (ok and grounded) else 0.0`
+    },
+    {
+      name: "config.json",
+      lang: "json",
+      code: `{
+  "seed": 42,
+  "transport": "inproc",
+  "max_turns": 6
+}`
+    }
+  ]);
+
+  E.mountEditor(document.getElementById("ed-step2"), [
+    {
+      name: "smoke.sh",
+      lang: "bash",
+      code: `# Verify MCP schemas, trace logging & 2D scoring at $0
+python -m src.run ./experiments/cruxeval --model fake
+python -m src.report runs --filter cruxeval`
+    }
+  ]);
+
+  E.mountEditor(document.getElementById("ed-step3"), [
+    {
+      name: "serve-http.sh",
+      lang: "bash",
+      code: `# Stateless HTTP (MCP 2026-07-28, POST /mcp)
+python -m src.mcp_core --folder ./experiments/cruxeval --task-id sample_0 --http 8770`
+    },
+    {
+      name: "serve-stdio.sh",
+      lang: "bash",
+      code: `# Stdio transport for Claude Code & CLI hosts
+python -m src.mcp_core --folder ./experiments/cruxeval --task-id sample_0`
+    }
+  ]);
+
+  E.mountEditor(document.getElementById("ed-step4"), [
+    {
+      name: "eval-and-train.sh",
+      lang: "bash",
+      code: `# Run real model eval (resumes cleanly on infra errors)
+python -m src.run ./experiments/cruxeval --provider gemini --model gemini-2.5-flash --resume
+
+# Launch TITO GRPO on Modal over the exact same folder
+$env:BROWNOUT_ENV="./experiments/cruxeval"
+modal run train/verl_bridge/modal_app.py::train --stage smoke`
+    }
+  ]);
+});
 </script>
 </body>
 </html>

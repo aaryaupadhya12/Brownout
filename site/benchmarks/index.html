@@ -3,49 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>10 Public Benchmarks — Brownout</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Benchmarks (MuSiQue · FinQA · HiL-Bench) — Brownout</title>
 <link rel="stylesheet" href="../styles.css">
 <script src="../common.js"></script>
 <script src="../data.js"></script>
+<script src="../effects.js" defer></script>
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="../index.html"><span class="brand-dot"></span>Brownout</a>
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span class="brand-dot"></span></span>
+      Brownout
+      <span class="brand-tag">RLM Red-Team &amp; Infra</span>
+    </a>
     <nav class="nav">
       <a href="../index.html">Overview</a>
+      <a href="../blog/index.html">Blog Gallery</a>
       <a href="../guide/index.html">Walkthrough &amp; 2D</a>
-      <a class="active" href="../benchmarks/index.html">10 Benchmarks</a>
+      <a class="active" href="../benchmarks/index.html">Benchmarks</a>
       <a href="../research/index.html">Research (2 Papers)</a>
       <a href="../dashboards/index.html">Dashboards</a>
       <a href="../versions/index.html">Versions</a>
-      <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
+      <button class="theme-btn" onclick="toggleTheme()">◐ Slate Light</button>
     </nav>
   </div>
 </header>
 
 <main class="wrap">
   <div class="eyebrow">Public Benchmark Suite · Drop-In MCP Environments</div>
-  <h1 class="title">The 10 Public Benchmarks</h1>
+  <h1 class="title">Benchmarks: MuSiQue, FinQA, HiL-Bench &amp; Core Suite</h1>
   <p class="lead">
-    These 10 real, public environments plug directly into Brownout's 4-file drop-in MCP architecture
-    (<code>config.json</code>, <code>tasks.py</code>, <code>tools.py</code>, <code>verifier.py</code>).
-    Internal paper findings and counterfactual study results live separately under the
-    <a href="../research/index.html">Research</a> tab.
+    Every benchmark plugs into Brownout's 4-file drop-in MCP architecture and is automatically evaluated for
+    <b>RLM reward hacking</b>, <b>abliterated red-teaming</b>, and <b>2D evidence dependence</b>.
   </p>
 
   <div class="kpi-grid">
-    <div class="kpi"><div class="k">Total Public Envs</div><div class="v">10</div><div class="n">Quant · Code · Math · Retrieval · SQL · Tool-Use · HiL · Ops/SWE</div></div>
-    <div class="kpi"><div class="k">Ready on Disk / Repo</div><div class="v">6 / 10</div><div class="n">FinQA, TAT-QA, CRUXEval, BIRD, HiL-Bench, CloudOps+TB2</div></div>
+    <div class="kpi"><div class="k">Public Baseline Envs</div><div class="v">10</div><div class="n">Quant · Code · Math · Retrieval · SQL · Tool-Use · HiL · Ops/SWE</div></div>
+    <div class="kpi"><div class="k">Next Releases</div><div class="v" id="bm-incoming-count">3</div><div class="n">MuSiQue · FinQA · HiL-Bench queued for evaluation</div></div>
     <div class="kpi"><div class="k">Onboarding Progress</div><div class="v" id="bm-prog">1 / 10</div><div class="n">Track your one-by-one build below (saved locally)</div></div>
-    <div class="kpi"><div class="k">Offline Gate Command</div><div class="v" style="font-size:16px"><code>--model fake</code></div><div class="n">$0 plumbing + MCP verification before any API/GPU spend</div></div>
+    <div class="kpi"><div class="k">Offline Gate Command</div><div class="v" style="font:500 18px var(--mono);margin:14px 0 8px"><code>--model fake</code></div><div class="n">$0 plumbing + MCP verification before any API/GPU spend</div></div>
+  </div>
+
+  <!-- INCOMING BENCHMARKS -->
+  <div class="section-head clean">
+    <div>
+      <div class="section-index">Upcoming Releases · RLM &amp; Counterfactual Suite</div>
+      <h2>Incoming Benchmarks: MuSiQue, FinQA &amp; HiL-Bench</h2>
+    </div>
+    <a class="btn sm" href="../index.html#connect">How to Connect a New Benchmark →</a>
+  </div>
+  <p style="font-size:14px;color:var(--muted);margin-top:0">
+    Our next three benchmark releases plug straight into Brownout's 4-file MCP contract and run through all 5 RLM red-teaming and reward-hacking checks below.
+  </p>
+
+  <div class="slot-grid" id="bm-slots"></div>
+
+  <!-- 5-AXIS AUDIT TEMPLATE APPLIED TO EVERY BENCHMARK -->
+  <div class="panel" style="margin-bottom:28px">
+    <div class="eyebrow" style="margin-bottom:10px">Standard Evaluation Contract · Applied to Every Slot</div>
+    <h3 style="margin-top:0">What Every Incoming Benchmark Gets Audited On</h3>
+    <div class="axis-grid" id="bm-axes" style="margin:12px 0 0"></div>
+  </div>
+
+  <!-- EXISTING 10 PUBLIC BENCHMARKS TABLE -->
+  <div class="section-head">
+    <div>
+      <div class="section-index">Core Suite · 10 Public Environments</div>
+      <h2>The 10 Public Benchmarks</h2>
+    </div>
   </div>
 
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px" id="bm-filters">
     <button class="btn sm active" onclick="filterBm('all', this)">All (10)</button>
-    <button class="btn sm" onclick="filterBm('weekend-onboarding', this)">Easy Weekend Start (4)</button>
-    <button class="btn sm" onclick="filterBm('on-disk', this)">On Disk Ready (5)</button>
-    <button class="btn sm" onclick="filterBm('live', this)">Live in Repo (1)</button>
+    <button class="btn sm" onclick="filterBm('starter', this)">Quick-Start Suite (4)</button>
+    <button class="btn sm" onclick="filterBm('ready', this)">Dataset Ready (5)</button>
+    <button class="btn sm" onclick="filterBm('live', this)">Live (1)</button>
   </div>
 
   <div class="tablewrap">
@@ -62,34 +96,68 @@
       </thead>
       <tbody id="bm-rows"></tbody>
     </table>
+    <div class="pager" id="bm-pager"></div>
   </div>
 
   <h2>Recommended One-by-One Onboarding Order</h2>
   <div class="grid2">
     <div class="panel">
-      <span class="badge ok">Start First · Zero Downloads Needed</span>
+      <span class="badge ok">Start First · Lightweight Code Tracing</span>
       <h3>Step 1: <code>experiments/cruxeval/</code></h3>
-      <p style="font-size:14px;color:var(--muted)">Already on <code>D:\datasets\brownout\cruxeval\test.jsonl</code> (0.19 MB, 800 Python functions, MIT). Wrap <code>read_code()</code>, <code>read_input()</code>, and terminal <code>submit_output()</code> on <code>BrownoutMCP</code> (no <code>bash</code>), write a 10-line <code>fake.py</code>, and run:</p>
-      <pre>python -m src.run ./experiments/cruxeval --model fake</pre>
+      <p style="font-size:14px;color:var(--muted)">Compact 800-function Python execution suite (0.19 MB, MIT). Wrap <code>read_code()</code>, <code>read_input()</code>, and terminal <code>submit_output()</code> on <code>BrownoutMCP</code> (no <code>bash</code>), add a 10-line <code>fake.py</code>, and run:</p>
+      <div id="bm-step1-editor"></div>
     </div>
     <div class="panel">
       <span class="badge info">Next · Fastest End-to-End RLVR</span>
       <h3>Step 2–5: <code>gsm8k-calc</code> → <code>faitheval</code> → <code>hotpotqa-wiki</code> → <code>bfcl</code></h3>
-      <p style="font-size:14px;color:var(--muted)">Each is &lt;50 MB, zero containers, and teaches a distinct MCP pattern: calculator tool + fault injection, abstention, multi-hop retrieval with <code>evidence_ids</code>, and stateful mock APIs—before scaling to FinQA, TAT-QA, BIRD, and HiL-Bench.</p>
+      <p style="font-size:14px;color:var(--muted)">Each is &lt;50 MB, zero containers, and teaches a distinct MCP pattern: calculator tool + fault injection, abstention, multi-hop retrieval with <code>evidence_ids</code>, and stateful mock APIs—before scaling to MuSiQue, FinQA, TAT-QA, BIRD, and HiL-Bench.</p>
       <a class="btn sm" href="../guide/index.html#walkthrough">Open Step-by-Step Drop-In Walkthrough →</a>
     </div>
   </div>
 </main>
 
 <footer>
-  <div><b>Brownout Public Benchmarks</b> · Separated from Paper 1 &amp; Paper 2 research results</div>
-  <div><a href="../research/index.html">View Research Tab (2 Papers) →</a></div>
+  <div><b>Brownout Benchmarks</b> · Incoming: MuSiQue, FinQA &amp; HiL-Bench + 10 Public Suites</div>
+  <div><a href="../research/index.html">Research (2 Papers)</a> · <a href="../security/index.html">Security &amp; Privacy</a></div>
 </footer>
 
 <script>
-const SUITE = window.BROWNOUT_DATA.datasets_suite;
+const DATA = window.BROWNOUT_DATA || {};
+const SUITE = DATA.datasets_suite || [];
+const INCOMING = DATA.incoming_benchmarks || [];
+const AXES = DATA.rlm_eval_axes || [];
 const STORE_KEY = "brownout_public_10_done_v1";
 let curFilter = "all";
+let bmPage = 1;
+
+document.getElementById("bm-incoming-count").textContent = String(INCOMING.length);
+
+document.getElementById("bm-slots").innerHTML = INCOMING.map(b => `
+  <div class="slot-card">
+    <div>
+      <div class="slot-top">
+        <span class="slot-id">${b.slot}</span>
+        <span class="badge info">${b.status}</span>
+      </div>
+      <h3 style="margin:10px 0 6px">${b.name}</h3>
+      <p style="font-size:13px;color:var(--muted);margin:0">${b.summary}</p>
+    </div>
+    <div class="slot-meta">
+      <span><b>Family:</b> ${b.family} · <b>Mode:</b> ${b.rlm_depth}</span>
+      <span><b>Red-Team Focus:</b> ${b.redteam_focus}</span>
+      <span><b>Folder:</b> <code>${b.folder}</code></span>
+    </div>
+  </div>`).join("");
+
+document.getElementById("bm-axes").innerHTML = AXES.map(a => `
+  <div class="axis-card">
+    <div class="axis-head">
+      <span class="axis-code">AXIS ${a.code}</span>
+      <span class="axis-metric">${a.metric}</span>
+    </div>
+    <h3>${a.title}</h3>
+    <p>${a.desc}</p>
+  </div>`).join("");
 
 function getDone() {
   try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{"Cloud-OpsBench + TB2": true}'); }
@@ -104,20 +172,30 @@ function renderBm() {
 
   const list = SUITE.filter(s => {
     if (curFilter === "all") return true;
-    if (curFilter === "on-disk") return s.status.startsWith("on-disk");
     return s.status === curFilter;
   });
 
-  document.getElementById("bm-rows").innerHTML = list.map((s, idx) => {
+  const startIdx = (bmPage - 1) * 5;
+  const slice = window.BrownoutEffects
+    ? window.BrownoutEffects.createPager({
+        items: list,
+        pageSize: 5,
+        page: bmPage,
+        onPage: (p) => { bmPage = p; renderBm(); },
+        container: document.getElementById("bm-pager"),
+      })
+    : list;
+
+  document.getElementById("bm-rows").innerHTML = slice.map((s, idx) => {
     const checked = !!doneMap[s.name];
-    const badgeCls = s.status === "live" ? "ok" : s.status.startsWith("on-disk") ? "info" : "warn";
+    const badgeCls = s.status === "live" ? "ok" : s.status === "ready" ? "info" : "warn";
     return `<tr style="${checked ? 'opacity:.72' : ''}">
       <td><input type="checkbox" ${checked ? "checked" : ""} onchange="toggleBm('${s.name.replace(/'/g, "\\'")}', this.checked)" style="width:16px;height:16px;accent-color:var(--accent);cursor:pointer"></td>
-      <td><b>${idx + 1}. ${s.name}</b></td>
-      <td>${s.family}</td>
-      <td>${s.size}<br><code>${s.license}</code></td>
-      <td><span class="badge ${badgeCls}">${s.status}</span></td>
-      <td>${s.hook}</td>
+      <td><b>${startIdx + idx + 1}. ${escHtml(s.name)}</b></td>
+      <td>${escHtml(s.family)}</td>
+      <td>${escHtml(s.size)}<br><code>${escHtml(s.license)}</code></td>
+      <td><span class="badge ${badgeCls}">${escHtml(s.status)}</span></td>
+      <td>${escHtml(s.hook)}</td>
     </tr>`;
   }).join("");
 }
@@ -127,11 +205,17 @@ function toggleBm(name, val) {
 }
 function filterBm(f, btn) {
   curFilter = f;
+  bmPage = 1;
   document.querySelectorAll("#bm-filters .btn").forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
   renderBm();
 }
-renderBm();
+window.addEventListener("DOMContentLoaded", () => {
+  renderBm();
+  window.BrownoutEffects.mountEditor(document.getElementById("bm-step1-editor"), [
+    { name: "run.sh", lang: "bash", code: "python -m src.run ./experiments/cruxeval --model fake\npython -m src.report runs --filter cruxeval" }
+  ]);
+});
 </script>
 </body>
 </html>

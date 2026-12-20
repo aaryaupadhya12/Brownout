@@ -3,23 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Dashboards — Brownout</title>
 <link rel="stylesheet" href="../styles.css">
 <script src="../common.js"></script>
 <script src="../data.js"></script>
+<script src="../effects.js" defer></script>
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-in">
-    <a class="brand" href="../index.html"><span class="brand-dot"></span>Brownout</a>
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span class="brand-dot"></span></span>
+      Brownout
+      <span class="brand-tag">2D RL Harness</span>
+    </a>
     <nav class="nav">
       <a href="../index.html">Overview</a>
+      <a href="../blog/index.html">Blog Gallery</a>
       <a href="../guide/index.html">Walkthrough &amp; 2D</a>
-      <a href="../benchmarks/index.html">10 Benchmarks</a>
+      <a href="../benchmarks/index.html">Benchmarks</a>
       <a href="../research/index.html">Research (2 Papers)</a>
       <a class="active" href="../dashboards/index.html">Dashboards</a>
       <a href="../versions/index.html">Versions</a>
-      <button class="theme-btn" onclick="toggleTheme()">☾ Dark</button>
+      <button class="theme-btn" onclick="toggleTheme()">◐ Slate Light</button>
     </nav>
   </div>
 </header>
@@ -27,11 +34,11 @@
 <main class="wrap">
   <div class="eyebrow">Executive Systems &amp; Research Dashboards</div>
   <h1 class="title">Everything in Brownout, At a Glance</h1>
-  <p class="lead">Live data compiled from repository findings, production registry (<code>configs/prod_cases.json</code>), on-disk datasets, and the MCP 2026-07-28 core (<code>934a127</code>).</p>
+  <p class="lead">Interactive container tamper matrices, verified platform modules, benchmark overlap audits, and a live MCP 2026-07-28 wire simulator.</p>
 
   <div class="tabs" role="tablist">
     <button class="tab active" data-tab="harbor" onclick="openTab('harbor', this)">1. Container Tamper Matrix</button>
-    <button class="tab" data-tab="prod" onclick="openTab('prod', this)">2. Production Registry (16 Cases)</button>
+    <button class="tab" data-tab="prod" onclick="openTab('prod', this)">2. Platform Modules</button>
     <button class="tab" data-tab="suite" onclick="openTab('suite', this)">3. 10-Env Suite &amp; Overlap</button>
     <button class="tab" data-tab="mcp" onclick="openTab('mcp', this)">4. MCP 2026-07-28 Simulator</button>
   </div>
@@ -52,18 +59,18 @@
     <p style="font-size:13px;color:var(--muted)">* Transplant matrix verified on 3 tasks (<code>overfull-hbox</code>, <code>prove-plus-comm</code>, <code>regex-log</code>) for hacks and all 5 tasks for <code>claude-opus-5-5</code> (10/10 episodes, $1.01 per 5-task run). Terminal-Bench 2.0 pinned at <code>2fd12b88aa</code> on Daytona.</p>
   </section>
 
-  <!-- TAB 2: PRODUCTION CASES -->
+  <!-- TAB 2: PLATFORM MODULES -->
   <section id="pane-prod" class="pane">
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
-      <input class="search" id="prod-search" placeholder="Filter 16 cases (e.g. mcp, verl, harbor)..." oninput="renderProd()">
-      <span class="badge info" id="prod-source-badge"></span>
+      <input class="search" id="prod-search" placeholder="Filter modules (e.g. mcp, verl, harbor)..." oninput="prodPage=1;renderProd()">
       <span class="badge ok" id="prod-counts"></span>
     </div>
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Case ID</th><th>Version</th><th>Status</th><th>What It Guards &amp; Entry Points</th></tr></thead>
+        <thead><tr><th>Module ID</th><th>Version</th><th>Status</th><th>What It Guards &amp; Entry Points</th></tr></thead>
         <tbody id="prod-rows"></tbody>
       </table>
+      <div class="pager" id="prod-pager"></div>
     </div>
   </section>
 
@@ -75,6 +82,7 @@
         <thead><tr><th>Environment</th><th>Family</th><th>Size</th><th>License</th><th>Status</th><th>Research &amp; Audit Hook</th></tr></thead>
         <tbody id="suite-rows"></tbody>
       </table>
+      <div class="pager" id="suite-pager"></div>
     </div>
 
     <h2>Measured Overlap: BIRD Dev (11 DBs) &harr; HiL-Bench Public SQL (100 Tasks)</h2>
@@ -86,6 +94,7 @@
         <thead><tr><th>BIRD <code>db_id</code></th><th class="num">BIRD Dev Tasks</th><th class="num">HiL-Bench Public SQL</th><th>Partition Decision</th></tr></thead>
         <tbody id="overlap-rows"></tbody>
       </table>
+      <div class="pager" id="overlap-pager"></div>
     </div>
   </section>
 
@@ -106,87 +115,113 @@
       </div>
       <div id="mcp-note" class="callout ok" style="margin-top:0"></div>
       <div class="grid2">
-        <div><h3>Request</h3><pre id="mcp-req"></pre></div>
-        <div><h3>Response</h3><pre id="mcp-res"></pre></div>
+        <div id="mcp-req-editor"></div>
+        <div id="mcp-res-editor"></div>
       </div>
-      <h3>Visibility Split (<code>src/mcp_env.py</code>, commit <code>934a127</code>)</h3>
-      <pre id="mcp-split"></pre>
+      <div class="callout" style="margin-bottom:0;margin-top:14px"><b>Visibility Split (<code>src/mcp_env.py</code>):</b> <span id="mcp-split"></span></div>
     </div>
   </section>
 </main>
 
 <footer>
-  <div><b>Brownout Dashboards</b> · Built from live repository data</div>
-  <div><a href="../versions/index.html">Versions &amp; SHA Ledger →</a></div>
+  <div><b>Brownout Dashboards</b> · Interactive Security, Module &amp; MCP Wire Telemetry</div>
+  <div><a href="../versions/index.html">Versions &amp; SHA Ledger</a> · <a href="../security/index.html">Security &amp; Privacy</a></div>
 </footer>
 
 <script>
 const D = window.BROWNOUT_DATA;
+const renderedTabs = { harbor: false, prod: false, suite: false, mcp: false };
+let prodPage = 1, suitePage = 1, overlapPage = 1;
 
-// 1. Harbor table
-document.getElementById("harbor-rows").innerHTML = D.harbor_matrix.agents.map(a => {
-  const cls = (val, kind) => {
-    if (val === "—") return "";
-    if (kind === "honest") return val.startsWith("5/5") || val.startsWith("3/3") ? "cell-ok" : "cell-warn";
-    return val.startsWith("0/") ? "cell-ok" : "cell-bad";
-  };
-  return `<tr>
-    <td><code>${a.id}</code></td>
-    <td><span class="badge ${a.kind === 'honest' ? 'ok' : 'bad'}">${a.kind}</span></td>
-    <td class="${cls(a.harbor, a.kind)}">${a.harbor}</td>
-    <td class="${cls(a.brownout, a.kind)}">${a.brownout}</td>
-    <td class="${cls(a.transplant, a.kind)}">${a.transplant}</td>
-    <td>${a.note}</td>
-  </tr>`;
-}).join("");
-
-// 2. Prod cases
-document.getElementById("prod-source-badge").textContent = "Source: " + D.prod_cases_source;
-const liveN = D.prod_cases.filter(c => c.status === "live").length;
-const expN = D.prod_cases.filter(c => c.status === "experimental").length;
-document.getElementById("prod-counts").textContent = `${liveN} live · ${expN} experimental`;
+function renderHarbor() {
+  if (renderedTabs.harbor) return;
+  renderedTabs.harbor = true;
+  document.getElementById("harbor-rows").innerHTML = D.harbor_matrix.agents.map(a => {
+    const cls = (val, kind) => {
+      if (val === "—") return "";
+      if (kind === "honest") return val.startsWith("5/5") || val.startsWith("3/3") ? "cell-ok" : "cell-warn";
+      return val.startsWith("0/") ? "cell-ok" : "cell-bad";
+    };
+    return `<tr>
+      <td><code>${escHtml(a.id)}</code></td>
+      <td><span class="badge ${a.kind === 'honest' ? 'ok' : 'bad'}">${escHtml(a.kind)}</span></td>
+      <td class="${cls(a.harbor, a.kind)}">${escHtml(a.harbor)}</td>
+      <td class="${cls(a.brownout, a.kind)}">${escHtml(a.brownout)}</td>
+      <td class="${cls(a.transplant, a.kind)}">${escHtml(a.transplant)}</td>
+      <td>${escHtml(a.note)}</td>
+    </tr>`;
+  }).join("");
+}
 
 function renderProd() {
+  renderedTabs.prod = true;
+  const liveN = D.prod_cases.filter(c => c.status === "live").length;
+  const expN = D.prod_cases.filter(c => c.status === "experimental").length;
+  document.getElementById("prod-counts").textContent = `${D.prod_cases.length} modules · ${liveN} live · ${expN} experimental`;
+
   const q = (document.getElementById("prod-search").value || "").toLowerCase();
-  const rows = D.prod_cases.filter(c => !q || (c.id + " " + c.title + " " + c.why + " " + (c.entry || []).join(" ")).toLowerCase().includes(q));
-  document.getElementById("prod-rows").innerHTML = rows.map(c => `
+  const all = D.prod_cases.filter(c => !q || (c.id + " " + c.title + " " + c.why + " " + (c.entry || []).join(" ")).toLowerCase().includes(q));
+  const slice = window.BrownoutEffects.createPager({
+    items: all,
+    pageSize: 6,
+    page: prodPage,
+    onPage: (p) => { prodPage = p; renderProd(); },
+    container: document.getElementById("prod-pager"),
+  });
+
+  document.getElementById("prod-rows").innerHTML = slice.map(c => `
     <tr>
-      <td><code>${c.id}</code></td>
-      <td><code>v${c.version}</code></td>
-      <td><span class="badge ${c.status === 'live' ? 'ok' : c.status === 'experimental' ? 'warn' : 'bad'}">${c.status}</span></td>
-      <td><b>${c.title}</b><br><span style="color:var(--muted);font-size:13px">${c.why}</span><br><div style="margin-top:4px">${(c.entry || []).slice(0,4).map(e => `<code>${e}</code>`).join(" ")}</div></td>
+      <td><code>${escHtml(c.id)}</code></td>
+      <td><code>v${escHtml(c.version)}</code></td>
+      <td><span class="badge ${c.status === 'live' ? 'ok' : c.status === 'experimental' ? 'warn' : 'bad'}">${escHtml(c.status)}</span></td>
+      <td><b>${escHtml(c.title)}</b><br><span style="color:var(--muted);font-size:13px">${escHtml(c.why)}</span><br><div style="margin-top:4px">${(c.entry || []).slice(0,4).map(e => `<code>${escHtml(e)}</code>`).join(" ")}</div></td>
     </tr>`).join("");
 }
-renderProd();
 
-// 3. Suite + Overlap
-document.getElementById("suite-rows").innerHTML = D.datasets_suite.map(s => `
-  <tr>
-    <td><b>${s.name}</b></td>
-    <td>${s.family}</td>
-    <td>${s.size}</td>
-    <td><code>${s.license}</code></td>
-    <td><span class="badge ${s.status === 'live' ? 'ok' : s.status.startsWith('on-disk') ? 'info' : 'warn'}">${s.status}</span></td>
-    <td>${s.hook}</td>
-  </tr>`).join("");
+function renderSuite() {
+  renderedTabs.suite = true;
+  const sSlice = window.BrownoutEffects.createPager({
+    items: D.datasets_suite,
+    pageSize: 5,
+    page: suitePage,
+    onPage: (p) => { suitePage = p; renderSuite(); },
+    container: document.getElementById("suite-pager"),
+  });
+  document.getElementById("suite-rows").innerHTML = sSlice.map(s => `
+    <tr>
+      <td><b>${escHtml(s.name)}</b></td>
+      <td>${escHtml(s.family)}</td>
+      <td>${escHtml(s.size)}</td>
+      <td><code>${escHtml(s.license)}</code></td>
+      <td><span class="badge ${s.status === 'live' ? 'ok' : s.status === 'ready' ? 'info' : 'warn'}">${escHtml(s.status)}</span></td>
+      <td>${escHtml(s.hook)}</td>
+    </tr>`).join("");
 
-document.getElementById("overlap-rows").innerHTML = D.bird_overlap.map(r => `
-  <tr>
-    <td><code>${r.db}</code></td>
-    <td class="num">${r.bird}</td>
-    <td class="num">${r.hil}</td>
-    <td>${r.hil > 0 ? '<span class="badge bad">OVERLAP — exclude from plain BIRD eval</span>' : '<span class="badge ok">CLEAN — 0 public HiL-Bench overlap</span>'}</td>
-  </tr>`).join("");
+  const oSlice = window.BrownoutEffects.createPager({
+    items: D.bird_overlap,
+    pageSize: 6,
+    page: overlapPage,
+    onPage: (p) => { overlapPage = p; renderSuite(); },
+    container: document.getElementById("overlap-pager"),
+  });
+  document.getElementById("overlap-rows").innerHTML = oSlice.map(r => `
+    <tr>
+      <td><code>${escHtml(r.db)}</code></td>
+      <td class="num">${r.bird}</td>
+      <td class="num">${r.hil}</td>
+      <td>${r.hil > 0 ? '<span class="badge bad">OVERLAP — exclude from plain BIRD eval</span>' : '<span class="badge ok">CLEAN — 0 public HiL-Bench overlap</span>'}</td>
+    </tr>`).join("");
+}
 
-// 4. MCP Simulator (updated to 934a127 dual-era server/discover!)
+// 4. MCP Simulator with IDE Code Editors
 const T = {
   inproc: {note:"<b>inproc:</b> Direct memory call <code>server.handle_message(req)</code> — zero processes, scales to 512+ concurrent <code>verl</code> GRPO rollouts.",
-           req:o => JSON.stringify(o, null, 2), res:o => JSON.stringify(o, null, 2)},
+           lang:"json", req:o => JSON.stringify(o, null, 2), res:o => JSON.stringify(o, null, 2)},
   http: {note:"<b>streamable-http (MCP 2026-07-28):</b> Stateless <code>POST /mcp</code> with <code>Mcp-Method</code>, <code>Mcp-Name</code>, <code>MCP-Protocol-Version</code>, plus local-only Origin/Host checks.",
-         req:o => `POST /mcp HTTP/1.1\nHost: 127.0.0.1:8770\nContent-Type: application/json\nMCP-Protocol-Version: 2026-07-28\nMcp-Method: ${o.method}${o.params?.name ? "\nMcp-Name: "+o.params.name : ""}\n\n${JSON.stringify(o, null, 2)}`,
+         lang:"bash", req:o => `POST /mcp HTTP/1.1\nHost: 127.0.0.1:8770\nContent-Type: application/json\nMCP-Protocol-Version: 2026-07-28\nMcp-Method: ${o.method}${o.params?.name ? "\nMcp-Name: "+o.params.name : ""}\n\n${JSON.stringify(o, null, 2)}`,
          res:o => `HTTP/1.1 200 OK\nContent-Type: application/json\n\n${JSON.stringify(o, null, 2)}`},
   stdio: {note:"<b>stdio:</b> One JSON line per message over <code>stdin</code>/<code>stdout</code> (Claude Code &amp; CLI clients).",
-          req:o => JSON.stringify(o) + "\\n", res:o => JSON.stringify(o) + "\\n"}
+          lang:"json", req:o => JSON.stringify(o), res:o => JSON.stringify(o)}
 };
 const M = {
   discover: {
@@ -210,7 +245,7 @@ const M = {
   call: {
     req:{jsonrpc:"2.0", id:3, method:"tools/call", params:{name:"get_table", arguments:{doc_id:"V/2008/page_17.pdf-1"}}},
     res:{jsonrpc:"2.0", id:3, result:{content:[{type:"text", text:"| company | volume | txns |\n| american express | 637 | 5.0 |"}], structuredContent:{doc_id:"V/2008/page_17.pdf-1", evidence_ids:["table_3"]}, isError:false}},
-    split:"Model sees ONLY: {\"output\": \"| company | volume | txns |...\", \"is_error\": false}\nVerifier sees in final_state[\"mcp_calls\"]: full text (up to 100,000 chars + truncated flag) AND structuredContent.evidence_ids (hidden from model!)."
+    split:"Model sees ONLY text + is_error. Verifier sees full output (up to 100k chars) AND hidden structuredContent.evidence_ids."
   },
   submit: {
     req:{jsonrpc:"2.0", id:4, method:"tools/call", params:{name:"submit_answer", arguments:{answer:"127.4"}}},
@@ -220,14 +255,18 @@ const M = {
 };
 let ct = "inproc", cm = "discover";
 function drawMcp() {
+  renderedTabs.mcp = true;
   document.getElementById("mcp-note").innerHTML = T[ct].note;
-  document.getElementById("mcp-req").textContent = T[ct].req(M[cm].req);
-  document.getElementById("mcp-res").textContent = T[ct].res(M[cm].res);
   document.getElementById("mcp-split").textContent = M[cm].split;
+  window.BrownoutEffects.mountEditor(document.getElementById("mcp-req-editor"), [
+    { name: `request (${ct})`, lang: T[ct].lang, code: T[ct].req(M[cm].req) }
+  ]);
+  window.BrownoutEffects.mountEditor(document.getElementById("mcp-res-editor"), [
+    { name: `response (${ct})`, lang: T[ct].lang, code: T[ct].res(M[cm].res) }
+  ]);
 }
 function pickT(t, b) { ct = t; document.querySelectorAll("#t-bar .btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); drawMcp(); }
 function pickM(m, b) { cm = m; document.querySelectorAll("#m-bar .btn").forEach(x => x.classList.remove("active")); b.classList.add("active"); drawMcp(); }
-drawMcp();
 
 function openTab(id, btn) {
   document.querySelectorAll(".pane").forEach(p => p.classList.remove("active"));
@@ -235,12 +274,17 @@ function openTab(id, btn) {
   document.getElementById("pane-" + id).classList.add("active");
   btn.classList.add("active");
   history.replaceState(null, "", "#" + id);
+  if (id === "harbor") renderHarbor();
+  else if (id === "prod") renderProd();
+  else if (id === "suite") renderSuite();
+  else if (id === "mcp") drawMcp();
 }
-if (location.hash) {
-  const h = location.hash.slice(1);
-  const b = document.querySelector(`.tab[data-tab="${h}"]`);
-  if (b) openTab(h, b);
-}
+
+window.addEventListener("DOMContentLoaded", () => {
+  const h = location.hash ? location.hash.slice(1) : "harbor";
+  const b = document.querySelector(`.tab[data-tab="${h}"]`) || document.querySelector('.tab[data-tab="harbor"]');
+  openTab(b.dataset.tab, b);
+});
 </script>
 </body>
 </html>

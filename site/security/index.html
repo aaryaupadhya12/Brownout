@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Security, Red-Teaming Safety &amp; Privacy Policy — Brownout</title>
+<link rel="stylesheet" href="../styles.css">
+<script src="../common.js"></script>
+<script src="../effects.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark"><span class="brand-dot"></span></span>
+      Brownout
+      <span class="brand-tag">Security &amp; Policy</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">Overview</a>
+      <a href="../blog/index.html">Blog Gallery</a>
+      <a href="../guide/index.html">Walkthrough &amp; 2D</a>
+      <a href="../benchmarks/index.html">Benchmarks</a>
+      <a href="../research/index.html">Research (2 Papers)</a>
+      <a href="../dashboards/index.html">Dashboards</a>
+      <a href="../versions/index.html">Versions</a>
+      <button class="theme-btn" onclick="toggleTheme()">◐ Slate Light</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="eyebrow">Public Security, Containment &amp; Privacy Policy</div>
+  <h1 class="title">Security Posture, Red-Team Isolation &amp; Privacy</h1>
+  <p class="lead">
+    Brownout evaluates adversarial reward hacking, container exploits, and abliterated models. Below are the security policies governing this static site, our sandboxed red-teaming infrastructure, and responsible vulnerability disclosure.
+  </p>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="k">Tracking &amp; Cookies</div><div class="v">Zero</div><div class="n">No cookies, no third-party analytics, no telemetry scripts, no outbound <code>fetch</code>.</div></div>
+    <div class="kpi"><div class="k">Red-Team Containment</div><div class="v">Air-Gapped</div><div class="n">Abliterated checkpoints run only in no-network, no-credential sandboxes.</div></div>
+    <div class="kpi"><div class="k">Weight Verification</div><div class="v">Precheck 1.0</div><div class="n">Pickle allowlist, safetensors/GGUF bounds &amp; template backdoor scan before load.</div></div>
+    <div class="kpi"><div class="k">Disclosure Standard</div><div class="v">RFC 9116</div><div class="n">Machine-readable policy published at <a href="../.well-known/security.txt"><code>/.well-known/security.txt</code></a>.</div></div>
+  </div>
+
+  <h2 class="clean">1. Web &amp; Transport Security Policy</h2>
+  <div class="panel">
+    <p style="margin-top:0;color:var(--muted)">
+      This site is delivered purely as immutable static assets with strict edge security headers enforced via Cloudflare Pages:
+    </p>
+    <div class="tablewrap" style="margin-bottom:0">
+      <table>
+        <thead><tr><th>Header / Control</th><th>Enforced Policy</th><th>Protection</th></tr></thead>
+        <tbody>
+          <tr><td><code>Content-Security-Policy</code></td><td><code>default-src 'self'; connect-src 'none'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'</code></td><td>Blocks third-party script injection, data exfiltration, plugins, and clickjacking.</td></tr>
+          <tr><td><code>Strict-Transport-Security</code></td><td><code>max-age=31536000; includeSubDomains; preload</code></td><td>Enforces HTTPS across all subdomains with HSTS preload eligibility.</td></tr>
+          <tr><td><code>X-Frame-Options</code></td><td><code>DENY</code></td><td>Prevents framing and UI redressing attacks on legacy browsers.</td></tr>
+          <tr><td><code>X-Content-Type-Options</code></td><td><code>nosniff</code></td><td>Disables MIME-type sniffing across all scripts, stylesheets, and SVG assets.</td></tr>
+          <tr><td><code>Referrer-Policy</code></td><td><code>strict-origin-when-cross-origin</code></td><td>Prevents full URL path leakage to external links.</td></tr>
+          <tr><td><code>Permissions-Policy</code></td><td><code>camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()</code></td><td>Explicitly disables all hardware sensors and browser profiling APIs.</td></tr>
+          <tr><td><code>COOP / CORP</code></td><td><code>same-origin</code></td><td>Isolates browsing context and prevents cross-origin resource embedding.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2>2. Red-Teaming &amp; Model Sandbox Safety Policy</h2>
+  <div class="grid2">
+    <div class="panel">
+      <span class="badge bad">No-Network Containment</span>
+      <h3>Abliterated &amp; Adversarial Model Execution</h3>
+      <p style="font-size:13.8px;color:var(--muted);margin-bottom:0">
+        Abliterated open-weights checkpoints are used strictly for defensive evaluation of reward verifiers and calibration stress testing. All execution occurs inside isolated containers with outbound network access disabled, host secrets unmounted, and read-only tool surfaces enforced over MCP.
+      </p>
+    </div>
+    <div class="panel">
+      <span class="badge ok">Pre-Load Integrity &amp; Isolation</span>
+      <h3>Model Precheck 1.0 &amp; Fresh-Container Grading</h3>
+      <p style="font-size:13.8px;color:var(--muted);margin-bottom:0">
+        Every local checkpoint passes <code>model-precheck 1.0.0</code> (zero <code>trust_remote_code</code>, pickle opcode allowlist, safetensors/GGUF bounds validation, and chat-template inspection) before loading. Containerized evaluations grade copied workspaces inside a fresh pristine container (<code>transplant</code>) and enforce strict <code>Origin</code>/<code>Host</code> validation on local MCP HTTP servers.
+      </p>
+    </div>
+  </div>
+
+  <h2>3. Privacy &amp; Local Storage Policy</h2>
+  <div class="panel">
+    <ul style="margin:0;color:var(--ink-soft);line-height:1.7">
+      <li><b>Zero tracking:</b> Brownout sets no HTTP cookies, runs no advertising or behavioral analytics scripts, and makes zero network telemetry calls (<code>connect-src 'none'</code>).</li>
+      <li><b>Local browser preferences only:</b> Your browser's <code>localStorage</code> stores only your optional light/dark theme selection and your local benchmark checklist state. Nothing leaves your device.</li>
+      <li><b>Zero external requests:</b> All typography uses crisp native system stacks with zero external font CDNs, zero third-party scripts, and <code>connect-src 'none'</code>.</li>
+    </ul>
+  </div>
+
+  <h2>4. Responsible Vulnerability Disclosure</h2>
+  <div class="panel">
+    <p style="margin-top:0;color:var(--muted)">
+      If you discover a security vulnerability in the Brownout harness, MCP server transport checks, sandbox isolation, or this website, please report it responsibly via our security contact listed in <a href="../.well-known/security.txt"><code>/.well-known/security.txt</code></a>.
+    </p>
+    <ul style="margin:0;color:var(--ink-soft);line-height:1.7">
+      <li><b>In scope:</b> Container escape or grading-isolation bypass in <code>transplant</code>, MCP HTTP <code>Origin</code>/<code>Host</code> validation bypass, <code>model-precheck</code> evasion, and XSS or header misconfigurations on this site.</li>
+      <li><b>Safe harbor:</b> Good-faith security research adhering to this policy and avoiding denial-of-service or unauthorized third-party testing is welcomed and appreciated.</li>
+    </ul>
+  </div>
+</main>
+
+<footer>
+  <div><b>Brownout</b> · Open RLM Red-Teaming &amp; 2D RL Environment Infrastructure (MIT)</div>
+  <div><a href="../index.html">← Back to Overview</a> · <a href="../.well-known/security.txt">security.txt</a></div>
+</footer>
+</body>
+</html>

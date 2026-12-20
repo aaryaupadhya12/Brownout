@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <defs>
+    <radialGradient id="hkBg6" cx="50%" cy="20%" r="82%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="62%" stop-color="#f2f5f9"/>
+      <stop offset="100%" stop-color="#e3e8f0"/>
+    </radialGradient>
+    <linearGradient id="aluTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#eef2f7"/>
+      <stop offset="48%" stop-color="#cfd6e2"/>
+      <stop offset="100%" stop-color="#aeb7c6"/>
+    </linearGradient>
+    <linearGradient id="aluSideL" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#b8c1d0"/>
+      <stop offset="100%" stop-color="#96a1b3"/>
+    </linearGradient>
+    <linearGradient id="aluSideR" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8994a6"/>
+      <stop offset="100%" stop-color="#6f7a8d"/>
+    </linearGradient>
+    <filter id="sh6" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="30" stdDeviation="24" flood-color="#1e293b" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#hkBg6)"/>
+
+  <!-- Interlocking Stack of Brushed Aluminum & White Ceramic Calibration Plates -->
+  <g filter="url(#sh6)" transform="translate(600, 680)">
+    <!-- Plate 1 (Aluminum base) -->
+    <g transform="translate(0, 0)">
+      <polygon points="-245,0 0,104 0,144 -245,40" fill="url(#aluSideL)"/>
+      <polygon points="245,0 0,104 0,144 245,40" fill="url(#aluSideR)"/>
+      <polygon points="0,-104 245,0 0,104 -245,0" fill="url(#aluTop)" stroke="#ffffff" stroke-width="1.2"/>
+    </g>
+    <!-- Plate 2 (Ceramic) -->
+    <g transform="translate(0, -56)">
+      <polygon points="-235,0 0,100 0,136 -235,36" fill="#edf1f6"/>
+      <polygon points="235,0 0,100 0,136 235,36" fill="#dce3ed"/>
+      <polygon points="0,-100 235,0 0,100 -235,0" fill="#ffffff" stroke="#d5dde8" stroke-width="1.2"/>
+    </g>
+    <!-- Plate 3 (Aluminum) -->
+    <g transform="translate(0, -112)">
+      <polygon points="-245,0 0,104 0,144 -245,40" fill="url(#aluSideL)"/>
+      <polygon points="245,0 0,104 0,144 245,40" fill="url(#aluSideR)"/>
+      <polygon points="0,-104 245,0 0,104 -245,0" fill="url(#aluTop)" stroke="#ffffff" stroke-width="1.2"/>
+    </g>
+    <!-- Plate 4 (Ceramic) -->
+    <g transform="translate(0, -168)">
+      <polygon points="-235,0 0,100 0,136 -235,36" fill="#edf1f6"/>
+      <polygon points="235,0 0,100 0,136 235,36" fill="#dce3ed"/>
+      <polygon points="0,-100 235,0 0,100 -235,0" fill="#ffffff" stroke="#d5dde8" stroke-width="1.2"/>
+    </g>
+    <!-- Plate 5 (Aluminum) -->
+    <g transform="translate(0, -224)">
+      <polygon points="-245,0 0,104 0,144 -245,40" fill="url(#aluSideL)"/>
+      <polygon points="245,0 0,104 0,144 245,40" fill="url(#aluSideR)"/>
+      <polygon points="0,-104 245,0 0,104 -245,0" fill="url(#aluTop)" stroke="#ffffff" stroke-width="1.2"/>
+    </g>
+    <!-- Plate 6 (Ceramic) -->
+    <g transform="translate(0, -280)">
+      <polygon points="-235,0 0,100 0,136 -235,36" fill="#edf1f6"/>
+      <polygon points="235,0 0,100 0,136 235,36" fill="#dce3ed"/>
+      <polygon points="0,-100 235,0 0,100 -235,0" fill="#ffffff" stroke="#d5dde8" stroke-width="1.2"/>
+    </g>
+    <!-- Plate 7 (Top Brushed Aluminum Cap with Concentric Lathe Ring) -->
+    <g transform="translate(0, -336)">
+      <polygon points="-245,0 0,104 0,144 -245,40" fill="url(#aluSideL)"/>
+      <polygon points="245,0 0,104 0,144 245,40" fill="url(#aluSideR)"/>
+      <polygon points="0,-104 245,0 0,104 -245,0" fill="url(#aluTop)" stroke="#ffffff" stroke-width="1.6"/>
+      <ellipse cx="0" cy="0" rx="115" ry="48" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.2"/>
+      <ellipse cx="0" cy="0" rx="58" ry="24" fill="none" stroke="#8994a6" stroke-opacity="0.35" stroke-width="1"/>
+    </g>
+  </g>
+</svg>
