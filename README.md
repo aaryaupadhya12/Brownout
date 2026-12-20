@@ -4,7 +4,6 @@ An open RL environment harness that checks how an agent reached its answer, not 
 was right. Built by one person; work in progress.
 
 - **Website:** [brownout.pages.dev](https://brownout.pages.dev/)
-- **Main finding:** [In 89 of 322 correct answers, the agent never checked the evidence](https://brownout.pages.dev/blog/unconfirmed-passes-cloud-opsbench/)
 - **Repo map and every command:** [Docs/SYSTEM.md](Docs/SYSTEM.md)
 - **In progress:** Harbor coding tasks trained on Miles + SGLang with FSDP2. v0.1 is planned for 30 Nov 2026.
 
