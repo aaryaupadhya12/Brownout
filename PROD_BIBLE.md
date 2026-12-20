@@ -297,3 +297,17 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   loop ran preflight again with `C:\Python314` (no `openai`, so `client_test` broke) and then exited 1 with
   "no Python 3.10+ found". No push could pass. Now it runs preflight once and exits with its status;
   `TestPrePushHook` runs the hook with a stub Python (the old hook fails it). The user deleted the two fake branches.
+
+### [2026-12-20] Brownout website registered (brownout-site 1.0.0, live)
+- **Type:** Release
+- **Author:** Antigravity (built the site, asked for this in `RESEARCH_BIBLE.md` 2026-12-20); the user (deployed it,
+  relayed the hand-off); registered by Claude Code
+- **Summary:** The public site in `site/` (10 static pages, live at https://brownout-r2x.pages.dev/) is now a case,
+  guarded by `tests/site_test.py`: required pages and assets, every relative link, strict Cloudflare headers, and
+  no internal leaks. It starts `live`, not `experimental`, because it is already public and the user asked for it.
+  README's website link moves from the older `brownout.pages.dev` to it.
+- **Evidence / Files:** merged `antigravity/research-explorer` at 7fd1bc6 after `cicd_gate.py incoming` (no
+  blocks; flagged lines were Dockerfile text in the dataset explorer and a `pip` line in setup instructions). Live
+  check: 200, CSP, HSTS and X-Frame-Options served. No cookies, analytics, external scripts or outbound fetch.
+- **Next step:** `research/build_site.py` reads the registry from the `aarya/mcp-core` branch; point it at `HEAD`
+  now that branch is merged (Antigravity's file). Deploys stay with the user.
