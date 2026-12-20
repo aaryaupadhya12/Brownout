@@ -11,9 +11,16 @@ Antigravity's hand-off (`RESEARCH_BIBLE.md`, 2026-12-20), picked up by Claude Co
   `research/`.
 - **Registered `brownout-site` 1.0.0, live**, backed by `tests/site_test.py`, so a page, the security headers or
   the favicon can't be lost silently. Live, not experimental: the site is already public and you asked for it.
-- **README:** the website link moves from the older `brownout.pages.dev` to https://brownout-r2x.pages.dev/.
+- **Two later site commits from Antigravity** (cherry-picked, author kept): the favicon as the navbar icon, and
+  `security.txt` naming https://brownout-lab.pages.dev/ as canonical.
+- **README:** the website link moves from the older `brownout.pages.dev` to https://brownout-lab.pages.dev/ (the
+  site is also live at `brownout-r2x.pages.dev`; you chose `brownout-lab`).
 
 Commits:
+- 669e22a brownout-site: use brownout-lab.pages.dev, the canonical address (README, registry)
+- d189f27 site: point security.txt canonical URL to live https://brownout-lab.pages.dev/ (cherry-picked from bc66b1d)
+- b17f08c site: use favicon.svg as navbar brand icon across all 9 pages for visual coherence (cherry-picked from 0791f0f)
+- f9cfcc0 PR description for aarya/brownout-site (CICD_BIBLE.md rule 3)
 - d614042 Register brownout-site 1.0.0 (live) and point README at brownout-r2x.pages.dev
 - 73b9478 Merge Antigravity's research-explorer at 7fd1bc6: Brownout site, research bible and docs
 - 7fd1bc6 site: add brownout side-eye lightbulb favicon, offline site_test.py, .gitignore hygiene & Claude Code prod-bible handoff
@@ -43,15 +50,15 @@ Commits:
   strict Cloudflare headers, no internal leaks). Docs: `Docs/SITE_DESIGN_SYSTEM.md`.
 
 ## Tests
-`python tools/prod_bible.py check --run-tests` on d614042:
+`python tools/prod_bible.py check --run-tests` on d189f27 plus the address change (now 669e22a):
 
-    Ran 208 tests in 22.723s
+    Ran 208 tests in 27.345s
 
     OK (skipped=1)
-    prod bible: 18 cases at working tree vs 73b9478f: ok
+    prod bible: 18 cases at working tree vs d189f273: ok
 
 ## Security
-- `PROD_BIBLE.md`: one Part III log entry for brownout-site; Part I (the locked rules) is unchanged.
+- `PROD_BIBLE.md`: two Part III log entries for brownout-site (registration, address); Part I (the locked rules) is unchanged.
 - `RESEARCH_BIBLE.md`: new here; Antigravity's research rules and decisions log. It governs research scope, not
   what agents may run, push or merge, and it changes no hook or setting.
 - `configs/prod_cases.json`: adds the brownout-site case; no case removed, no version lowered.
@@ -68,22 +75,27 @@ Commits:
 - `.gitignore`: ignores `.wrangler/` (Cloudflare's local folder) and `site_backup/`.
 
 ## Antigravity sync
-- `antigravity/research-explorer`: 1 commit not on this branch, 0791f0f (after the hand-off): the favicon becomes
-  the navbar icon on all 9 pages (18 lines in 10 files). Not merged here because the hand-off named 7fd1bc6. This
-  branch does not change any of those files itself, so it merges on top cleanly. The 10 files:
-- `site/benchmarks/index.html`: navbar icon swap only (0791f0f).
-- `site/blog/index.html`: navbar icon swap only (0791f0f).
-- `site/blog/unconfirmed-passes-cloud-opsbench/index.html`: navbar icon swap only (0791f0f).
-- `site/dashboards/index.html`: navbar icon swap only (0791f0f).
-- `site/guide/index.html`: navbar icon swap only (0791f0f).
-- `site/index.html`: navbar icon swap only (0791f0f).
-- `site/research/index.html`: navbar icon swap only (0791f0f).
-- `site/security/index.html`: navbar icon swap only (0791f0f).
-- `site/styles.css`: 9 lines of navbar icon styling (0791f0f).
-- `site/versions/index.html`: navbar icon swap only (0791f0f).
+- `antigravity/research-explorer` at bc66b1d: 1 commit not on this branch, ae1677d (Halluminate proposal plan),
+  held back on your call because the repo is public. Its files stay on Antigravity's branch, untouched here:
+- `Docs/EXPERIMENT_TRACKER_AND_RUN_LEDGER.md`: held back (proposal tracker).
+- `research/halluminate_experiment_matrix.csv`: held back (proposal experiment matrix).
+- `research/halluminate_dataset_registry.csv`: held back (dataset table with local `D:\` paths).
+- Its two site commits after the hand-off are in (b17f08c, d189f27): `site/.well-known/security.txt` and the
+  navbar icon in the 9 pages and `site/styles.css` now match Antigravity's branch exactly.
+- `site/benchmarks/index.html`: identical to Antigravity's branch (navbar icon, cherry-picked).
+- `site/blog/index.html`: identical to Antigravity's branch (navbar icon, cherry-picked).
+- `site/blog/unconfirmed-passes-cloud-opsbench/index.html`: identical to Antigravity's branch (navbar icon, cherry-picked).
+- `site/dashboards/index.html`: identical to Antigravity's branch (navbar icon, cherry-picked).
+- `site/guide/index.html`: identical to Antigravity's branch (navbar icon, cherry-picked).
+- `site/index.html`: identical to Antigravity's branch (navbar icon, cherry-picked).
+- `site/research/index.html`: identical to Antigravity's branch (navbar icon, cherry-picked).
+- `site/security/index.html`: identical to Antigravity's branch (navbar icon, cherry-picked).
+- `site/versions/index.html`: identical to Antigravity's branch (navbar icon, cherry-picked).
+- Reviewed with `python tools/cicd_gate.py incoming bc66b1d`: nothing blocked, nothing sensitive.
 
 ## Not verified
-- Whether the live site is deployed from 7fd1bc6 or from 0791f0f; the live check was status, title and headers only.
+- Which commit each Cloudflare project serves; the live check was status, title, headers and `security.txt` only.
+  Both addresses stay live until you retire one in Cloudflare.
 - The research scripts and the SME notebook were reviewed for what they touch, not run (they download data).
 - `research/build_site.py` reads the registry from the `aarya/mcp-core` branch; now that it is merged it should read
   `HEAD`. Left for Antigravity (its file); the case's test does not depend on it.
