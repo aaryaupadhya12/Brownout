@@ -1,4 +1,4 @@
-# Brownout website as a production case, closed source, plus Antigravity's research work
+# Brownout site as a production case, closed source, research merge
 
 Branch `aarya/brownout-site` into `dev`. Cut from `origin/main` at 6656777, so against `dev` it also carries
 `main`'s PR #16 merge and your README edit (2a0de73, 6656777); nothing in them is new to `main`.
