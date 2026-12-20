@@ -45,7 +45,7 @@ def is_done(path: str) -> bool:
         file missing                                  -> False (never ran)
         not valid JSON                                -> False (torn write: run again)
         ended_by == "error" and an error where=="model"  -> False (API/infra failure:
-                                                         not the model's fault, run again)
+          or where=="env" (e.g. a dead MCP server)       not the model's fault, run again)
         anything else, including reward 0 or grader.ok False -> True
             (a model failure is a real result; a crashed scorer is fixed by re-grading
              the saved trajectory, not by re-running the model)
@@ -64,7 +64,7 @@ def is_done(path: str) -> bool:
     if data.get("ended_by") == "error":
         errors = data.get("errors", [])
         if any(
-            error.get("where") == "model"
+            error.get("where") in ("model", "env")
             for error in errors
             if isinstance(error, dict)
         ):

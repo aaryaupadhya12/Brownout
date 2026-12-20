@@ -1,0 +1,12 @@
+#!/bin/sh
+# Brownout prod bible: after every commit, check the registered production cases and rebuild
+# logs/prod/dashboard.html (PROD_BIBLE.md). Never blocks: the commit already exists.
+root="$(git rev-parse --show-toplevel)"
+for py in "$PREFLIGHT_PYTHON" "$root/.venv/Scripts/python.exe" "$root/.venv/bin/python" python3 python; do
+  [ -n "$py" ] || continue
+  if "$py" -c "import sys; sys.exit(sys.version_info < (3, 10))" >/dev/null 2>&1; then
+    "$py" "$root/tools/prod_bible.py" post-commit
+    exit 0
+  fi
+done
+exit 0

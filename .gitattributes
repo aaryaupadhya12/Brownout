@@ -1,0 +1,5 @@
+# Hooks run under sh: keep LF endings even on Windows
+.githooks/* text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+brownout text eol=lf
