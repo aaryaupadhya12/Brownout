@@ -72,6 +72,7 @@
 | `python tools/trace_space.py [run.json]` | **Trace space**: a slow 3D replay of one saved episode from `runs/` (read-only). Time runs into the screen; lanes Task, Model, Tools, Environment, Verifier; block height = time taken, red = error. A packet walks the episode's path at ¼×–4× and the camera follows; click a block for the full command or output. Reads Harbor runs and harness trajectories. Local only (127.0.0.1:8766). |
 | `src/mcp_core.py` + `src/mcp_env.py` | **MCP core**: one tool server (`BrownoutMCP`, MCP 2026-07-28, still answers legacy `initialize`) over three transports: inproc, HTTP (`POST /mcp`, loopback, header and Origin checks) and stdio. `McpEnv` makes it a Brownout Env; every call goes into `final_state["mcp_calls"]` with its full `structuredContent` (D6). `registry.get("./experiments/x")` loads a drop-in folder (`tasks.py`, `tools.py`, `verifier.py`, `config.json`); `python -m src.mcp_core --folder F --task-id T` serves its tools. |
 | `Docs/ENV_GUIDE.html` + `Docs/RUN_ENVS.md` | **Env guide**: a page that steps through one real episode of `experiments/example_lookup` (registry → McpEnv → transport → tools → model → harness → verifier → trace) with the recorded JSON-RPC messages; rebuild with `python tools/env_guide.py`. `RUN_ENVS.md`: the commands to make, check (`python -m src.mcp_core --folder F --list`), run, report and loop over envs. New envs start from `experiments/_template`. |
+| `brownout gpu doctor\|use\|push\|run\|top\|stats\|pull ...` | **Colab GPU** (`gpu-ssh-adapter`): runs Brownout jobs on a rented Colab A100 over ssh, through the Colab CLI in WSL. Sends only job code, never secrets; jobs run detached with GPU and host telemetry; results come back sha256-verified into `runs/gpu/`. You start and stop runtimes; agents run jobs only when asked. Full runbook and rules: `Docs/COLAB_GPU.md`. |
 
 Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/preflight.py --install` does it).
 
@@ -297,3 +298,22 @@ Hooks need `git config core.hooksPath .githooks` once per clone (`python tools/p
   loop ran preflight again with `C:\Python314` (no `openai`, so `client_test` broke) and then exited 1 with
   "no Python 3.10+ found". No push could pass. Now it runs preflight once and exits with its status;
   `TestPrePushHook` runs the hook with a stub Python (the old hook fails it). The user deleted the two fake branches.
+
+### [2026-12-21] Colab GPU over the Colab CLI, with telemetry (gpu-ssh-adapter 1.1.0)
+- **Type:** Release
+- **Author:** User (asked for Colab ssh onboarding: WSL, minimal code sent, telemetry, versioning, docs, a run
+  before finishing); built by Claude Code
+- **Summary:** Google's `colab ssh` (Colab CLI, Linux/macOS only) runs in WSL as the ProxyCommand of one ssh
+  alias, so the existing `brownout gpu` keeps working. New: `doctor`, `ssh-config`, read-only `colab`
+  passthrough; `push` sends only job folders (closed source); every job samples nvidia-smi and the host into
+  CSVs, read with `top` and `stats` (plain-language warnings); `pull` checks sha256; `run --pull`; the adapter
+  `VERSION` is stamped on pushes, jobs and telemetry. Rules for runtimes, money, secrets and data are in
+  `Docs/COLAB_GPU.md` section 5.
+- **Evidence / Files:** `tools/gpu.py`, `tests/gpu_test.py` (10 tests), `Docs/COLAB_GPU.md`, `tools/cli.py`.
+  End to end through a fake ssh: the real repo pushed (201 files, no docs or secrets), a real FakeModel episode
+  run as a detached job (reward 1.0 on both tasks), telemetry summarized, results pulled and verified 2/2.
+  `doctor` on this PC correctly reports what is missing (WSL, Colab CLI, key, target).
+- **Next step:** The user installs WSL and the Colab CLI, makes the key and runs `brownout gpu doctor`; then
+  one real A100 smoke run with the user's go. Open questions: whether Colab keeps a runtime alive when only
+  background jobs run, and whether tar streams pass through `wsl.exe` intact (the sha256 check will show it).
+  Promote to `live` after that run.

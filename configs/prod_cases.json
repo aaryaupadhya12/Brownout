@@ -119,13 +119,45 @@
       "title": "brownout gpu: run on a rented GPU (Colab A100) over one ssh connection",
       "why": "Low-level runs (check_template, smoke) without Modal; never sends .env; jobs survive a dropped connection.",
       "status": "experimental",
-      "version": "1.0.0",
-      "entry": ["tools/gpu.py::cmd_push", "tools/gpu.py::start_job", "tools/gpu.py::follow", "tools/gpu.py::cmd_pull",
-                "tools/gpu.py::repo_files", "tools/gpu.py::SECRET", "tools/gpu_setup.sh~.gpu_env", "tools/cli.py::cmd_gpu"],
-      "tests": ["tests/gpu_test.py"],
-      "run": "python -m unittest tests.gpu_test",
-      "docs": "tools/gpu.py (docstring)",
-      "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Tested against a fake ssh only. Make it live after a real Colab A100 run."}]
+      "version": "1.1.0",
+      "entry": [
+        "tools/gpu.py::cmd_push",
+        "tools/gpu.py::start_job",
+        "tools/gpu.py::follow",
+        "tools/gpu.py::cmd_pull",
+        "tools/gpu.py::repo_files",
+        "tools/gpu.py::SECRET",
+        "tools/gpu_setup.sh~.gpu_env",
+        "tools/cli.py::cmd_gpu",
+        "tools/gpu.py::VERSION",
+        "tools/gpu.py::cmd_doctor",
+        "tools/gpu.py::ssh_config_text",
+        "tools/gpu.py::colab_argv",
+        "tools/gpu.py::pushable",
+        "tools/gpu.py::sampler",
+        "tools/gpu.py::summarize",
+        "tools/gpu.py::cmd_top",
+        "tools/gpu.py::cmd_stats",
+        "tools/gpu.py::verify_pull",
+        "Docs/COLAB_GPU.md"
+      ],
+      "tests": [
+        "tests/gpu_test.py"
+      ],
+      "run": "python -m unittest tests.gpu_test; brownout gpu doctor",
+      "docs": "Docs/COLAB_GPU.md",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-16",
+          "note": "Tested against a fake ssh only. Make it live after a real Colab A100 run."
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-21",
+          "note": "On the user's request (WSL, push only job code, telemetry, docs). Colab CLI through WSL as the ssh ProxyCommand (doctor, ssh-config, read-only colab passthrough); push sends only job folders (closed source); per-job GPU and host telemetry with top and stats; sha256-verified pull and run --pull; VERSION stamped on pushes, jobs and telemetry. Run end to end through a fake ssh with a real FakeModel episode (reward 1.0, pull verified 2/2) and doctor on the real PC. Not yet run on a real Colab runtime: stays experimental."
+        }
+      ]
     },
     {
       "id": "verl-bridge",
