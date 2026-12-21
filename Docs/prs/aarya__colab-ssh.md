@@ -26,6 +26,8 @@ telemetry commands, versioning, bible protocols and docs, and a run before finis
   troubleshooting and the version history.
 
 Commits:
+- 5aa5e35 gpu_test: keep the original test name (preflight counts a rename as a removed test)
+- 76ee3b6 PR description for aarya/colab-ssh (CICD_BIBLE.md rule 3)
 - d9ce975 Colab GPU over the Colab CLI, with telemetry (gpu-ssh-adapter 1.1.0)
 
 ## Production cases
@@ -41,7 +43,7 @@ Commits:
     OK (skipped=1)
     prod bible: 17 cases at working tree vs 6656777b: ok
 
-`tests/gpu_test.py` has 10 tests, passing 6 runs in a row. New ones cover: the push allowlist and secrets,
+`tests/gpu_test.py` has 10 tests (the original test names are all kept), passing 6 runs in a row. New ones cover: the push allowlist and secrets,
 the ssh config (through WSL, no `--rm`, `IdentitiesOnly`), key types, the read-only passthrough, manifest
 parsing and tamper detection, summary warnings, the `top` view, and telemetry recorded, copied and summarized
 through the fake ssh.
@@ -89,6 +91,9 @@ key, target).
   - that `/dev/null` as `UserKnownHostsFile` works with Windows OpenSSH.
 - **Not exercised in tests:** `run` following a still-running job (`tail -f --pid`) and `top --watch`; both
   were run only for finished jobs and single frames.
+
+The full pre-push hook (prod bible, CI/CD gate, preflight) passes on 5aa5e35: 0 secrets, 0 removals, 0 new
+test failures, 248/248 frozen tests.
 
 ## Rollback
 Revert the merge commit on `dev` (`git revert -m 1 <merge-sha>`). 1.0.0 commands and arguments are unchanged.
