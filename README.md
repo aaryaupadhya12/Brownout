@@ -1,9 +1,10 @@
 # Brownout
 
-An open RL environment harness that checks how an agent reached its answer, not only whether it
-was right. Built by one person; work in progress.
+A private RL environment harness that checks how an agent reached its answer, not only whether it
+was right. Built by one person; work in progress. Closed source: all rights reserved (see `LICENSE`)
+until results are published.
 
-- **Website:** [brownout.pages.dev](https://brownout.pages.dev/)
+- **Website:** [brownout-lab.pages.dev](https://brownout-lab.pages.dev/)
 - **Repo map and every command:** [Docs/SYSTEM.md](Docs/SYSTEM.md)
 - **In progress:** Harbor coding tasks trained on Miles + SGLang with FSDP2. v0.1 is planned for 30 Nov 2026.
 
