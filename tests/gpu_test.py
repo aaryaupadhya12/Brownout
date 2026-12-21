@@ -54,7 +54,7 @@ def posix(path):
 
 
 class FilesTest(unittest.TestCase):
-    def test_only_job_code_goes_and_secrets_stay_home(self):
+    def test_secrets_and_ignored_folders_stay_home(self):       # and only job code goes (1.1.0)
         with tempfile.TemporaryDirectory() as d:
             for f in ["a.py", "README.md", "Docs/plan.md", "research/idea.py", "site/index.html", "RESEARCH_BIBLE.md",
                       "requirements.txt", "LICENSE", "src/m.py", "tools/x.sh", "configs/c.json", ".env",
