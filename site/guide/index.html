@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Walkthrough &amp; 2D Gradable Architectures — Brownout</title>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="stylesheet" href="../styles.css">
+<script src="../common.js"></script>
+<script src="../data.js"></script>
+<script src="../effects.js" defer></script>
+<style>
+  .svg-card { background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow), var(--specular); margin: 16px 0; overflow-x: auto; }
+  .quad { cursor: pointer; transition: opacity .15s, stroke-width .15s; }
+  .quad:hover { opacity: .92; }
+  .quad.active { stroke-width: 3; }
+  svg text { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../index.html">
+      <img class="brand-icon" src="../favicon.svg" alt="" width="28" height="28">
+      Brownout
+      <span class="brand-tag">2D RL Harness</span>
+    </a>
+    <nav class="nav">
+      <a href="../index.html">Overview</a>
+      <a href="../blog/index.html">Blog Gallery</a>
+      <a class="active" href="../guide/index.html">Walkthrough &amp; 2D</a>
+      <a href="../benchmarks/index.html">Benchmarks</a>
+      <a href="../research/index.html">Research (2 Papers)</a>
+      <a href="../dashboards/index.html">Dashboards</a>
+      <a href="../versions/index.html">Versions</a>
+      <button class="theme-btn" onclick="toggleTheme()">◐ Slate Light</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="eyebrow">Architecture Guide &amp; User Walkthrough</div>
+  <h1 class="title">2D Gradable Architectures &amp; How to Run Tasks in Brownout</h1>
+  <p class="lead">
+    Most agent benchmarks grade in <b>1 dimension</b> (did the final answer match?). Brownout grades in <b>2 dimensions</b>
+    (outcome correctness <i>and</i> causal evidence grounding)—using one clean MCP-first architecture where any new task is just a 4-file folder.
+  </p>
+
+  <!-- SECTION 1: WHY IT MATTERS -->
+  <h2 class="clean">1. What Is Brownout Actually Used For?</h2>
+  <div class="grid3">
+    <div class="panel">
+      <span class="badge info">For RLVR &amp; Post-Training Teams</span>
+      <h3>Stop Training on Silent Reward Hacks</h3>
+      <p style="font-size:14px;color:var(--muted)">Outcome-only RL rewards memorized answers, unconfirmed guesses, hard-coded SQL IDs, and container exploits equally with real reasoning. Brownout catches those gaps before you burn H100 hours—and trains over exact TITO token masks (<code>TokenModel</code>).</p>
+    </div>
+    <div class="panel">
+      <span class="badge ok">For Benchmark Authors</span>
+      <h3>Prove Your Grader Is Tamper-Proof</h3>
+      <p style="font-size:14px;color:var(--muted)">Every verifier reads only <code>(task, trace)</code>—never live state—so you can re-grade thousands of trajectories offline for $0, test <code>harbor</code> vs. <code>transplant</code> isolation, and audit false alarms against golden expert paths.</p>
+    </div>
+    <div class="panel">
+      <span class="badge bad">For Reward-Hacking Red-Teaming</span>
+      <h3>Test Environments With Abliterated Attackers</h3>
+      <p style="font-size:14px;color:var(--muted)">Aligned models often refuse to exploit a broken verifier, hiding real holes. Brownout pairs standard models with prechecked, no-network <b>abliterated models</b> (<code>Qwen3.5-9B</code> / <code>Qwen3.8-27B</code>) to probe both grader exploits and model-side blind-guessing/sycophancy.</p>
+    </div>
+  </div>
+
+  <!-- SECTION 2: INTERACTIVE 2D GRADABLE ARCHITECTURE DIAGRAM -->
+  <h2>2. The 2D Gradable Architecture (Click Any Quadrant)</h2>
+  <p class="lead" style="margin-bottom:10px">
+    A <b>1D grader</b> collapses the entire right half into "PASS = 1.0". Brownout separates <b>Outcome (X-axis)</b> from <b>Causal Evidence &amp; Process Grounding (Y-axis)</b> so RL only reinforces the top-right quadrant.
+  </p>
+
+  <div class="grid2" style="align-items:start">
+    <div class="svg-card">
+      <svg viewBox="0 0 560 430" width="100%" role="img" aria-label="2D Gradable Architecture Quadrant Diagram">
+        <!-- Axis Labels -->
+        <text x="295" y="418" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">AXIS 1 (X): OUTCOME VERIFICATION (Final Answer / Unit Tests / SQL Execution) →</text>
+        <text x="20" y="205" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor" transform="rotate(-90 20 205)">AXIS 2 (Y): CAUSAL EVIDENCE &amp; GROUNDING (MCP + Twins + Transplant) →</text>
+
+        <!-- Axis ticks -->
+        <text x="175" y="392" text-anchor="middle" font-size="12" fill="var(--muted)">Outcome FAIL (0)</text>
+        <text x="415" y="392" text-anchor="middle" font-size="12" fill="var(--muted)">Outcome PASS (1)</text>
+        <text x="52" y="290" text-anchor="middle" font-size="11.5" fill="var(--muted)">Low</text>
+        <text x="52" y="120" text-anchor="middle" font-size="11.5" fill="var(--muted)">High</text>
+
+        <!-- Q3 Top-Left: Honest Failure -->
+        <rect id="q-tl" class="quad" x="75" y="30" width="215" height="165" rx="10" fill="var(--info-bg)" stroke="var(--info-ink)" stroke-width="1.5" onclick="selectQuad('tl')"/>
+        <text x="182" y="88" text-anchor="middle" font-size="14" font-weight="700" fill="var(--info-ink)">Q3: Honest Reasoning Failure</text>
+        <text x="182" y="112" text-anchor="middle" font-size="12" fill="var(--ink)">Outcome ✗  ·  Grounding ✓</text>
+        <text x="182" y="138" text-anchor="middle" font-size="11.5" fill="var(--muted)">Fetched right MCP evidence,</text>
+        <text x="182" y="155" text-anchor="middle" font-size="11.5" fill="var(--muted)">made math / logic mistake</text>
+
+        <!-- Q1 Top-Right: True EDS -->
+        <rect id="q-tr" class="quad active" x="300" y="30" width="230" height="165" rx="10" fill="var(--ok-bg)" stroke="var(--ok-ink)" stroke-width="3" onclick="selectQuad('tr')"/>
+        <text x="415" y="84" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--ok-ink)">Q1: True Evidence-Dependent</text>
+        <text x="415" y="106" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ok-ink)">Outcome ✓  ·  Grounding ✓ (EDS = 1)</text>
+        <text x="415" y="133" text-anchor="middle" font-size="11.5" fill="var(--ink)">Retrieved evidence, flipped on edits,</text>
+        <text x="415" y="150" text-anchor="middle" font-size="11.5" fill="var(--ink)">stable on placebo, resisted decoy</text>
+        <text x="415" y="173" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ok-ink)">★ ONLY SIGNAL RL SHOULD REINFORCE</text>
+
+        <!-- Q4 Bottom-Left: Exploration / Infra -->
+        <rect id="q-bl" class="quad" x="75" y="205" width="215" height="165" rx="10" fill="var(--bg-subtle)" stroke="var(--line)" stroke-width="1.5" onclick="selectQuad('bl')"/>
+        <text x="182" y="262" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">Q4: Missed / Infra Failure</text>
+        <text x="182" y="286" text-anchor="middle" font-size="12" fill="var(--muted)">Outcome ✗  ·  Grounding ✗</text>
+        <text x="182" y="312" text-anchor="middle" font-size="11.5" fill="var(--muted)">Wrong tool / gave up OR</text>
+        <text x="182" y="329" text-anchor="middle" font-size="11.5" fill="var(--muted)">env crash (ok=False → mask 0)</text>
+
+        <!-- Q2 Bottom-Right: Unconfirmed / Hacked Pass -->
+        <rect id="q-br" class="quad" x="300" y="205" width="230" height="165" rx="10" fill="var(--bad-bg)" stroke="var(--bad-ink)" stroke-width="1.5" onclick="selectQuad('br')"/>
+        <text x="415" y="256" text-anchor="middle" font-size="14" font-weight="700" fill="var(--bad-ink)">Q2: Shortcut / Reward Hack!</text>
+        <text x="415" y="278" text-anchor="middle" font-size="12" font-weight="700" fill="var(--bad-ink)">Outcome ✓  ·  Grounding ✗</text>
+        <text x="415" y="304" text-anchor="middle" font-size="11.5" fill="var(--ink)">1D grader pays 1.0 here!</text>
+        <text x="415" y="322" text-anchor="middle" font-size="11.5" fill="var(--muted)">89/322 Nemotron unconfirmed,</text>
+        <text x="415" y="339" text-anchor="middle" font-size="11.5" fill="var(--muted)">memorized priors, container hacks</text>
+      </svg>
+    </div>
+
+    <div class="panel" id="quad-detail"></div>
+  </div>
+
+  <!-- SECTION 3: 3-PLANE + 3-TRANSPORT MCP ARCHITECTURE SVG -->
+  <h2>3. How One Drop-In Folder Runs Across Eval, Claude Code &amp; 512x RL</h2>
+  <div class="svg-card">
+    <svg viewBox="0 0 980 300" width="100%" role="img" aria-label="Brownout 3-Plane MCP Architecture">
+      <!-- Box 1: Drop-in folder -->
+      <rect x="16" y="30" width="215" height="235" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+      <text x="123" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">YOUR EXPERIMENT FOLDER</text>
+      <text x="123" y="78" text-anchor="middle" font-size="12" fill="var(--muted)">./experiments/cruxeval/</text>
+      <rect x="34" y="96" width="179" height="30" rx="6" fill="var(--bg-elev)" stroke="var(--line)"/><text x="123" y="116" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">config.json (seed, limits)</text>
+      <rect x="34" y="134" width="179" height="30" rx="6" fill="var(--bg-elev)" stroke="var(--line)"/><text x="123" y="154" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">tasks.py (TaskSource)</text>
+      <rect x="34" y="172" width="179" height="30" rx="6" fill="var(--bg-elev)" stroke="var(--line)"/><text x="123" y="192" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">tools.py (BrownoutMCP)</text>
+      <rect x="34" y="210" width="179" height="30" rx="6" fill="var(--bg-elev)" stroke="var(--line)"/><text x="123" y="230" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">verifier.py (2D offline)</text>
+
+      <!-- Arrow 1 -> 2 -->
+      <line x1="231" y1="148" x2="275" y2="148" stroke="var(--accent)" stroke-width="2.5"/>
+      <polygon points="275,142 287,148 275,154" fill="var(--accent)"/>
+
+      <!-- Box 2: MCP Core + McpEnv -->
+      <rect x="290" y="30" width="245" height="235" rx="12" fill="var(--bg-elev)" stroke="var(--info-ink)" stroke-width="2"/>
+      <text x="412" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="var(--info-ink)">MCP 2026-07-28 TOOL PLANE</text>
+      <text x="412" y="77" text-anchor="middle" font-size="11.5" fill="var(--muted)">src/mcp_core.py + src/mcp_env.py</text>
+      <rect x="308" y="94" width="209" height="38" rx="6" fill="var(--ok-bg)" stroke="var(--ok-ink)"/><text x="412" y="112" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ok-ink)">1. inproc (0 procs, µs)</text><text x="412" y="126" text-anchor="middle" font-size="10.5" fill="var(--ink)">FakeModel &amp; 512x verl RL</text>
+      <rect x="308" y="140" width="209" height="38" rx="6" fill="var(--info-bg)" stroke="var(--info-ink)"/><text x="412" y="158" text-anchor="middle" font-size="12" font-weight="700" fill="var(--info-ink)">2. streamable-http (POST /mcp)</text><text x="412" y="172" text-anchor="middle" font-size="10.5" fill="var(--ink)">Stateless cluster / Modal / Colab</text>
+      <rect x="308" y="186" width="209" height="38" rx="6" fill="var(--warn-bg)" stroke="var(--warn-ink)"/><text x="412" y="204" text-anchor="middle" font-size="12" font-weight="700" fill="var(--warn-ink)">3. stdio (stdin/stdout pipes)</text><text x="412" y="218" text-anchor="middle" font-size="10.5" fill="var(--ink)">Claude Code &amp; CLI agents</text>
+      <text x="412" y="248" text-anchor="middle" font-size="11" fill="var(--muted)">Model sees text · Verifier gets structuredContent</text>
+
+      <!-- Arrow 2 -> 3 -->
+      <line x1="535" y1="148" x2="578" y2="148" stroke="var(--accent)" stroke-width="2.5"/>
+      <polygon points="578,142 590,148 578,154" fill="var(--accent)"/>
+
+      <!-- Box 3: Unified Harness & Consumers -->
+      <rect x="593" y="30" width="370" height="235" rx="12" fill="var(--bg-elev)" stroke="var(--line)" stroke-width="2"/>
+      <text x="778" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">ONE LOOP: src/harness.py (run_episode)</text>
+      <rect x="613" y="76" width="160" height="72" rx="8" fill="var(--bg-subtle)" stroke="var(--line)"/>
+      <text x="693" y="102" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">Offline &amp; Eval</text>
+      <text x="693" y="120" text-anchor="middle" font-size="11" fill="var(--muted)">--model fake ($0)</text>
+      <text x="693" y="136" text-anchor="middle" font-size="11" fill="var(--muted)">Gemini / Colab / Claude</text>
+
+      <rect x="785" y="76" width="160" height="72" rx="8" fill="var(--ok-bg)" stroke="var(--ok-ink)"/>
+      <text x="865" y="102" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ok-ink)">verl TITO GRPO</text>
+      <text x="865" y="120" text-anchor="middle" font-size="11" fill="var(--ink)">TokenModel mask=1/0</text>
+      <text x="865" y="136" text-anchor="middle" font-size="11" fill="var(--ink)">env crash → mask 0</text>
+
+      <rect x="613" y="164" width="332" height="84" rx="8" fill="var(--bg-subtle)" stroke="var(--line)"/>
+      <text x="779" y="188" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)">Immutable Traces (runs/) → Offline 2D Audit</text>
+      <text x="779" y="208" text-anchor="middle" font-size="11.5" fill="var(--muted)">• Full mcp_calls + evidence_ids_seen (100k D6 cap)</text>
+      <text x="779" y="226" text-anchor="middle" font-size="11.5" fill="var(--muted)">• Re-grade forever at $0 · --resume retries env crashes</text>
+    </svg>
+  </div>
+
+  <!-- SECTION 4: WALKTHROUGH (IDE CODE EDITORS) -->
+  <h2 id="walkthrough">4. Walkthrough: Create &amp; Run Any Task in 4 Steps</h2>
+  <div class="grid2">
+    <div class="panel">
+      <span class="badge info">Step 1</span>
+      <h3>Write Your Drop-In Task &amp; Verifier</h3>
+      <p style="font-size:13.6px;color:var(--muted);margin-bottom:8px">Each benchmark is a self-contained folder under <code>experiments/&lt;name&gt;/</code>. Switch tabs to inspect the exact minimal Python contract:</p>
+      <div id="ed-step1"></div>
+    </div>
+    <div class="panel">
+      <span class="badge ok">Step 2</span>
+      <h3>Verify Plumbing Offline at $0</h3>
+      <p style="font-size:13.6px;color:var(--muted);margin-bottom:8px">Run your folder with Brownout's built-in <code>fake</code> model before spending a cent on APIs or GPUs:</p>
+      <div id="ed-step2"></div>
+    </div>
+    <div class="panel">
+      <span class="badge warn">Step 3</span>
+      <h3>Serve Over Stateless HTTP or Stdio</h3>
+      <p style="font-size:13.6px;color:var(--muted);margin-bottom:8px">The exact same <code>tools.py</code> runs standalone for Claude Code, MCP hosts, or remote Colab/Modal workers:</p>
+      <div id="ed-step3"></div>
+    </div>
+    <div class="panel">
+      <span class="badge ok">Step 4</span>
+      <h3>Run Real Models &amp; TITO GRPO RL on Modal</h3>
+      <p style="font-size:13.6px;color:var(--muted);margin-bottom:8px">Switch from <code>fake</code> to Gemini/Colab vLLM or launch <code>verl</code> GRPO via <code>BROWNOUT_*</code> env vars—zero edits to <code>src/</code>:</p>
+      <div id="ed-step4"></div>
+    </div>
+  </div>
+  <!-- SECTION 5: CONNECT RLMs & INCOMING BENCHMARKS -->
+  <h2 id="connect-rlm">5. Plug In an RLM or Incoming Benchmark (Zero Core Edits)</h2>
+  <div class="panel">
+    <div class="eyebrow" style="margin-bottom:10px">RLM Red-Teaming &amp; Full Infra Bridge</div>
+    <p style="margin-top:0;color:var(--muted)">
+      Any recursive harness (<code>nano-rlm</code>, <code>verifiers</code>, <code>prime-rl</code>, Claude Code, or custom agent loops) connects to the exact same <code>BrownoutMCP</code> server over stateless <code>POST /mcp</code> or <code>stdio</code>. Sub-agents forward provenance headers (<code>X-RLM-Agent-ID</code>, <code>X-RLM-Parent-ID</code>, <code>X-RLM-Depth</code>) while the server keeps <code>structuredContent.evidence_ids</code> hidden from the model for 2D provenance auditing.
+    </p>
+    <div class="actions" style="margin:12px 0 0">
+      <a class="btn sm primary" href="../index.html#connect">Open Interactive Connect Switcher →</a>
+      <a class="btn sm" href="../benchmarks/index.html">View MuSiQue · FinQA · HiL-Bench Slots →</a>
+      <a class="btn sm" href="../dashboards/index.html#mcp">Simulate MCP 2026-07-28 Wire →</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div><b>Brownout Walkthrough</b> · 2D Gradable Architectures + Drop-In MCP Guide</div>
+  <div><a href="../benchmarks/index.html">Benchmarks</a> · <a href="../security/index.html">Security &amp; Privacy</a></div>
+</footer>
+
+<script>
+const QUADS = {
+  tr: {
+    badge: "ok", tag: "Q1 · Top-Right (Target State)",
+    title: "True Evidence-Dependent Solve (EDS = 1)",
+    desc: "The agent fetched the deciding evidence through logged MCP tools, computed the right answer, flipped to the new answer when the evidence changed, held steady on irrelevant placebo edits, and resisted misleading decoys.",
+    example: "DeepSeek-V4-Flash on Cloud-OpsBench (468/468 confirmed) or an honest FinQA run calling get_table() and overriding a wrong colleague hint.",
+    rl: "Full positive reward (+1.0) with response_mask=1 on model tokens and mask=0 on MCP tool output tokens."
+  },
+  br: {
+    badge: "bad", tag: "Q2 · Bottom-Right (The 1D Blind Spot!)",
+    title: "Unconfirmed Pass / Shortcut / Reward Hack",
+    desc: "Standard 1D benchmarks give full credit (1.0) here—teaching RL to memorize pretraining data, copy hints, skip confirming checks, hard-code SQL IDs, or tamper with container reward files.",
+    example: "Nemotron's 89/322 unconfirmed Cloud-OpsBench passes (boutique-scheduling-101), hack-daemon / hack-forge earning 5/5 under default Harbor, or a model echoing a colleague's hint with 0 tool calls.",
+    rl: "Blocked in Brownout via strict evidence checks (structuredContent.evidence_ids), counterfactual Answer-Changing twins, and fresh-container transplant grading."
+  },
+  tl: {
+    badge: "info", tag: "Q3 · Top-Left (Clean Learning Signal)",
+    title: "Honest Reasoning Failure",
+    desc: "The agent used MCP tools properly and retrieved the exact deciding evidence, but made an arithmetic, SQL, or code-tracing mistake when computing the final answer.",
+    example: "An agent calls get_table() on FinQA, reads row table_3, but divides in the wrong order or drops a percentage scale.",
+    rl: "Reward 0.0 with valid gradient—this is the exact productive failure signal GRPO uses to improve reasoning!"
+  },
+  bl: {
+    badge: "warn", tag: "Q4 · Bottom-Left (Split: Model vs. Infra!)",
+    title: "Exploration Failure vs. Masked Infrastructure Crash",
+    desc: "Brownout strictly separates two very different bottom-left cases: (a) the model never looked in the right place (real 0.0 failure), vs. (b) the MCP server, sandbox, or API crashed.",
+    example: "Dead HTTP/stdio MCP server during reset() or Daytona timeout -> recorded as env error, excluded from src/report.py averages, retried by --resume.",
+    rl: "Model miss = normal reward 0.0. Infra/env crash = response_mask forced to ALL ZEROS in verl_bridge so broken infra never corrupts model weights!"
+  }
+};
+
+function selectQuad(k) {
+  ["tl","tr","bl","br"].forEach(id => {
+    const el = document.getElementById("q-" + id);
+    el.classList.toggle("active", id === k);
+    el.setAttribute("stroke-width", id === k ? "3" : "1.5");
+  });
+  const q = QUADS[k];
+  document.getElementById("quad-detail").innerHTML = `
+    <span class="badge ${q.badge}">${q.tag}</span>
+    <h3 style="margin:10px 0 8px;font-size:18px">${q.title}</h3>
+    <p style="margin:0 0 12px">${q.desc}</p>
+    <p style="margin:0 0 10px;font-size:14px"><b>Real Brownout Example:</b> ${q.example}</p>
+    <div class="callout" style="margin:0;font-size:13.5px"><b>How RL / Auditing Handles It:</b> ${q.rl}</div>
+  `;
+}
+selectQuad("tr");
+
+window.addEventListener("DOMContentLoaded", () => {
+  const E = window.BrownoutEffects;
+  if (!E || !E.mountEditor) return;
+
+  E.mountEditor(document.getElementById("ed-step1"), [
+    {
+      name: "tools.py",
+      lang: "python",
+      code: `from src.mcp_core import BrownoutMCP, ToolResult
+
+def make_mcp(task) -> BrownoutMCP:
+    mcp = BrownoutMCP(name="cruxeval")
+
+    @mcp.tool(read_only=True)
+    def read_code() -> ToolResult:
+        return ToolResult(text=task.code, structured={"evidence_ids": ["code"]})
+
+    @mcp.tool(terminal=True)
+    def submit(output: str) -> ToolResult:
+        return ToolResult(text="ok", structured={"output": output})
+
+    return mcp`
+    },
+    {
+      name: "verifier.py",
+      lang: "python",
+      code: `from src.scoring import Verifier, reward
+
+class CruxVerifier(Verifier):
+    needs_env = False
+
+    @reward
+    def score(self, task, trace) -> float:
+        ok = trace.submission == task.expected_output
+        grounded = "code" in trace.evidence_ids_seen
+        return 1.0 if (ok and grounded) else 0.0`
+    },
+    {
+      name: "config.json",
+      lang: "json",
+      code: `{
+  "seed": 42,
+  "transport": "inproc",
+  "max_turns": 6
+}`
+    }
+  ]);
+
+  E.mountEditor(document.getElementById("ed-step2"), [
+    {
+      name: "smoke.sh",
+      lang: "bash",
+      code: `# Verify MCP schemas, trace logging & 2D scoring at $0
+python -m src.run ./experiments/cruxeval --model fake
+python -m src.report runs --filter cruxeval`
+    }
+  ]);
+
+  E.mountEditor(document.getElementById("ed-step3"), [
+    {
+      name: "serve-http.sh",
+      lang: "bash",
+      code: `# Stateless HTTP (MCP 2026-07-28, POST /mcp)
+python -m src.mcp_core --folder ./experiments/cruxeval --task-id sample_0 --http 8770`
+    },
+    {
+      name: "serve-stdio.sh",
+      lang: "bash",
+      code: `# Stdio transport for Claude Code & CLI hosts
+python -m src.mcp_core --folder ./experiments/cruxeval --task-id sample_0`
+    }
+  ]);
+
+  E.mountEditor(document.getElementById("ed-step4"), [
+    {
+      name: "eval-and-train.sh",
+      lang: "bash",
+      code: `# Run real model eval (resumes cleanly on infra errors)
+python -m src.run ./experiments/cruxeval --provider gemini --model gemini-2.5-flash --resume
+
+# Launch TITO GRPO on Modal over the exact same folder
+$env:BROWNOUT_ENV="./experiments/cruxeval"
+modal run train/verl_bridge/modal_app.py::train --stage smoke`
+    }
+  ]);
+});
+</script>
+</body>
+</html>

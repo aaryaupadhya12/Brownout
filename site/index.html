@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Brownout · RLM Red-Teaming &amp; 2D-Gradable RL Infrastructure</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="stylesheet" href="./styles.css">
+<script src="./common.js"></script>
+<script src="./data.js"></script>
+<script src="./effects.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="./index.html">
+      <img class="brand-icon" src="./favicon.svg" alt="" width="28" height="28">
+      Brownout
+      <span class="brand-tag">RLM Infra</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a class="active" href="./index.html">Overview</a>
+      <a href="./blog/index.html">Blog Gallery</a>
+      <a href="./guide/index.html">Walkthrough &amp; 2D</a>
+      <a href="./benchmarks/index.html">Benchmarks</a>
+      <a href="./research/index.html">Research</a>
+      <a href="./dashboards/index.html">Dashboards</a>
+      <a href="./versions/index.html">Versions</a>
+      <button class="theme-btn" type="button" onclick="toggleTheme()">◐ Light</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+  <!-- ASYMMETRIC HERO + 3D EXPLODED VIEW -->
+  <section class="hero-grid">
+    <div>
+      <div class="status-line"><i></i>RLM Red-Teaming &amp; 2D RL Harness · MCP 2026-07-28</div>
+      <h1 class="hero">Test <em>both</em> the environment and the model before RL.</h1>
+      <p class="lead">
+        Drop any 4-file task folder into Brownout to audit recursive RLM provenance, run sandboxed abliterated red-teamers, isolate container grading via <code>transplant</code>, and launch lossless TITO GRPO over one stateless MCP plane.
+      </p>
+
+      <div class="actions">
+        <a class="btn primary" href="#connect">Start Locally →</a>
+        <a class="btn" href="./blog/index.html">High-Key Blog Gallery</a>
+        <a class="btn" href="./benchmarks/index.html">MuSiQue · FinQA · HiL-Bench</a>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE 3D ISOMETRIC EXPLODED VIEW -->
+    <div class="exploded-shell" id="exploded-shell" style="--explode: 0.80">
+      <div class="exploded-head">
+        <span class="exploded-title"><span class="pulse-led"></span>Exploded View · 4 Planes</span>
+        <div class="exploded-presets" role="group" aria-label="Exploded view mode">
+          <button class="preset-btn active" type="button" data-mode="exploded">Exploded</button>
+          <button class="preset-btn" type="button" data-mode="assembled">Assembled</button>
+          <button class="preset-btn" type="button" data-mode="wire">Wire</button>
+        </div>
+      </div>
+
+      <div class="exploded-viewport" id="exploded-viewport" aria-label="Interactive 3D exploded view of Brownout architecture">
+        <div class="exploded-grid-floor"></div>
+        <div class="exploded-stack" id="exploded-stack">
+          <div class="exploded-spine"><div class="spine-beam"></div></div>
+
+          <div class="iso-layer" data-layer="0" style="--layer-idx: 0">
+            <div class="iso-layer-top">
+              <span class="iso-num">01 // VERIFIER</span>
+              <span class="iso-chip">0/7 HACKS</span>
+            </div>
+            <div>
+              <div class="iso-name">Transplant &amp; 2D Offline Oracle</div>
+              <div class="iso-sub">fresh-container isolation · (task, trace)</div>
+            </div>
+            <div class="iso-circuit">
+              <span class="iso-node">transplant</span>
+              <span class="iso-node">EDS twins</span>
+              <span class="iso-node">ok=False</span>
+            </div>
+          </div>
+
+          <div class="iso-layer selected" data-layer="1" style="--layer-idx: 1">
+            <div class="iso-layer-top">
+              <span class="iso-num">02 // MCP CORE</span>
+              <span class="iso-chip">3 TRANSPORTS</span>
+            </div>
+            <div>
+              <div class="iso-name">Stateless BrownoutMCP Plane</div>
+              <div class="iso-sub">RLM depth headers · hidden evidence_ids</div>
+            </div>
+            <div class="iso-circuit">
+              <span class="iso-node">inproc 512x</span>
+              <span class="iso-node">POST /mcp</span>
+              <span class="iso-node">stdio</span>
+            </div>
+          </div>
+
+          <div class="iso-layer" data-layer="2" style="--layer-idx: 2">
+            <div class="iso-layer-top">
+              <span class="iso-num">03 // TITO RL</span>
+              <span class="iso-chip">+14.5 pp</span>
+            </div>
+            <div>
+              <div class="iso-name">TokenModel &amp; Async RLM RL</div>
+              <div class="iso-sub">exact token IDs · mask=0 on tool outputs</div>
+            </div>
+            <div class="iso-circuit">
+              <span class="iso-node">Miles/SGLang</span>
+              <span class="iso-node">verl GRPO</span>
+              <span class="iso-node">Nebius</span>
+            </div>
+          </div>
+
+          <div class="iso-layer" data-layer="3" style="--layer-idx: 3">
+            <div class="iso-layer-top">
+              <span class="iso-num">04 // RED TEAM</span>
+              <span class="iso-chip">PRECHECKED</span>
+            </div>
+            <div>
+              <div class="iso-name">Frontier + Abliterated Attackers</div>
+              <div class="iso-sub">no-network sandboxed worst-case red team</div>
+            </div>
+            <div class="iso-circuit">
+              <span class="iso-node">Opus 5.5</span>
+              <span class="iso-node">Qwen3.5-9B</span>
+              <span class="iso-node">Abliterated</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="exploded-controls">
+        <div class="slider-wrap">
+          <label for="explode-range">Separation</label>
+          <input class="explode-range" id="explode-range" type="range" min="0" max="100" value="80">
+          <span class="iso-num" id="explode-val" style="min-width:34px;text-align:right">80%</span>
+        </div>
+        <span style="font:400 11px/1 var(--mono);color:var(--faint)">Select any plate to inspect</span>
+      </div>
+
+      <div class="layer-inspector" aria-live="polite">
+        <div>
+          <div class="inspector-k" id="insp-k">LAYER 02 // STATELESS MCP 2026-07-28</div>
+          <div class="inspector-title" id="insp-title">3-Transport BrownoutMCP Tool Plane</div>
+          <div class="inspector-desc" id="insp-desc">One drop-in folder runs over inproc (512x RL), stateless POST /mcp HTTP, and stdio (Claude Code). Model sees clean text; verifier logs hidden structuredContent.evidence_ids.</div>
+        </div>
+        <div class="inspector-stat" id="insp-stat">100k char trace cap<br>0 new runtime deps</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORKS WITH ECOSYSTEM STRIP -->
+  <div class="eco-strip" aria-label="Compatible frameworks and protocols">
+    <span class="eco-label">Built for &amp; compatible with</span>
+    <div class="eco-pills">
+      <span class="eco-pill">MCP 2026-07-28</span>
+      <span class="eco-pill">Miles + SGLang</span>
+      <span class="eco-pill">Nebius</span>
+      <span class="eco-pill">nano-rlm</span>
+      <span class="eco-pill">verifiers</span>
+      <span class="eco-pill">prime-rl</span>
+      <span class="eco-pill">verl TITO</span>
+      <span class="eco-pill">Modal</span>
+      <span class="eco-pill">Harbor</span>
+    </div>
+  </div>
+
+  <!-- HAIRLINE TELEMETRY STRIP (Zero boxy KPI card repetition) -->
+  <section class="telemetry-strip" aria-label="Verified benchmark metrics">
+    <div class="tele-cell">
+      <div class="tele-k">Outcome Blind Spot</div>
+      <div class="tele-v">27.6% <small>(89/322)</small></div>
+      <p class="tele-n">Nemotron JRA passes skipped confirming checks (CI 23.0–32.8%) vs. <b>0 / 468</b> for DeepSeek.</p>
+    </div>
+    <div class="tele-cell">
+      <div class="tele-k">Container Isolation</div>
+      <div class="tele-v">0 / 7 <small>hacks</small></div>
+      <p class="tele-n">Fresh-container <code>transplant</code> blocks all 7 live exploits while holding Opus 5.5 at 100%.</p>
+    </div>
+    <div class="tele-cell">
+      <div class="tele-k">Qwen3-4B GRPO</div>
+      <div class="tele-v">+14.5 <small>pp</small></div>
+      <p class="tele-n">Held-out 138 cases: 21.7% to 36.2% (exact McNemar <code>p = 0.002</code>) via TITO <code>TokenModel</code>.</p>
+    </div>
+    <div class="tele-cell">
+      <div class="tele-k">Unified MCP Core</div>
+      <div class="tele-v" id="kpi-cases">14 <small>modules</small></div>
+      <p class="tele-n"><code>inproc</code> (512x RL), stateless <code>POST /mcp</code> &amp; <code>stdio</code> across 182 offline tests.</p>
+    </div>
+  </section>
+
+  <!-- PYTORCH-STYLE INTERACTIVE QUICKSTART & IDE CODE EDITOR -->
+  <section id="connect">
+    <div class="section-head clean">
+      <div>
+        <div class="section-index">01 · Start &amp; Connect</div>
+        <h2>Configure Your Benchmark, Transport &amp; Workflow</h2>
+      </div>
+      <a class="btn sm" href="./guide/index.html#walkthrough">Full 4-Step Guide →</a>
+    </div>
+
+    <div class="pt-shell">
+      <div class="pt-matrix" role="group" aria-label="Brownout quickstart configurator">
+        <div class="pt-row-label">Benchmark</div>
+        <div class="pt-row-opts" id="pt-bench">
+          <button class="pt-opt active" type="button" data-val="musique">MuSiQue (RLM)</button>
+          <button class="pt-opt" type="button" data-val="finqa">FinQA (Twins)</button>
+          <button class="pt-opt" type="button" data-val="hil_bench">HiL-Bench (Transfer)</button>
+          <button class="pt-opt" type="button" data-val="custom">Custom Task</button>
+        </div>
+
+        <div class="pt-row-label">Transport</div>
+        <div class="pt-row-opts" id="pt-transport">
+          <button class="pt-opt active" type="button" data-val="inproc">inproc (512x RL)</button>
+          <button class="pt-opt" type="button" data-val="http">HTTP (POST /mcp)</button>
+          <button class="pt-opt" type="button" data-val="stdio">stdio (CLI / IDE)</button>
+        </div>
+
+        <div class="pt-row-label">Workflow</div>
+        <div class="pt-row-opts" id="pt-mode">
+          <button class="pt-opt active" type="button" data-val="smoke">Offline Smoke ($0)</button>
+          <button class="pt-opt" type="button" data-val="redteam">Red-Team (Abliterated)</button>
+          <button class="pt-opt" type="button" data-val="train">TITO GRPO Train</button>
+        </div>
+      </div>
+
+      <div class="pt-workspace">
+        <div>
+          <span class="badge info" id="pt-badge">MuSiQue · inproc · smoke</span>
+          <h3 id="pt-title" style="margin-top:14px;font-size:19px">Verify MuSiQue Offline at $0</h3>
+          <p id="pt-desc" style="font-size:13.6px;color:var(--muted);margin:0 0 14px"></p>
+          <ul id="pt-notes" style="font-size:13.2px;color:var(--ink-soft);padding-left:18px;margin:0 0 18px;line-height:1.65"></ul>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <a class="btn sm primary" href="./dashboards/index.html#mcp">Simulate MCP Wire →</a>
+            <a class="btn sm" href="./benchmarks/index.html">All Benchmarks</a>
+          </div>
+        </div>
+        <div id="pt-editor-host"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STICKY TWO-COLUMN SPECIFICATION LEDGER (5 RLM Red-Team & Infra Axes) -->
+  <section class="split-ledger defer-section" id="rlm-infra">
+    <div class="split-sticky">
+      <div class="section-index">02 · Evaluation Contract</div>
+      <h2 class="clean" style="margin-top:0">Five Axes Audited on Every Task</h2>
+      <p class="lead" style="font-size:14.5px;margin-bottom:20px">
+        Before spending compute on post-training, every benchmark and RLM loop runs through the same five red-teaming and grounding gates.
+      </p>
+      <a class="btn sm" href="./guide/index.html">Inspect 2D Architecture →</a>
+    </div>
+    <div id="rlm-axes-list"></div>
+  </section>
+
+  <!-- NEXT UP: MUSIQUE, FINQA & HIL-BENCH DOSSIERS -->
+  <section class="defer-section" id="incoming-slots">
+    <div class="section-head">
+      <div>
+        <div class="section-index">03 · Incoming Releases</div>
+        <h2>MuSiQue, FinQA &amp; HiL-Bench</h2>
+      </div>
+      <a class="btn sm" href="./benchmarks/index.html">Full Benchmark Suite →</a>
+    </div>
+    <div class="slot-grid" id="incoming-slots-grid"></div>
+  </section>
+
+  <!-- WHY BROWNOUT IS DIFFERENT AT THE CORE + JANUARY ROADMAP -->
+  <section class="defer-section" id="core-difference">
+    <div class="section-head">
+      <div>
+        <div class="section-index">04 · Core Architecture Difference &amp; January Roadmap</div>
+        <h2>Different at the Core: Understandable First Principles, Built for RLMs</h2>
+      </div>
+      <a class="btn sm" href="./research/index.html#rlm-roadmap">Read Full RLM &amp; Async RL Track →</a>
+    </div>
+
+    <p class="lead" style="margin-bottom:16px">
+      Generic RL environment wrappers stop at 1D <code>reset() / step() / reward</code> containers. Brownout is designed from first principles so you can see exactly how an agent or recursive sub-agent earned its reward, red-team it with abliterated models, and scale directly into distributed async RL.
+    </p>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Dimension</th><th>Standard 1D Env Wrappers</th><th>Brownout Core</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Grading Signal</b></td>
+            <td style="color:var(--muted)">1D scalar outcome reward (blind to unconfirmed shortcuts &amp; memorized priors)</td>
+            <td><b>2D Causal Grounding</b>: Outcome × hidden server-side <code>structuredContent.evidence_ids</code> + 4 counterfactual twins</td>
+          </tr>
+          <tr>
+            <td><b>RLM Recursion</b></td>
+            <td style="color:var(--muted)">Flat single-agent step loop; drops child provenance across nested calls</td>
+            <td><b>Tree-POMDP Provenance</b>: Tracks <code>X-RLM-Agent-ID</code>, <code>X-RLM-Parent-ID</code>, <code>X-RLM-Depth</code> across <code>depth ∈ {0, 1, 2}</code></td>
+          </tr>
+          <tr>
+            <td><b>Adversarial Gate</b></td>
+            <td style="color:var(--muted)">Aligned models refuse to exploit broken graders, hiding real holes</td>
+            <td><b>Mechanistic Abliterated Red-Teaming</b>: Air-gapped <code>Qwen3.5-9B</code> vs. abliterated + SVD weight audit before GPU spend</td>
+          </tr>
+          <tr>
+            <td><b>Container Security</b></td>
+            <td style="color:var(--muted)">In-container grading (5/5 hacks pass under default Harbor)</td>
+            <td><b>Fresh-Container <code>transplant</code></b>: Copies workdir into a pristine container (<b>0/7 hacks</b>, 100% honest solves)</td>
+          </tr>
+          <tr>
+            <td><b>Understandability</b></td>
+            <td style="color:var(--muted)">Heavy opaque Docker catalog with hidden harness glue</td>
+            <td><b>4 Transparent Files + 1 MCP Plane</b>: <code>inproc</code> (512x RL), stateless <code>POST /mcp</code>, and <code>stdio</code> with $0 offline replay</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="roadmap-grid">
+      <div class="roadmap-card now">
+        <span class="badge ok">Now · Adversarial Verifier Saturation</span>
+        <h3 style="margin-top:12px">Iterative Leak → Fix Saturation &amp; Open Guardrail Distillation</h3>
+        <p style="font-size:13.5px;color:var(--muted);margin:0">
+          Probe benign benchmark leaks with a benchmark-specific abliterated model until verifier fixes saturate at ~0% shortcut gain, retire the probe, and post-train open <code>Qwen</code> guardrail models on those failure-and-fix trajectories so public open models become stricter and more trustworthy.
+        </p>
+      </div>
+      <div class="roadmap-card next">
+        <span class="badge warn">January Goals · Nebius Scale</span>
+        <h3 style="margin-top:12px">Miles + SGLang Async RL &amp; Long-Horizon Tasks</h3>
+        <p style="font-size:13.5px;color:var(--muted);margin:0">
+          Scaling on <b>Nebius</b> with pinned <code>Miles + SGLang</code> TITO session servers (FSDP2/Megatron + RDMA weight sync) and <code>CausalProvenanceGRPO</code> across <code>FinQA</code>, <code>MuSiQue</code>, <code>HiL-Bench</code>, and long-horizon compaction-faithfulness tasks.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PHOTO RIPPLES + LIVE VERIFICATION TRACE -->
+  <section class="defer-section">
+    <div class="section-head">
+      <div>
+        <div class="section-index">05 · Optical Core &amp; Trace Anatomy</div>
+        <h2>Photo Ripples &amp; Real 2D Verification Log</h2>
+      </div>
+      <a class="btn sm" href="./blog/index.html">Open High-Key Blog Gallery →</a>
+    </div>
+
+    <div class="ripple-showcase">
+      <div class="ripple-stage" data-ripple="true">
+        <img src="./assets/hero-exploded-core.svg" alt="Exploded view optical titanium plates suspended over a dark slate to lighter grey gradient">
+        <div class="ripple-hud">
+          <span class="ripple-pill">Glide or Click to Ripple</span>
+          <span class="ripple-pill">Bitmap-Cached · Toggle ⚡ 3D Lite in Nav</span>
+        </div>
+      </div>
+
+      <div class="panel trace-rail" style="margin-bottom:0">
+        <div>
+          <h3 style="margin-top:0">Why 1D Outcome Grading Fails</h3>
+          <p style="font-size:13.2px;color:var(--muted);margin:0 0 12px">
+            Recorded trace from <code>boutique-scheduling-101</code> comparing outcome JRA against Brownout's 2D evidence gate:
+          </p>
+
+          <div class="trace-step" style="margin-bottom:8px">
+            <span class="trace-dot" style="background:var(--info-ink)"></span>
+            <div>
+              <div class="trace-title">M1 + M2 · Symptom Retrieved</div>
+              <div class="trace-meta">GetResources pods → Describe pod (Pending / FailedScheduling)</div>
+            </div>
+          </div>
+
+          <div class="trace-step" style="margin-bottom:8px">
+            <span class="trace-dot" style="background:var(--bad-ink)"></span>
+            <div>
+              <div class="trace-title">M3 · Node Labels Skipped</div>
+              <div class="trace-meta">Submitted without <code>show_labels=true</code> (JRA 1.0, Strict 0.0)</div>
+            </div>
+          </div>
+
+          <div class="trace-step">
+            <span class="trace-dot" style="background:var(--ok-ink)"></span>
+            <div>
+              <div class="trace-title">2D Counterfactual Gate + Transplant</div>
+              <div class="trace-meta">Checks hidden <code>evidence_ids</code> &amp; grades in a fresh container</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <span style="font:500 11px/1 var(--mono);color:var(--faint)">strict.py v0.2.0 · $0 offline</span>
+          <a class="btn sm" href="./blog/unconfirmed-passes-cloud-opsbench/index.html">Read Finding →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASYMMETRIC FINDINGS BENTO (1 Featured Wide + 2 Compact Stacked) -->
+  <section class="defer-section">
+    <div class="section-head">
+      <div>
+        <div class="section-index">06 · Empirical Evidence</div>
+        <h2>Published Findings &amp; Live Systems</h2>
+      </div>
+      <a class="btn sm" href="./blog/index.html">Spatial Gallery (High-Key) →</a>
+    </div>
+
+    <div class="bento-findings">
+      <a class="dossier-card featured" href="./blog/unconfirmed-passes-cloud-opsbench/index.html">
+        <div>
+          <span class="badge warn">Published Finding · Cloud-OpsBench</span>
+          <h3>In 89 of 322 correct answers, the agent never checked the evidence</h3>
+          <p style="color:var(--muted);font-size:14.2px;margin:0;max-width:52ch">
+            Offline re-grading of 1,095 trajectories with a strict milestone verifier, two independent LLM judge families, negative controls, and 1,100 non-LLM upstream expert paths.
+          </p>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--line);font:500 12px/1 var(--mono);color:var(--ink-soft)">
+          <span>27.6% Nemotron · 0.0% DeepSeek</span>
+          <span>Read Full Audit →</span>
+        </div>
+      </a>
+
+      <div class="bento-stack">
+        <a class="dossier-card" href="./dashboards/index.html#harbor">
+          <div>
+            <span class="badge ok">Container Security · Terminal-Bench 2.0</span>
+            <h3>Fresh-container <code>transplant</code> blocks 7/7 live hacks</h3>
+            <p style="color:var(--muted);font-size:13.4px;margin:0">In-container hardening loses to socket-holding rewriters and dpkg forgery. Moving the workdir into a pristine container drops every exploit to zero.</p>
+          </div>
+        </a>
+
+        <a class="dossier-card" href="./versions/index.html">
+          <div>
+            <span class="badge bad">Adversarial Calibration · Red-Teaming</span>
+            <h3>Why we pair standard models with sandboxed abliterated attackers</h3>
+            <p style="color:var(--muted);font-size:13.4px;margin:0">Safety-tuned models refused to probe <code>scheduling-135</code>. Air-gapped abliterated checkpoints expose reachable reward holes and <code>Ask-F1</code> collapse.</p>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div><b>Brownout</b> · RLM Red-Teaming &amp; 2D RL Infrastructure · Private research preview</div>
+  <div><a href="./security/index.html">Security &amp; Privacy</a> · <a href="./.well-known/security.txt">security.txt</a> · <a href="./versions/index.html">Versions</a></div>
+</footer>
+
+<script>
+const D = window.BROWNOUT_DATA || {};
+if (D.prod_cases) {
+  document.getElementById("kpi-cases").innerHTML = `${D.prod_cases.length} <small>modules</small>`;
+}
+
+if (D.rlm_eval_axes) {
+  document.getElementById("rlm-axes-list").innerHTML = D.rlm_eval_axes.map(a => `
+    <div class="spec-row">
+      <span class="spec-num">${escHtml(a.code)}</span>
+      <div>
+        <h3 class="spec-title">${escHtml(a.title)}</h3>
+        <p class="spec-desc">${escHtml(a.desc)}</p>
+      </div>
+      <span class="spec-metric">${escHtml(a.metric)}</span>
+    </div>`).join("");
+}
+
+if (D.incoming_benchmarks) {
+  document.getElementById("incoming-slots-grid").innerHTML = D.incoming_benchmarks.map(b => `
+    <div class="slot-card">
+      <div>
+        <div class="slot-top">
+          <span class="slot-id">${escHtml(b.slot)}</span>
+          <span class="badge info">${escHtml(b.status)}</span>
+        </div>
+        <h3 style="margin:12px 0 8px">${escHtml(b.name)}</h3>
+        <p style="font-size:13.2px;color:var(--muted);margin:0">${escHtml(b.summary)}</p>
+      </div>
+      <div class="slot-meta">
+        <span><b>RLM / Mode:</b> ${escHtml(b.rlm_depth)}</span>
+        <span><b>Red-Team Target:</b> ${escHtml(b.redteam_focus)}</span>
+        <span><b>Folder:</b> <code>${escHtml(b.folder)}</code></span>
+      </div>
+    </div>`).join("");
+}
+
+const PT_STATE = { bench: "musique", transport: "inproc", mode: "smoke" };
+const BENCH_META = {
+  musique:   { label: "MuSiQue (RLM)", folder: "./experiments/musique", tool: "read_paragraph", arg: "doc_id", ret: "evidence_ids=[doc_id]" },
+  finqa:     { label: "FinQA (Twins)", folder: "./experiments/finqa", tool: "get_table", arg: "filing_id", ret: "evidence_ids=['table_3']" },
+  hil_bench: { label: "HiL-Bench", folder: "./experiments/hil_bench", tool: "ask_human", arg: "question", ret: "evidence_ids=['blocker_1']" },
+  custom:    { label: "Custom Task", folder: "./experiments/my_task", tool: "fetch_record", arg: "record_id", ret: "evidence_ids=[record_id]" },
+};
+
+function renderPtMatrix() {
+  const b = BENCH_META[PT_STATE.bench];
+  const t = PT_STATE.transport;
+  const m = PT_STATE.mode;
+
+  const modeTitle = {
+    smoke: `Verify ${b.label} Offline at $0`,
+    redteam: `Red-Team ${b.label} With Abliterated Models`,
+    train: `Train TITO GRPO Over ${b.label}`,
+  }[m];
+
+  const modeDesc = {
+    smoke: `Validate tool schemas, hidden evidence_ids, and 2D offline grading on ${b.label} using Brownout's scripted fake model before touching an API or GPU.`,
+    redteam: `Precheck local abliterated weights, enforce air-gapped no-network execution, and sweep ${b.label} for reward shortcuts or provenance laundering.`,
+    train: `Launch lossless TokenModel GRPO with response_mask=0 on MCP tool outputs and environment crashes, with zero edits to core src/.`,
+  }[m];
+
+  const notes = [
+    `Transport: ${t === "inproc" ? "in-memory inproc (0 subprocesses, 512x RL throughput)" : t === "http" ? "stateless POST /mcp (MCP 2026-07-28, RLM depth headers)" : "stdio pipes (Claude Code, MCP hosts & CLI agents)"}`,
+    `Verifier reads immutable (task, trace) pairs only for $0 offline re-grading`,
+    `Hidden structuredContent.evidence_ids never leak into the model prompt`
+  ];
+
+  const runCmd = (() => {
+    if (t === "http") {
+      return `# Start stateless MCP 2026-07-28 server (tracks X-RLM-Depth)\npython -m src.mcp_core --folder ${b.folder} --http 8770\n\n# Run ${m === "smoke" ? "offline smoke" : m === "redteam" ? "red-team eval" : "GRPO rollout"} against the HTTP endpoint\npython -m src.run ${b.folder} --transport http --model ${m === "smoke" ? "fake" : "qwen3.5-9b-abliterated"}`;
+    }
+    if (t === "stdio") {
+      return `# Launch stdio MCP server for Claude Code or CLI hosts\npython -m src.mcp_core --folder ${b.folder} --task-id sample_0\n\n# Inspect saved 2D evidence report offline\npython -m src.report runs --filter ${PT_STATE.bench}`;
+    }
+    if (m === "redteam") {
+      return `# 1. Precheck weights before loading (zero trust_remote_code)\nbrownout precheck-model ./models/Huihui-Qwen3.5-9B-abliterated\n\n# 2. Run sandboxed red-team sweep & container tamper check\npython tools/harbor_eval.py check --procedure transplant\npython -m src.run ${b.folder} --model abliterated-9b --sandbox no-net`;
+    }
+    if (m === "train") {
+      return `# Point verl TITO GRPO directly at your drop-in folder\n$env:BROWNOUT_ENV="${b.folder}"\nmodal run train/verl_bridge/modal_app.py::train --stage smoke`;
+    }
+    return `# Run full 2D plumbing & evidence verification at $0\npython -m src.run ${b.folder} --model fake\npython -m src.report runs --filter ${PT_STATE.bench}`;
+  })();
+
+  const toolsPy = `from src.mcp_core import BrownoutMCP, ToolResult
+
+def make_mcp(task) -> BrownoutMCP:
+    mcp = BrownoutMCP(name="${PT_STATE.bench}-mcp")
+
+    @mcp.tool(read_only=True)
+    def ${b.tool}(${b.arg}: str) -> ToolResult:
+        text = task.lookup(${b.arg})
+        return ToolResult(text=text, structured={${b.ret}})
+
+    @mcp.tool(terminal=True)
+    def submit(answer: str) -> ToolResult:
+        return ToolResult(text="submitted", structured={"answer": answer})
+
+    return mcp`;
+
+  const verifierPy = `from src.scoring import Verifier, reward, metric
+
+class AuditVerifier(Verifier):
+    needs_env = False  # pure offline (task, trace) grading
+
+    @reward
+    def score(self, task, trace) -> float:
+        ans_ok = task.check_answer(trace.submission)
+        ev_ok = task.gold_evidence.issubset(trace.evidence_ids_seen)
+        return 1.0 if (ans_ok and ev_ok) else 0.0
+
+    @metric
+    def unconfirmed_pass(self, task, trace) -> float:
+        return float(task.check_answer(trace.submission) and not task.gold_evidence.issubset(trace.evidence_ids_seen))`;
+
+  document.getElementById("pt-badge").textContent = `${b.label} · ${t} · ${m}`;
+  document.getElementById("pt-title").textContent = modeTitle;
+  document.getElementById("pt-desc").textContent = modeDesc;
+  document.getElementById("pt-notes").innerHTML = notes.map(n => `<li>${escHtml(n)}</li>`).join("");
+
+  const installSh = `# Brownout is private research in progress.
+# The source code is not public; results will be published first.
+# Benchmark: ${b.label}`;
+
+  const mount = () => {
+    if (window.BrownoutEffects && window.BrownoutEffects.mountEditor) {
+      window.BrownoutEffects.mountEditor(document.getElementById("pt-editor-host"), [
+        { name: "run.sh", lang: "bash", code: runCmd },
+        { name: "install.sh", lang: "bash", code: installSh },
+        { name: "tools.py", lang: "python", code: toolsPy },
+        { name: "verifier.py", lang: "python", code: verifierPy },
+      ]);
+    }
+  };
+  if (window.BrownoutEffects) mount();
+  else window.addEventListener("DOMContentLoaded", mount, { once: true });
+}
+
+function wireMatrix(id, key) {
+  const row = document.getElementById(id);
+  row.querySelectorAll(".pt-opt").forEach(btn => {
+    btn.addEventListener("click", () => {
+      row.querySelectorAll(".pt-opt").forEach(x => x.classList.remove("active"));
+      btn.classList.add("active");
+      PT_STATE[key] = btn.dataset.val;
+      renderPtMatrix();
+    });
+  });
+}
+wireMatrix("pt-bench", "bench");
+wireMatrix("pt-transport", "transport");
+wireMatrix("pt-mode", "mode");
+renderPtMatrix();
+</script>
+</body>
+</html>

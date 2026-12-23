@@ -119,13 +119,45 @@
       "title": "brownout gpu: run on a rented GPU (Colab A100) over one ssh connection",
       "why": "Low-level runs (check_template, smoke) without Modal; never sends .env; jobs survive a dropped connection.",
       "status": "experimental",
-      "version": "1.0.0",
-      "entry": ["tools/gpu.py::cmd_push", "tools/gpu.py::start_job", "tools/gpu.py::follow", "tools/gpu.py::cmd_pull",
-                "tools/gpu.py::repo_files", "tools/gpu.py::SECRET", "tools/gpu_setup.sh~.gpu_env", "tools/cli.py::cmd_gpu"],
-      "tests": ["tests/gpu_test.py"],
-      "run": "python -m unittest tests.gpu_test",
-      "docs": "tools/gpu.py (docstring)",
-      "changelog": [{"version": "1.0.0", "date": "2026-12-16", "note": "Tested against a fake ssh only. Make it live after a real Colab A100 run."}]
+      "version": "1.1.0",
+      "entry": [
+        "tools/gpu.py::cmd_push",
+        "tools/gpu.py::start_job",
+        "tools/gpu.py::follow",
+        "tools/gpu.py::cmd_pull",
+        "tools/gpu.py::repo_files",
+        "tools/gpu.py::SECRET",
+        "tools/gpu_setup.sh~.gpu_env",
+        "tools/cli.py::cmd_gpu",
+        "tools/gpu.py::VERSION",
+        "tools/gpu.py::cmd_doctor",
+        "tools/gpu.py::ssh_config_text",
+        "tools/gpu.py::colab_argv",
+        "tools/gpu.py::pushable",
+        "tools/gpu.py::sampler",
+        "tools/gpu.py::summarize",
+        "tools/gpu.py::cmd_top",
+        "tools/gpu.py::cmd_stats",
+        "tools/gpu.py::verify_pull",
+        "Docs/COLAB_GPU.md"
+      ],
+      "tests": [
+        "tests/gpu_test.py"
+      ],
+      "run": "python -m unittest tests.gpu_test; brownout gpu doctor",
+      "docs": "Docs/COLAB_GPU.md",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-16",
+          "note": "Tested against a fake ssh only. Make it live after a real Colab A100 run."
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-12-21",
+          "note": "On the user's request (WSL, push only job code, telemetry, docs). Colab CLI through WSL as the ssh ProxyCommand (doctor, ssh-config, read-only colab passthrough); push sends only job folders (closed source); per-job GPU and host telemetry with top and stats; sha256-verified pull and run --pull; VERSION stamped on pushes, jobs and telemetry. Run end to end through a fake ssh with a real FakeModel episode (reward 1.0, pull verified 2/2) and doctor on the real PC. Not yet run on a real Colab runtime: stays experimental."
+        }
+      ]
     },
     {
       "id": "verl-bridge",
@@ -292,6 +324,44 @@
           "version": "1.0.0",
           "date": "2026-12-19",
           "note": "Created on the user's request (a doc to understand and trace how an env works, so they and others can build many envs, and a small doc to run them one by one). The page is generated from a recorded fake-model run of experiments/example_lookup over inproc, HTTP and stdio; its script was checked against a stub DOM in Node, not yet in a browser."
+        }
+      ]
+    },
+    {
+      "id": "brownout-site",
+      "title": "Brownout website: the public static site on Cloudflare Pages (https://brownout-lab.pages.dev/)",
+      "why": "The public face of the project: research, benchmarks, findings, versions and the security policy. Registered so a page, the security headers or the favicon are never lost silently.",
+      "status": "live",
+      "version": "1.0.0",
+      "entry": [
+        "site/index.html",
+        "site/styles.css",
+        "site/common.js",
+        "site/effects.js",
+        "site/data.js",
+        "site/favicon.svg",
+        "site/_headers",
+        "site/robots.txt",
+        "site/.well-known/security.txt",
+        "site/security/index.html",
+        "site/blog/index.html",
+        "site/benchmarks/index.html",
+        "site/dashboards/index.html",
+        "site/guide/index.html",
+        "site/research/index.html",
+        "site/versions/index.html",
+        "research/build_site.py::main"
+      ],
+      "tests": [
+        "tests/site_test.py"
+      ],
+      "run": "python -m unittest tests.site_test; python research/build_site.py (rebuilds site/data.js); deploy: the user, to Cloudflare Pages",
+      "docs": "Docs/SITE_DESIGN_SYSTEM.md",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-20",
+          "note": "Registered on Antigravity's hand-off (RESEARCH_BIBLE.md, 2026-12-20) as found at 7fd1bc6: 10 pages, static, no cookies, analytics or outbound fetch; strict CSP/HSTS in _headers, checked live on brownout-r2x.pages.dev; before release Antigravity made brownout-lab.pages.dev canonical (bc66b1d), so the case and README use it. Closed source from 2026-12-20 (user's decision): no clone instructions, repo links or open-source claims on the site; site_test.py enforces it. Built by Antigravity; deployed by the user."
         }
       ]
     }
