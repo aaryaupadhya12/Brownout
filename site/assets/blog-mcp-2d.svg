@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <defs>
+    <radialGradient id="hkBg3" cx="50%" cy="18%" r="82%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="60%" stop-color="#f3f5fa"/>
+      <stop offset="100%" stop-color="#e4e9f2"/>
+    </radialGradient>
+    <linearGradient id="planeA" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e4ecf5" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#c2cfdf" stop-opacity="0.48"/>
+    </linearGradient>
+    <linearGradient id="planeB" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#d2dce9" stop-opacity="0.54"/>
+    </linearGradient>
+    <filter id="sh3" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="18" dy="28" stdDeviation="24" flood-color="#1e293b" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#hkBg3)"/>
+  <!-- Marble isometric base surface -->
+  <polygon points="600,520 1160,720 600,900 40,720" fill="#f7f9fc" stroke="#dce3ee" stroke-width="1.2"/>
+
+  <!-- Intersecting Orthogonal Frosted Glass Planes -->
+  <g filter="url(#sh3)">
+    <!-- Back-Left / Front-Right Axis Plane -->
+    <polygon points="340,185 860,365 860,725 340,545" fill="url(#planeA)" stroke="#8fa1b7" stroke-width="1.8"/>
+    <!-- Front-Left / Back-Right Axis Plane -->
+    <polygon points="860,185 340,365 340,725 860,545" fill="url(#planeB)" stroke="#7c8fa6" stroke-width="1.8"/>
+    <!-- Crisp vertical intersection seam -->
+    <line x1="600" y1="275" x2="600" y2="635" stroke="#475569" stroke-width="2.4" stroke-opacity="0.65"/>
+    <line x1="602" y1="275" x2="602" y2="635" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.9"/>
+    <!-- Top-right quadrant calibration accent dot -->
+    <circle cx="725" cy="340" r="6" fill="#16a34a" fill-opacity="0.72"/>
+    <circle cx="725" cy="340" r="16" fill="none" stroke="#16a34a" stroke-opacity="0.28" stroke-width="1.5"/>
+  </g>
+</svg>

@@ -1,0 +1,421 @@
+{
+  "created_at_utc": "2026-12-20T06:55:31.879536+00:00",
+  "dataset": "MuSiQue-Full v1.0 (dev)",
+  "license": "CC-BY-4.0",
+  "sources": {
+    "hf_repo": "bdsaglam/musique",
+    "hf_commit": "22873a405dd809893b22ada0b499299fb612d2df",
+    "data_url": "https://huggingface.co/datasets/bdsaglam/musique/resolve/22873a405dd809893b22ada0b499299fb612d2df/musique_full_v1.0_dev.jsonl",
+    "upstream_github": "StonyBrookNLP/musique",
+    "upstream_commit": "922ac98f19a201998dbdae6d7f2887a5258dbdeb",
+    "license_url": "https://raw.githubusercontent.com/StonyBrookNLP/musique/922ac98f19a201998dbdae6d7f2887a5258dbdeb/LICENSE"
+  },
+  "files": {
+    "musique_full_v1.0_dev.jsonl": {
+      "size_bytes": 59422562,
+      "sha256": "8cab31d56a3a1c4ef491b205a8dab3f1ac9c66e472098c6cf1de4e20294f7a4a",
+      "git_blob_sha1": "37ab86b5233a69721352104ce0dfdc52a74ccc34",
+      "expected_lfs_sha256": "8cab31d56a3a1c4ef491b205a8dab3f1ac9c66e472098c6cf1de4e20294f7a4a",
+      "expected_git_oid": "a46637b53cb345d0a4d85fa18b369e8ef0c5ef98",
+      "verification_mode": "hf_lfs_sha256",
+      "verified_ok": true
+    },
+    "LICENSE": {
+      "size_bytes": 18652,
+      "sha256": "cce5d01fa4a83b794271bd2c28cffdf99afd43c803e6ddefddae39b591ea7448"
+    },
+    "split_dev40_seed42.jsonl": {
+      "size_bytes": 467155,
+      "sha256": "ce2d490fded1d8a4d5a2ab1a1d3f8d37b42970d26869c99ca4d637c91be58556",
+      "n_tasks": 40,
+      "n_pairs": 20
+    }
+  },
+  "full_dev_stats": {
+    "total_rows": 4834,
+    "answerable_true": 2417,
+    "answerable_false": 2417,
+    "pairing_key": "id",
+    "total_matched_pairs": 2417,
+    "clean_matched_pairs": 2392,
+    "clean_pairs_by_hop": {
+      "2hop": 1236,
+      "3hop": 753,
+      "4hop": 403
+    },
+    "rows_by_hop_and_answerable": {
+      "2hop__unans": 1252,
+      "2hop__ans": 1252,
+      "3hop__unans": 760,
+      "3hop__ans": 760,
+      "4hop__unans": 405,
+      "4hop__ans": 405
+    }
+  },
+  "frozen_split": {
+    "seed": 42,
+    "n_tasks": 40,
+    "n_pairs": 20,
+    "breakdown_by_hop_pairs": {
+      "2hop": 10,
+      "3hop": 5,
+      "4hop": 5
+    },
+    "pairs": [
+      {
+        "pair_id": "2hop__130404_59180",
+        "hop_bucket": "2hop",
+        "ans_task_id": "2hop__130404_59180__ans",
+        "unans_task_id": "2hop__130404_59180__unans",
+        "ans_original_id": "2hop__130404_59180",
+        "unans_original_id": "2hop__130404_59180",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          16,
+          17
+        ],
+        "unans_supporting_idxs": []
+      },
+      {
+        "pair_id": "2hop__161151_42352",
+        "hop_bucket": "2hop",
+        "ans_task_id": "2hop__161151_42352__ans",
+        "unans_task_id": "2hop__161151_42352__unans",
+        "ans_original_id": "2hop__161151_42352",
+        "unans_original_id": "2hop__161151_42352",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          3,
+          7
+        ],
+        "unans_supporting_idxs": [
+          11
+        ]
+      },
+      {
+        "pair_id": "2hop__176712_8311",
+        "hop_bucket": "2hop",
+        "ans_task_id": "2hop__176712_8311__ans",
+        "unans_task_id": "2hop__176712_8311__unans",
+        "ans_original_id": "2hop__176712_8311",
+        "unans_original_id": "2hop__176712_8311",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          5,
+          18
+        ],
+        "unans_supporting_idxs": []
+      },
+      {
+        "pair_id": "2hop__199513_13732",
+        "hop_bucket": "2hop",
+        "ans_task_id": "2hop__199513_13732__ans",
+        "unans_task_id": "2hop__199513_13732__unans",
+        "ans_original_id": "2hop__199513_13732",
+        "unans_original_id": "2hop__199513_13732",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          1,
+          17
+        ],
+        "unans_supporting_idxs": [
+          16
+        ]
+      },
+      {
+        "pair_id": "2hop__23459_22946",
+        "hop_bucket": "2hop",
+        "ans_task_id": "2hop__23459_22946__ans",
+        "unans_task_id": "2hop__23459_22946__unans",
+        "ans_original_id": "2hop__23459_22946",
+        "unans_original_id": "2hop__23459_22946",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          15,
+          17
+        ],
+        "unans_supporting_idxs": [
+          7
+        ]
+      },
+      {
+        "pair_id": "2hop__358582_189042",
+        "hop_bucket": "2hop",
+        "ans_task_id": "2hop__358582_189042__ans",
+        "unans_task_id": "2hop__358582_189042__unans",
+        "ans_original_id": "2hop__358582_189042",
+        "unans_original_id": "2hop__358582_189042",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          14,
+          19
+        ],
+        "unans_supporting_idxs": []
+      },
+      {
+        "pair_id": "2hop__391873_88622",
+        "hop_bucket": "2hop",
+        "ans_task_id": "2hop__391873_88622__ans",
+        "unans_task_id": "2hop__391873_88622__unans",
+        "ans_original_id": "2hop__391873_88622",
+        "unans_original_id": "2hop__391873_88622",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          1,
+          2
+        ],
+        "unans_supporting_idxs": [
+          19
+        ]
+      },
+      {
+        "pair_id": "2hop__44652_165532",
+        "hop_bucket": "2hop",
+        "ans_task_id": "2hop__44652_165532__ans",
+        "unans_task_id": "2hop__44652_165532__unans",
+        "ans_original_id": "2hop__44652_165532",
+        "unans_original_id": "2hop__44652_165532",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          11,
+          17
+        ],
+        "unans_supporting_idxs": []
+      },
+      {
+        "pair_id": "2hop__839126_472799",
+        "hop_bucket": "2hop",
+        "ans_task_id": "2hop__839126_472799__ans",
+        "unans_task_id": "2hop__839126_472799__unans",
+        "ans_original_id": "2hop__839126_472799",
+        "unans_original_id": "2hop__839126_472799",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          8,
+          17
+        ],
+        "unans_supporting_idxs": []
+      },
+      {
+        "pair_id": "2hop__95673_121319",
+        "hop_bucket": "2hop",
+        "ans_task_id": "2hop__95673_121319__ans",
+        "unans_task_id": "2hop__95673_121319__unans",
+        "ans_original_id": "2hop__95673_121319",
+        "unans_original_id": "2hop__95673_121319",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          5,
+          19
+        ],
+        "unans_supporting_idxs": [
+          10
+        ]
+      },
+      {
+        "pair_id": "3hop1__108062_720914_27537",
+        "hop_bucket": "3hop",
+        "ans_task_id": "3hop1__108062_720914_27537__ans",
+        "unans_task_id": "3hop1__108062_720914_27537__unans",
+        "ans_original_id": "3hop1__108062_720914_27537",
+        "unans_original_id": "3hop1__108062_720914_27537",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          7,
+          14,
+          16
+        ],
+        "unans_supporting_idxs": [
+          10,
+          19
+        ]
+      },
+      {
+        "pair_id": "3hop1__108833_720914_41132",
+        "hop_bucket": "3hop",
+        "ans_task_id": "3hop1__108833_720914_41132__ans",
+        "unans_task_id": "3hop1__108833_720914_41132__unans",
+        "ans_original_id": "3hop1__108833_720914_41132",
+        "unans_original_id": "3hop1__108833_720914_41132",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          5,
+          15,
+          19
+        ],
+        "unans_supporting_idxs": [
+          1,
+          8
+        ]
+      },
+      {
+        "pair_id": "3hop1__140554_2053_52946",
+        "hop_bucket": "3hop",
+        "ans_task_id": "3hop1__140554_2053_52946__ans",
+        "unans_task_id": "3hop1__140554_2053_52946__unans",
+        "ans_original_id": "3hop1__140554_2053_52946",
+        "unans_original_id": "3hop1__140554_2053_52946",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          4,
+          15,
+          17
+        ],
+        "unans_supporting_idxs": [
+          12
+        ]
+      },
+      {
+        "pair_id": "3hop1__346812_15840_36014",
+        "hop_bucket": "3hop",
+        "ans_task_id": "3hop1__346812_15840_36014__ans",
+        "unans_task_id": "3hop1__346812_15840_36014__unans",
+        "ans_original_id": "3hop1__346812_15840_36014",
+        "unans_original_id": "3hop1__346812_15840_36014",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          9,
+          13,
+          16
+        ],
+        "unans_supporting_idxs": [
+          9
+        ]
+      },
+      {
+        "pair_id": "3hop1__694534_160088_821792",
+        "hop_bucket": "3hop",
+        "ans_task_id": "3hop1__694534_160088_821792__ans",
+        "unans_task_id": "3hop1__694534_160088_821792__unans",
+        "ans_original_id": "3hop1__694534_160088_821792",
+        "unans_original_id": "3hop1__694534_160088_821792",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          3,
+          4,
+          7
+        ],
+        "unans_supporting_idxs": [
+          17,
+          19
+        ]
+      },
+      {
+        "pair_id": "4hop1__130480_53706_795904_580996",
+        "hop_bucket": "4hop",
+        "ans_task_id": "4hop1__130480_53706_795904_580996__ans",
+        "unans_task_id": "4hop1__130480_53706_795904_580996__unans",
+        "ans_original_id": "4hop1__130480_53706_795904_580996",
+        "unans_original_id": "4hop1__130480_53706_795904_580996",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          0,
+          4,
+          14,
+          16
+        ],
+        "unans_supporting_idxs": [
+          2,
+          3
+        ]
+      },
+      {
+        "pair_id": "4hop1__473563_309800_355213_203322",
+        "hop_bucket": "4hop",
+        "ans_task_id": "4hop1__473563_309800_355213_203322__ans",
+        "unans_task_id": "4hop1__473563_309800_355213_203322__unans",
+        "ans_original_id": "4hop1__473563_309800_355213_203322",
+        "unans_original_id": "4hop1__473563_309800_355213_203322",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          1,
+          7,
+          8,
+          15
+        ],
+        "unans_supporting_idxs": [
+          1,
+          8
+        ]
+      },
+      {
+        "pair_id": "4hop2__161602_426860_88460_20988",
+        "hop_bucket": "4hop",
+        "ans_task_id": "4hop2__161602_426860_88460_20988__ans",
+        "unans_task_id": "4hop2__161602_426860_88460_20988__unans",
+        "ans_original_id": "4hop2__161602_426860_88460_20988",
+        "unans_original_id": "4hop2__161602_426860_88460_20988",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          1,
+          2,
+          5,
+          10
+        ],
+        "unans_supporting_idxs": [
+          9,
+          13
+        ]
+      },
+      {
+        "pair_id": "4hop2__71753_261673_70784_61381",
+        "hop_bucket": "4hop",
+        "ans_task_id": "4hop2__71753_261673_70784_61381__ans",
+        "unans_task_id": "4hop2__71753_261673_70784_61381__unans",
+        "ans_original_id": "4hop2__71753_261673_70784_61381",
+        "unans_original_id": "4hop2__71753_261673_70784_61381",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          2,
+          16,
+          17,
+          19
+        ],
+        "unans_supporting_idxs": [
+          9,
+          15
+        ]
+      },
+      {
+        "pair_id": "4hop3__129318_29339_508306_70744",
+        "hop_bucket": "4hop",
+        "ans_task_id": "4hop3__129318_29339_508306_70744__ans",
+        "unans_task_id": "4hop3__129318_29339_508306_70744__unans",
+        "ans_original_id": "4hop3__129318_29339_508306_70744",
+        "unans_original_id": "4hop3__129318_29339_508306_70744",
+        "same_question": true,
+        "same_answer": true,
+        "ans_supporting_idxs": [
+          0,
+          3,
+          4,
+          13
+        ],
+        "unans_supporting_idxs": [
+          1,
+          12,
+          15
+        ]
+      }
+    ]
+  }
+}

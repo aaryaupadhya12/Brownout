@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <defs>
+    <radialGradient id="hkBg4" cx="50%" cy="22%" r="82%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="65%" stop-color="#f2f4f8"/>
+      <stop offset="100%" stop-color="#e1e6ef"/>
+    </radialGradient>
+    <linearGradient id="polyA" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4e5563"/>
+      <stop offset="100%" stop-color="#1c2028"/>
+    </linearGradient>
+    <linearGradient id="polyB" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2c313c"/>
+      <stop offset="100%" stop-color="#0f1217"/>
+    </linearGradient>
+    <linearGradient id="polyC" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#687285"/>
+      <stop offset="100%" stop-color="#2b313d"/>
+    </linearGradient>
+    <filter id="sh4" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="26" stdDeviation="24" flood-color="#0f172a" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#hkBg4)"/>
+  <line x1="0" y1="680" x2="1200" y2="680" stroke="#d5dde8" stroke-width="1.2"/>
+
+  <!-- White gallery plinth -->
+  <g filter="url(#sh4)">
+    <rect x="355" y="618" width="490" height="162" rx="4" fill="#ffffff" stroke="#d5dde8" stroke-width="1.4"/>
+  </g>
+
+  <!-- Crystal-clear museum glass vitrine -->
+  <g>
+    <rect x="355" y="196" width="490" height="422" fill="#e6edf6" fill-opacity="0.22" stroke="#b9c6d8" stroke-width="2"/>
+    <rect x="369" y="210" width="462" height="394" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.82"/>
+    <line x1="355" y1="196" x2="386" y2="226" stroke="#c3cfdf" stroke-width="1.2"/>
+    <line x1="845" y1="196" x2="814" y2="226" stroke="#c3cfdf" stroke-width="1.2"/>
+  </g>
+
+  <!-- Shadow beneath suspended tungsten polyhedron -->
+  <ellipse cx="600" cy="566" rx="88" ry="15" fill="#1e293b" fill-opacity="0.14"/>
+
+  <!-- Dark matte anodized tungsten icosahedron -->
+  <g filter="url(#sh4)" transform="translate(600, 412)">
+    <polygon points="0,-134 114,-56 0,-8" fill="url(#polyC)" stroke="#7c8799" stroke-width="1"/>
+    <polygon points="0,-134 -114,-56 0,-8" fill="url(#polyA)" stroke="#5b6475" stroke-width="1"/>
+    <polygon points="-114,-56 0,-8 -114,68" fill="url(#polyB)" stroke="#3e4554" stroke-width="1"/>
+    <polygon points="114,-56 0,-8 114,68" fill="url(#polyA)" stroke="#4c5566" stroke-width="1"/>
+    <polygon points="0,-8 114,68 0,134" fill="url(#polyB)" stroke="#3b4250" stroke-width="1"/>
+    <polygon points="0,-8 -114,68 0,134" fill="#12151c" stroke="#363d4a" stroke-width="1"/>
+    <polygon points="0,-8 62,18 0,68 -62,18" fill="#2c3240" fill-opacity="0.45"/>
+  </g>
+</svg>

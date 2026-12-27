@@ -168,7 +168,7 @@ def cmd_support_check(args):
 
 
 def cmd_gpu(args):
-    """use|check|push|setup|run|jobs|logs|kill|pull|shell | run Brownout on a rented GPU (Colab A100) over ssh"""
+    """doctor|ssh-config|use|colab|check|push|setup|run|jobs|logs|kill|pull|top|stats|shell | Brownout on a rented Colab GPU over ssh (Docs/COLAB_GPU.md)"""
     return run(PY, "-m", "tools.gpu", *args)
 
 
